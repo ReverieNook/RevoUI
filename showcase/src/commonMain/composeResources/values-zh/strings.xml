@@ -1,0 +1,21 @@
+<resources>
+    <string name="brand">Reve UI</string>
+    <string name="reset">重置</string>
+    <string name="appearance">外观</string>
+    <string name="preview">预览</string>
+    <string name="dark_mode">深色模式</string>
+    <string name="accent">强调色</string>
+    <string name="radius">圆角半径</string>
+    <string name="dp_value">%1$d dp</string>
+    <string name="motion">动效</string>
+    <string name="smooth">标准</string>
+    <string name="fast">极速</string>
+    <string name="off">关闭</string>
+    <string name="next_color">换一色</string>
+    <string name="blue">雾蓝</string>
+    <string name="violet">紫藤</string>
+    <string name="rose">灰玫瑰</string>
+    <string name="amber">杏橙</string>
+    <string name="sage">鼠尾草</string>
+    <string name="lagoon">湖青</string>
+</resources>

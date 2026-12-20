@@ -1,0 +1,21 @@
+<resources>
+    <string name="brand">Reve UI</string>
+    <string name="reset">Reset</string>
+    <string name="appearance">Appearance</string>
+    <string name="preview">Preview</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="accent">Accent color</string>
+    <string name="radius">Corner radius</string>
+    <string name="dp_value">%1$d dp</string>
+    <string name="motion">Motion</string>
+    <string name="smooth">Smooth</string>
+    <string name="fast">Fast</string>
+    <string name="off">Off</string>
+    <string name="next_color">Next color</string>
+    <string name="blue">Periwinkle</string>
+    <string name="violet">Wisteria</string>
+    <string name="rose">Dusty rose</string>
+    <string name="amber">Apricot</string>
+    <string name="sage">Sage</string>
+    <string name="lagoon">Lagoon</string>
+</resources>
