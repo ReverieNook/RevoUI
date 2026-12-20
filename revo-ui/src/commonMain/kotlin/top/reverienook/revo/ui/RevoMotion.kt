@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -37,20 +38,18 @@ enum class RevoMotion(val durationMillis: Int) {
             Off -> snap()
         }
 
+    internal val touchSpring: FloatSpringSpec
+        get() = if (this == Fast) FloatSpringSpec(0.95f, 1500f) else FloatSpringSpec(0.90f, 500f)
+
+    internal val reboundSpring: FloatSpringSpec
+        get() = if (this == Fast) FloatSpringSpec(0.65f, 1000f) else FloatSpringSpec(0.45f, 260f)
+
     val springSnap: AnimationSpec<Float>
-        get() = when (this) {
-            Smooth -> spring(dampingRatio = 0.90f, stiffness = 500f)
-            Fast -> spring(dampingRatio = 0.95f, stiffness = 1500f)
-            Off -> snap()
-        }
+        get() = if (this == Off) snap() else touchSpring
 
     /** 果冻回弹：低阻尼晃 2-3 周期（软体容器松手回正） */
     val springJelly: AnimationSpec<Float>
-        get() = when (this) {
-            Smooth -> spring(dampingRatio = 0.45f, stiffness = 260f)
-            Fast -> spring(dampingRatio = 0.65f, stiffness = 1000f)
-            Off -> snap()
-        }
+        get() = if (this == Off) snap() else reboundSpring
 
     /** 通用自适应弹簧：响应三档动效开关 */
     fun <T> springSpec(

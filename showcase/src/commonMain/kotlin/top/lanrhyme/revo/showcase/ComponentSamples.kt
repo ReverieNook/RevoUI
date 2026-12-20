@@ -31,7 +31,7 @@ import top.reverienook.revo.ui.*
 import kotlin.math.roundToInt
 
 @Composable
-private fun options() = listOf(Res.string.day, Res.string.dusk, Res.string.night).map { stringResource(it) }
+internal fun options() = listOf(Res.string.day, Res.string.dusk, Res.string.night).map { stringResource(it) }
 
 @Composable
 private fun Samples(content: @Composable RowScope.() -> Unit) {
@@ -78,6 +78,28 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 RevoBadge(count.toString())
             }
         }
+        Component.ScrollIndicator -> ScrollIndicatorSample()
+        Component.GlassBorder -> GlassBorderSample()
+        Component.MenuItem -> MenuItemSample()
+        Component.RadioRow -> RadioRowSample()
+        Component.SliderFineTunePopup -> FineTuneSample()
+        Component.Divider -> DividerSample()
+        Component.SettingItem -> SettingItemSample()
+        Component.SettingDropdown -> SettingDropdownSample()
+        Component.SettingSlider -> SettingSliderSample()
+        Component.SettingSegment -> SettingSegmentSample()
+        Component.SettingInfoCard -> RevoSettingInfoCard(
+            stringResource(Res.string.settings_glass), stringResource(Res.string.glass_hint),
+        )
+        Component.SettingsLayout -> SettingsLayoutSample()
+        Component.SettingsScrollContainer -> ScrollContainerSample()
+        Component.DialogSurface -> DialogSample()
+        Component.Glow -> GlowSample()
+        Component.Jelly -> JellySample()
+        Component.Highlight -> HighlightSample()
+        Component.Sheen -> SheenSample()
+        Component.Expand -> ExpandSample()
+        Component.EdgeEntrance -> EntranceSample()
         Component.GlassCard -> {
             val hint = if (RevoTheme.motion == RevoMotion.Off) Res.string.settings_glass else Res.string.glass_drag
             RevoGlassHost(
@@ -277,7 +299,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                     Text(labels[selected])
                     RevoChevronIcon(open)
                 }
-                RevoDropdownMenu(open, { open = false }) {
+                RevoDropdownMenu(open, { open = false }, glass = true) {
                     labels.forEachIndexed { i, text ->
                         RevoDropdownMenuItem(text, { selected = i; open = false }, selected = i == selected)
                     }
@@ -357,7 +379,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.SettingGroup -> {
             var on by rememberSaveable { mutableStateOf(true) }
             Box(Modifier.background(colors.bg, RevoTheme.current.cardShape).padding(5.dp)) {
-                RevoSettingGroup {
+                RevoSettingGroup(stringResource(Res.string.settings_card)) {
                     item { RevoSettingSwitch(stringResource(Res.string.sun), on, { on = it }) }
                     if (on) item { RevoSettingValue(stringResource(Res.string.sun_size), "50%") }
                 }

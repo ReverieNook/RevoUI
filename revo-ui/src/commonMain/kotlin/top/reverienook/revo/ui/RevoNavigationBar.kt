@@ -18,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -89,6 +88,7 @@ fun RevoNavigationBar(
     val slots = dock.slots
     val active = dock.hasSelection
     val motion = RevoTheme.motion
+    val touch = rememberTouchSpring(3.dp, active)
     val focused = LocalWindowInfo.current.isWindowFocused
     val lens = remember(slots) { SegmentedLensPhysics(dock.selected.coerceAtLeast(0), 1.24f, dock = true) }
     val tick by rememberUpdatedState(rememberTick())
@@ -97,7 +97,7 @@ fun RevoNavigationBar(
         SyncDockSelection(dock, lens, motion, focused)
     }
     Box(
-        modifier.fillMaxWidth().height(48.dp).selectableGroup().pointerInput(lens, focused, motion, active) {
+        modifier.fillMaxWidth().height(48.dp).selectableGroup().pointerInput(lens, focused, motion, active, touch) {
             if (!focused || !active) return@pointerInput
             val animate = motion != RevoMotion.Off
             awaitEachGesture {
@@ -113,6 +113,7 @@ fun RevoNavigationBar(
                 var preview = start
                 var target: Int? = null
                 if (start != dock.selected) tick()
+                touch?.track(down.position, size)
                 if (animate) lens.onDockDown(start)
                 try {
                     while (true) {
@@ -134,6 +135,7 @@ fun RevoNavigationBar(
                             }
                             break
                         }
+                        touch?.track(change.position, size)
                         if (!dragging) {
                             if (abs(delta.y) > viewConfiguration.touchSlop && abs(delta.y) > abs(delta.x)) break
                             if (abs(delta.x) <= slop || abs(delta.x) <= abs(delta.y)) {
@@ -151,6 +153,7 @@ fun RevoNavigationBar(
                         preview = next
                     }
                 } finally {
+                    touch?.release(cancelled = target == null)
                     if (animate) lens.onGestureEnd(target ?: dock.selected.coerceAtLeast(0))
                 }
                 if (dragging && target != null && target != dock.selected) slots[target].action.value()
@@ -162,15 +165,18 @@ fun RevoNavigationBar(
             Modifier.matchParentSize().graphicsLayer {
                 val lift = lens.liftFraction.coerceIn(0f, 1f)
                 val grow = 1f + 7.dp.toPx() * lift / size.width.coerceAtLeast(1f)
+                translationX = touch?.offsetX ?: 0f
+                translationY = touch?.offsetY ?: 0f
                 scaleX = grow
                 scaleY = grow
             }.shadow(6.dp, CircleShape, clip = false, ambientColor = shadowColor, spotColor = shadowColor)
-                .clip(CircleShape).glassBackground(glass),
+                .glassSurface(glass, CircleShape),
         )
         Box(
             Modifier.fillMaxSize().padding(DockInset).graphicsLayer {
                 val shift = (lens.dragOffsetPx / size.width.coerceAtLeast(1f)).coerceIn(-1f, 1f)
-                translationX = 4.dp.toPx() * shift.sign * EaseOut.transform(abs(shift))
+                translationX = (touch?.offsetX ?: 0f) + 4.dp.toPx() * shift.sign * EaseOut.transform(abs(shift))
+                translationY = touch?.offsetY ?: 0f
             }.drawWithContent {
                 if (active) {
                     val slot = size.width / slots.size

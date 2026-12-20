@@ -62,6 +62,21 @@ class QuickSliderTest {
     }
 
     @Test
+    fun tooltipTracksTheThumbOnBothAxes() {
+        val window = IntSize(400, 400)
+        val anchor = IntRect(100, 100, 300, 300)
+        val tooltip = IntSize(60, 36)
+        fun position(vertical: Boolean, rtl: Boolean): IntOffset =
+            SliderTooltipPosition(vertical, 0.25f).calculatePosition(
+                anchor, window, if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, tooltip,
+            )
+        assertEquals(IntOffset(120, 64), position(vertical = false, rtl = false))
+        assertEquals(IntOffset(220, 64), position(vertical = false, rtl = true))
+        assertEquals(IntOffset(300, 232), position(vertical = true, rtl = false))
+        assertEquals(IntOffset(40, 232), position(vertical = true, rtl = true))
+    }
+
+    @Test
     fun valueTooltipFlipsAtWindowEdgesAndFollowsLayoutDirection() {
         val window = IntSize(320, 240)
         val tooltip = IntSize(60, 36)

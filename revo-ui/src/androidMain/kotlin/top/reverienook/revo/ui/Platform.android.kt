@@ -8,6 +8,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.nativePaint
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -30,4 +33,11 @@ internal actual fun systemPrimary(dark: Boolean): Color? {
 internal actual fun rememberTick(): () -> Unit {
     val view = LocalView.current
     return remember(view) { { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } }
+}
+
+internal actual fun scrollGlowPaint(color: Color, radiusPx: Float): Paint = Paint().apply {
+    nativePaint.apply {
+        this.color = color.copy(alpha = 0f).toArgb()
+        setShadowLayer(radiusPx, 0f, 0f, color.toArgb())
+    }
 }

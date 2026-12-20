@@ -5,6 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -100,13 +101,16 @@ private fun ButtonContent(
         else -> Modifier.pressScale(source, 0.97f)
     }
     val highlight = if (primary || containerColor != Color.Unspecified) Color.White else Color.Unspecified
+    val showRim = !primary && containerColor == Color.Unspecified && (!compact || enabled)
     Row(
-        modifier.then(feedback)
+        modifier.clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .followTouch(if (compact) 4.dp else 5.dp, enabled)
+            .then(feedback)
             .graphicsLayer { alpha = if (enabled) 1f else if (compact) 0.4f else 0.45f }
             .clip(shape)
             .liquidHighlight(source, highlight, radius = if (compact) 30.dp else 40.dp)
             .background(background)
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(if (showRim) Modifier.glassBorder(shape) else Modifier)
             .padding(horizontal = if (compact) 16.dp else 18.dp, vertical = if (compact) 9.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -172,6 +176,7 @@ fun RevoSwitch(
         label = "switchThumbColor",
     )
     val switchShape = corners.shape(14.dp)
+    val touch by rememberUpdatedState(rememberTouchSpring(2.dp, enabled && onCheckedChange != null))
 
     Box(
         modifier =
@@ -182,8 +187,6 @@ fun RevoSwitch(
                     scaleY = trackScale
                 }
                 .size(48.dp, 28.dp)
-                .clip(switchShape)
-                .background(trackColor)
                 .then(
                     if (onCheckedChange == null) Modifier else Modifier.toggleable(
                         value = checked,
@@ -200,6 +203,7 @@ fun RevoSwitch(
                         val travel = 20.dp.toPx() * if (rtl) -1 else 1
                         val start = if (latestChecked) 1f else 0f
                         var lastHalf = latestChecked
+                        touch?.track(down.position, size)
                         isHolding = true
                         try {
                             while (true) {
@@ -213,6 +217,7 @@ fun RevoSwitch(
                                     }
                                     break
                                 }
+                                touch?.track(change.position, size)
                                 val delta = change.position - down.position
                                 if (dragProgress == null) {
                                     if (abs(delta.y) > slop && abs(delta.y) > abs(delta.x)) break
@@ -227,11 +232,16 @@ fun RevoSwitch(
                                 }
                             }
                         } finally {
+                            touch?.release()
                             dragProgress = null
                             isHolding = false
                         }
                     }
                 }
+                .followLayer(touch)
+                .clip(switchShape)
+                .background(trackColor)
+                .then(if (effectiveOn) Modifier else Modifier.border(1.dp, colors.hairline, switchShape))
                 .padding(3.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

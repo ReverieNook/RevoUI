@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -49,14 +49,12 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.tanh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -138,47 +136,42 @@ fun Modifier.revoBounce(trigger: Any?, strength: Float = 0.09f, enabled: Boolean
 fun Modifier.pressGrow(source: MutableInteractionSource, growFraction: Float = 0.04f): Modifier =
     pressScale(source, 1f + growFraction)
 
-/**
- * 触点倾倒：按住时向触点方向饱和位移 `maxOffset * tanh(0.07 · d/maxOffset)`（不越界），
- * 松手弹回。用于工具栏大按钮。位移经 offset{} lambda 延迟读取，不触发重组。
- */
-fun Modifier.liquidLean(source: MutableInteractionSource, maxOffset: Dp = 8.dp): Modifier =
-    composed {
-        val density = LocalDensity.current
-        val maxPx by rememberUpdatedState(with(density) { maxOffset.toPx() }.coerceAtLeast(0.01f))
-        var size by remember { mutableStateOf(IntSize.Zero) }
-        val motion by rememberUpdatedState(RevoTheme.motion)
-        val offsetX = remember { Animatable(0f) }
-        val offsetY = remember { Animatable(0f) }
-
-        LaunchedEffect(source) {
-            source.interactions.filterIsInstance<PressInteraction>().collectLatest { interaction ->
-                when (interaction) {
-                    is PressInteraction.Press -> {
-                        if (!interaction.pressPosition.isSpecified) return@collectLatest
-                        val dx = interaction.pressPosition.x - size.width / 2f
-                        val dy = interaction.pressPosition.y - size.height / 2f
-                        val tx = (maxPx * tanh(0.07 * dx / maxPx)).toFloat()
-                        val ty = (maxPx * tanh(0.07 * dy / maxPx)).toFloat()
-                        coroutineScope {
-                            launch { offsetX.animateTo(tx, motion.springSnap) }
-                            launch { offsetY.animateTo(ty, motion.springSnap) }
-                        }
-                    }
-                    is PressInteraction.Release, is PressInteraction.Cancel -> {
-                        coroutineScope {
-                            launch { offsetX.animateTo(0f, motion.springSnap) }
-                            launch { offsetY.animateTo(0f, motion.springSnap) }
-                        }
-                    }
+/** Follow the active press, including moves after the initial PressInteraction. */
+fun Modifier.liquidLean(source: MutableInteractionSource, maxOffset: Dp = 8.dp): Modifier = composed {
+    val touch = rememberTouchSpring(maxOffset) ?: return@composed this
+    var bounds by remember { mutableStateOf(IntSize.Zero) }
+    var active by remember(source, touch) { mutableStateOf<PressInteraction.Press?>(null) }
+    LaunchedEffect(source, touch) {
+        source.interactions.filterIsInstance<PressInteraction>().collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    active = interaction
+                    if (interaction.pressPosition.isSpecified) touch.track(interaction.pressPosition, bounds)
+                }
+                is PressInteraction.Release -> if (interaction.press == active) {
+                    active = null
+                    touch.release()
+                }
+                is PressInteraction.Cancel -> if (interaction.press == active) {
+                    active = null
+                    touch.release(cancelled = true)
                 }
             }
         }
-
-        this
-            .onSizeChanged { size = it }
-            .offset { IntOffset(offsetX.value.roundToInt(), offsetY.value.roundToInt()) }
     }
+    onSizeChanged { bounds = it }
+        .pointerInput(source, touch) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed || change.isConsumed) break
+                    if (active != null) touch.track(change.position, size)
+                }
+            }
+        }
+        .followLayer(touch)
+}
 
 private fun RevoMotion.liquidPressSpec(): AnimationSpec<Float> = when (this) {
     RevoMotion.Smooth -> tween(durationMillis = 110, easing = FastOutSlowInEasing)
@@ -355,11 +348,14 @@ fun Modifier.liquidHighlight(
  */
 fun Modifier.liquidJelly(maxOffset: Dp = 10.dp): Modifier = liquidJelly(maxOffset, null)
 
-internal fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = composed {
+/** Clip the moving highlight and the content together, keeping rounded corners during rebound. */
+fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = composed {
     val density = LocalDensity.current
     val maxPx = with(density) { maxOffset.toPx() }.coerceAtLeast(0.01f)
     val motion = RevoTheme.motion
-    if (motion == RevoMotion.Off || !maxPx.isFinite() || maxOffset <= 0.dp) return@composed this
+    if (motion == RevoMotion.Off || !maxPx.isFinite() || maxOffset <= 0.dp) {
+        return@composed if (clipShape == null) this else clip(clipShape)
+    }
     val glowR = with(density) { 90.dp.toPx() }
     val glow = remember(glowR) {
         Brush.radialGradient(listOf(Color.White, Color.Transparent), center = Offset.Zero, radius = glowR)
@@ -394,7 +390,7 @@ internal fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = 
                     glowCenter = change.position
                     val dx = change.position.x - size.width / 2f
                     val dy = change.position.y - size.height / 2f
-                    target = Offset(tanh(0.06f * dx / maxPx), tanh(0.06f * dy / maxPx))
+                    target = Offset(jellyDirection(dx, maxPx), jellyDirection(dy, maxPx))
                     change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                     released = !change.pressed
                     if (change.isConsumed && !released) break

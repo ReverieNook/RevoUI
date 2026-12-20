@@ -78,6 +78,7 @@ fun RevoQuickSlider(
         return true
     }
 
+    val touch by rememberUpdatedState(rememberTouchSpring(2.5.dp, enabled))
     val focusRing = if (enabled && focused && hasFocus) {
         Modifier.border(1.dp, RevoTheme.colors.accent, RevoTheme.current.cardShape)
     } else Modifier
@@ -122,12 +123,14 @@ fun RevoQuickSlider(
                     val length = (if (vertical) size.height else size.width).toFloat()
                     if (length <= 0f) return@awaitEachGesture
                     val slop = viewConfiguration.touchSlop
+                    touch?.track(down.position, size)
                     var lastTime = down.uptimeMillis
                     var lastStep = (currentValue * 50f).toInt()
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (change.isConsumed) break
+                            if (change.pressed) touch?.track(change.position, size)
                             val delta = change.position - down.position
                             val along = abs(if (vertical) delta.y else delta.x)
                             val across = abs(if (vertical) delta.x else delta.y)
@@ -167,13 +170,16 @@ fun RevoQuickSlider(
                             }
                         }
                     } finally {
+                        touch?.release()
                         dragging = false
                         speed = 0f
                     }
                 }
             },
     ) {
-        QuickSliderTrack(value, style, vertical, cross, tapered, dragging, speed)
-        SliderDragTooltip(dragging && enabled && focused, vertical, valueText)
+        Box(Modifier.matchParentSize().followLayer(touch, lockX = !vertical, lockY = vertical)) {
+            QuickSliderTrack(value, style, vertical, cross, tapered, dragging, speed)
+        }
+        SliderDragTooltip(dragging && enabled && focused, vertical, valueText, value)
     }
 }

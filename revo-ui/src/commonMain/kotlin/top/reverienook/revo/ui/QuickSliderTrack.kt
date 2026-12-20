@@ -5,6 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -109,6 +111,7 @@ internal fun BoxScope.QuickSliderTrack(
         } else {
             val shape = if (style == Classic) RevoTheme.corners.shape((thickness / 2f).dp) else CircleShape
             val background = Color.Black.copy(alpha = if (dark) 0.25f else 0.05f)
+            val edge = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
             val inner = if (style == PillFill) Modifier.padding(PillPadding.dp).clip(CircleShape) else Modifier
             val fillColor = if (style == PillFill) {
                 lerp(colors.accent, colors.text, if (dragging) 0.30f else 0.20f)
@@ -116,7 +119,7 @@ internal fun BoxScope.QuickSliderTrack(
             } else {
                 colors.accent.copy(alpha = 0.24f)
             }
-            Box(track.clip(shape).background(background).then(inner)) {
+            Box(track.clip(shape).background(background).border(0.5.dp, edge, shape).then(inner)) {
                 Box(
                     Modifier.fillMaxHeight().fillMaxWidth(fill).align(AbsoluteAlignment.CenterLeft)
                         .background(fillColor),
@@ -176,8 +179,11 @@ private fun CapyRail(modifier: Modifier, fill: Float, tapered: Boolean) {
                 val gradient = Brush.horizontalGradient(
                     listOf(neutral.copy(alpha = 0.06f), neutral.copy(alpha = if (dark) 0.56f else 0.50f)),
                 )
+                val edge = colors.text.copy(alpha = 0.10f)
+                val stroke = Stroke(0.5.dp.toPx())
                 onDrawBehind {
                     drawRoundRect(gradient, top, bounds, radius)
+                    drawRoundRect(edge, top, bounds, radius, style = stroke)
                 }
             }
         },

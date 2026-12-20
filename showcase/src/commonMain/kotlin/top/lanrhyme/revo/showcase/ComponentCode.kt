@@ -6,14 +6,16 @@ internal val Component.sample: String
     get() = when (this) {
         Component.Button -> """
             var count by remember { mutableIntStateOf(0) }
-            RevoButton({ count++ }) {
-                Text("Clicks " + count)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RevoButton({ count++ }) { Text("Add " + count) }
+                RevoButton({ count++ }, primary = false) { Text("Secondary") }
             }
         """
         Component.TextButton -> """
             var count by remember { mutableIntStateOf(0) }
-            RevoTextButton({ count++ }, primary = true) {
-                Text("Add " + count)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RevoTextButton({ count++ }, primary = true) { Text("Add " + count) }
+                RevoTextButton({ count = 0 }) { Text("Reset") }
             }
         """
         Component.GlassCard -> """
@@ -131,7 +133,7 @@ internal val Component.sample: String
             var value by remember { mutableStateOf("Day") }
             Box {
                 RevoTextButton({ open = true }) { Text(value) }
-                RevoDropdownMenu(open, { open = false }) {
+                RevoDropdownMenu(open, { open = false }, glass = true) {
                     for (label in listOf("Day", "Night")) {
                         RevoDropdownMenuItem(label, {
                             value = label
@@ -273,6 +275,174 @@ internal val Component.sample: String
                 Box(Modifier.fillMaxSize().background(RevoTheme.colors.panelHi)) {
                     Text("Tap to return")
                 }
+            }
+        """
+        Component.ScrollIndicator -> """
+            val scroll = rememberScrollState()
+            Box(Modifier.fillMaxWidth().height(168.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                    repeat(30) { Text("Item " + (it + 1), Modifier.padding(8.dp)) }
+                }
+                RevoScrollIndicator(scroll, Modifier.align(Alignment.TopEnd), alwaysVisible = true)
+            }
+        """
+        Component.GlassBorder -> """
+            val shape = RevoTheme.current.cardShape
+            Box(
+                Modifier.fillMaxWidth().height(84.dp)
+                    .liquidJelly(4.dp, shape)
+                    .background(RevoTheme.colors.accent, shape)
+                    .glassBorder(shape, width = 0.75.dp, intensity = 1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Press and drag", color = RevoTheme.colors.onAccent)
+            }
+        """
+        Component.MenuItem -> """
+            var count by remember { mutableIntStateOf(0) }
+            RevoMenuItem("Add " + count, { count++ }) { Text("+") }
+        """
+        Component.RadioRow -> """
+            var index by remember { mutableIntStateOf(0) }
+            Column(Modifier.selectableGroup()) {
+                listOf("Day", "Dusk", "Night").forEachIndexed { i, name ->
+                    RevoRadioRow(name, index == i, { index = i })
+                }
+            }
+        """
+        Component.SliderFineTunePopup -> """
+            var open by remember { mutableStateOf(false) }
+            var value by remember { mutableFloatStateOf(0.5f) }
+            val label = (value * 100).roundToInt().toString() + "%"
+            Box {
+                RevoTextButton({ open = true }) { Text(label) }
+                RevoSliderFineTunePopup(
+                    open, { open = false }, "Size", label, value, { value = it },
+                    onStep = { up ->
+                        value = (value + if (up) 0.01f else -0.01f).coerceIn(0f, 1f)
+                    },
+                    decreaseLabel = "Less", increaseLabel = "More",
+                )
+            }
+        """
+        Component.Divider -> """
+            var enabled by remember { mutableStateOf(true) }
+            Column {
+                RevoSectionTitle("Theme")
+                RevoDivider()
+                RevoSettingRow("Blur") { RevoSwitch(enabled, { enabled = it }) }
+            }
+        """
+        Component.SettingItem -> """
+            var on by remember { mutableStateOf(true) }
+            RevoSettingCard {
+                RevoSettingItem("Glass", summary = "Background effects")
+                RevoDivider()
+                RevoSettingCheckbox("Blur", on, { on = it })
+            }
+        """
+        Component.SettingDropdown -> """
+            var index by remember { mutableIntStateOf(0) }
+            RevoSettingDropdown("Palette", listOf("Day", "Dusk", "Night"), index, { index = it })
+        """
+        Component.SettingSlider -> """
+            var value by remember { mutableFloatStateOf(0.5f) }
+            val label = (value * 100).roundToInt().toString() + "%"
+            RevoSettingSlider("Size", value, label, { value = it })
+        """
+        Component.SettingSegment -> """
+            var index by remember { mutableIntStateOf(1) }
+            RevoSettingSegment("Palette", listOf("Day", "Dusk", "Night"), index, { index = it })
+        """
+        Component.SettingInfoCard -> """
+            RevoSettingInfoCard("Glass", "Background blur and surface tint")
+        """
+        Component.SettingsLayout -> """
+            var detail by remember { mutableStateOf(false) }
+            var blur by remember { mutableStateOf(true) }
+            BoxWithConstraints(Modifier.fillMaxWidth().height(160.dp)) {
+                val wide = maxWidth >= 480.dp
+                RevoSettingsLayout(
+                    wide, detail,
+                    directory = {
+                        Column {
+                            RevoSettingHeader("Theme")
+                            RevoSettingNavigation("Glass", { detail = true })
+                        }
+                    },
+                    detail = {
+                        Column {
+                            RevoSettingSwitch("Blur", blur, { blur = it })
+                            if (!wide) RevoTextButton({ detail = false }) { Text("Back") }
+                        }
+                    },
+                )
+            }
+        """
+        Component.SettingsScrollContainer -> """
+            RevoSettingsScrollContainer(Modifier.fillMaxWidth().height(180.dp)) {
+                repeat(24) { Text("Row " + (it + 1), Modifier.padding(10.dp)) }
+            }
+        """
+        Component.DialogSurface -> """
+            var open by remember { mutableStateOf(false) }
+            RevoButton({ open = true }) { Text("Show dialog") }
+            if (open) {
+                RevoDialogSurface({ open = false }) {
+                    RevoSettingHeader("Preview")
+                    RevoTextButton({ open = false }) { Text("Close") }
+                }
+            }
+        """
+        Component.Glow -> """
+            var strength by remember { mutableFloatStateOf(0.45f) }
+            Column {
+                Box(Modifier.fillMaxWidth().height(80.dp).revoGlow(intensity = strength))
+                RevoSlider(strength, { strength = it })
+            }
+        """
+        Component.Jelly -> """
+            val shape = RevoTheme.current.cardShape
+            Box(
+                Modifier.fillMaxWidth().height(80.dp)
+                    .liquidJelly(6.dp, shape)
+                    .background(RevoTheme.colors.panelHi, shape),
+                contentAlignment = Alignment.Center,
+            ) { Text("Press and drag") }
+        """
+        Component.Highlight -> """
+            val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            var count by remember { mutableIntStateOf(0) }
+            Box(
+                Modifier.fillMaxWidth().height(74.dp)
+                    .clickable(source, indication = null) { count++ }
+                    .pressGrow(source).liquidLean(source)
+                    .background(RevoTheme.colors.panelHi)
+                    .liquidHighlight(source, maxAlpha = 0.38f),
+                contentAlignment = Alignment.Center,
+            ) { Text(count.toString()) }
+        """
+        Component.Sheen -> """
+            var pulse by remember { mutableIntStateOf(0) }
+            Text(
+                "Tap to try",
+                Modifier.background(RevoTheme.colors.accent)
+                    .liquidSheen(pulse).clickable { pulse++ }.padding(18.dp),
+                color = RevoTheme.colors.onAccent,
+            )
+        """
+        Component.Expand -> """
+            var expanded by remember { mutableStateOf(false) }
+            Column {
+                RevoTextButton({ expanded = !expanded }) { Text("Toggle") }
+                RevoExpand(expanded) { Text("Details") }
+            }
+        """
+        Component.EdgeEntrance -> """
+            var replay by remember { mutableIntStateOf(0) }
+            Column {
+                Text("Preview", Modifier.revoEdgeEntrance(active = { true }, replayKey = replay))
+                RevoTextButton({ replay++ }) { Text("Replay") }
             }
         """
         Component.Bounce -> """

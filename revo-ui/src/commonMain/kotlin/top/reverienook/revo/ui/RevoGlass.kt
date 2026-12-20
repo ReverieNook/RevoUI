@@ -67,16 +67,26 @@ fun RevoGlassSurface(
     shape: Shape = RoundedCornerShape(RevoTheme.corners.panel),
     content: @Composable BoxScope.() -> Unit,
 ) {
+    GlassContent(modifier.followTouch(4.dp, pressedScale = 0.98f, squash = 0.35f), glass, shape, content)
+}
+
+@Composable
+private fun GlassContent(
+    modifier: Modifier,
+    glass: RevoGlass,
+    shape: Shape,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val colors = RevoTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.text) {
-        Box(modifier.clip(shape).glassBackground(glass), content = content)
+        Box(modifier.glassSurface(glass, shape), content = content)
     }
 }
 
 /**
  * The soft glass card used by the theme preview. Press near an edge and slide across it.
  * Its surface follows the pointer without claiming taps, scrolling or child gestures.
- * For a stationary surface use [RevoGlassSurface].
+ * Use [RevoGlassSurface] for a subtler response or set [maxOffset] to zero for a stationary card.
  */
 @Composable
 fun RevoGlassCard(
@@ -86,19 +96,33 @@ fun RevoGlassCard(
     maxOffset: Dp = 6.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    RevoGlassSurface(modifier.liquidJelly(maxOffset, shape), glass, shape, content)
+    GlassContent(modifier.liquidJelly(maxOffset, shape), glass, shape, content)
 }
 
-/** Optional outline for backgrounds that need extra separation. */
+/** The standard ReveriePaint rim. Keep this signature for existing callers. */
 @Composable
-fun Modifier.glassBorder(shape: Shape): Modifier {
+fun Modifier.glassBorder(shape: Shape): Modifier = glassBorder(shape, width = 0.75.dp)
+
+/**
+ * A directional highlight along [shape]. Apply after clipping and painting the surface.
+ * [intensity] is a multiplier from 0 (hidden) to 2. A hairline is one physical pixel.
+ */
+@Composable
+fun Modifier.glassBorder(
+    shape: Shape = RoundedCornerShape(RevoTheme.corners.panel),
+    width: Dp = 0.75.dp,
+    intensity: Float = 1f,
+): Modifier {
+    if (!width.value.isFinite() || width < 0.dp || !intensity.isFinite() || intensity <= 0f) return this
+    val strength = intensity.coerceAtMost(2f)
     val dark = RevoTheme.colors.panel.luminance() < 0.5f
     return drawWithCache {
-        val rim = Brush.verticalGradient(
-            if (dark) listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.05f))
-            else listOf(Color.White.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.08f)),
-        )
-        val line = Stroke(0.75.dp.toPx().coerceAtLeast(1f))
+        if (size.isEmpty()) return@drawWithCache onDrawWithContent { drawContent() }
+        val top = Color.White.copy(alpha = ((if (dark) 0.20f else 0.72f) * strength).coerceAtMost(1f))
+        val bottom = if (dark) Color.White.copy(alpha = 0.05f * strength)
+        else Color.Black.copy(alpha = 0.08f * strength)
+        val rim = Brush.verticalGradient(listOf(top, bottom))
+        val line = Stroke(width.toPx().coerceIn(1f, size.minDimension.coerceAtLeast(1f)))
         val outline = shape.createOutline(size, layoutDirection, this)
         onDrawWithContent {
             drawContent()
@@ -108,7 +132,11 @@ fun Modifier.glassBorder(shape: Shape): Modifier {
 }
 
 @Composable
-internal fun Modifier.glassBackground(glass: RevoGlass): Modifier {
+internal fun Modifier.glassSurface(glass: RevoGlass, shape: Shape): Modifier =
+    clip(shape).glassBackground(glass).glassBorder(shape)
+
+@Composable
+private fun Modifier.glassBackground(glass: RevoGlass): Modifier {
     val colors = RevoTheme.colors
     val source = LocalGlassSource.current
     return if (source != null && RevoTheme.current.blurEnabled) {

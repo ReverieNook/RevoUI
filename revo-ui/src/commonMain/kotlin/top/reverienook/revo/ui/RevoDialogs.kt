@@ -42,7 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 fun Modifier.revoDialogSurface(
     shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
     containerColor: Color = RevoTheme.colors.panelHi,
-    useGlassBorder: Boolean = false,
+    useGlassBorder: Boolean = true,
 ): Modifier {
     val colors = RevoTheme.colors
     val isDark = colors.panel.luminance() < 0.5f
@@ -63,6 +63,7 @@ fun Modifier.revoDialogSurface(
             scaleY = s
             alpha = p.coerceIn(0f, 1f)
         }
+        .followTouch(3.dp, pressedScale = 0.993f, squash = 0.12f)
         .shadow(
             elevation = if (isDark) 24.dp else 18.dp,
             shape = shape,

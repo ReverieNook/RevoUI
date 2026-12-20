@@ -24,7 +24,10 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
-internal class SliderTooltipPosition(private val vertical: Boolean) : PopupPositionProvider {
+internal class SliderTooltipPosition(
+    private val vertical: Boolean,
+    private val fraction: Float = 0.5f,
+) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -36,14 +39,16 @@ internal class SliderTooltipPosition(private val vertical: Boolean) : PopupPosit
         val left = anchorBounds.left - popupContentSize.width
         val right = anchorBounds.right
         val above = anchorBounds.top - popupContentSize.height
+        val position = fraction.unitFraction()
+        val leftToRight = if (layoutDirection == LayoutDirection.Rtl) 1f - position else position
         val x = when {
-            !vertical -> anchorBounds.center.x - popupContentSize.width / 2
+            !vertical -> anchorBounds.left + (anchorBounds.width * leftToRight).toInt() - popupContentSize.width / 2
             layoutDirection == LayoutDirection.Rtl && left >= 0 -> left
             right <= maxX -> right
             else -> left
         }
         val y = when {
-            vertical -> anchorBounds.center.y - popupContentSize.height / 2
+            vertical -> anchorBounds.bottom - (anchorBounds.height * position).toInt() - popupContentSize.height / 2
             above >= 0 -> above
             else -> anchorBounds.bottom
         }
@@ -52,7 +57,7 @@ internal class SliderTooltipPosition(private val vertical: Boolean) : PopupPosit
 }
 
 @Composable
-internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: String) {
+internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: String, fraction: Float) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = visible
     if (!state.targetState && !state.currentState && state.isIdle) return
@@ -60,7 +65,7 @@ internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: S
     val shape = RoundedCornerShape(RevoTheme.corners.sm)
     val colors = RevoTheme.colors
     Popup(
-        popupPositionProvider = remember(vertical) { SliderTooltipPosition(vertical) },
+        popupPositionProvider = remember(vertical, fraction) { SliderTooltipPosition(vertical, fraction) },
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
         AnimatedVisibility(state, enter = motion.popupEnterTransition(), exit = motion.popupExitTransition()) {
@@ -68,6 +73,7 @@ internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: S
                 valueText,
                 Modifier.padding(8.dp).shadow(8.dp, shape).clip(shape)
                     .background(colors.panel.copy(alpha = 0.94f))
+                    .glassBorder(shape)
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             )

@@ -88,7 +88,7 @@ fun RevoIconToggleButton(
     Box(
         modifier.semantics { contentDescription = description }
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .pressScale(source, pressedScale = 0.9f).liquidLean(source, 2.dp)
+            .pressScale(source, pressedScale = 0.9f).followTouch(2.dp, enabled)
             .toggleable(
                 checked, source, indication = null, enabled = enabled,
                 role = Role.Checkbox, onValueChange = onCheckedChange,

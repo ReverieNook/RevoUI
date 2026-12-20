@@ -41,12 +41,20 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
     val grid = rememberLazyGridState()
     val focus = LocalFocusManager.current
     val term = query.trim()
-    val matches = Component.entries.filter { entry ->
+    val entries = remember(group) {
+        val items = Component.entries
+        if (group == ComponentGroup.Layout) {
+            items.sortedBy { if (it == Component.ScrollIndicator || it == Component.GlassBorder) 0 else 1 }
+        } else items
+    }
+    val matches = entries.filter { entry ->
         if (group != ComponentGroup.All && entry.group != group) return@filter false
         if (term.isEmpty()) return@filter true
         val label = stringResource(entry.label)
         val alias = when (entry) {
             Component.Checkbox, Component.TriStateCheckbox -> stringResource(Res.string.catalog_checkbox_alias)
+            Component.ScrollIndicator -> stringResource(Res.string.scroll_alias)
+            Component.GlassBorder -> stringResource(Res.string.rim_alias)
             Component.GlassCard -> stringResource(Res.string.catalog_glass_alias)
             Component.TextButton -> stringResource(Res.string.catalog_light_alias)
             else -> ""
@@ -86,7 +94,7 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
                         SampleCard(entry, feedback)
                     }
                 }
-                RevoScrollIndicator(grid, Modifier.align(Alignment.TopEnd).offset(x = 12.dp), endPadding = 0.dp)
+                RevoTopRightScrollIndicator(grid)
             }
         }
     }

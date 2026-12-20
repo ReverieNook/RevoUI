@@ -5,6 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -51,6 +52,10 @@ fun RevoSettingDropdown(
         motion.colorSpec(), label = "triggerBackground",
     )
     val shape = RoundedCornerShape(RevoTheme.corners.sm)
+    val edge by animateColorAsState(
+        if (expanded) colors.accent.copy(alpha = 0.45f) else colors.hairline,
+        motion.colorSpec(), label = "triggerBorder",
+    )
     val tint = if (active) colors.accent else colors.subText.copy(alpha = 0.5f)
     RevoSettingItem(
         title, modifier.clickable(enabled = active, role = Role.DropdownList, interactionSource = source) {
@@ -60,7 +65,9 @@ fun RevoSettingDropdown(
     ) {
         Box {
             Row(
-                Modifier.widthIn(max = 160.dp).scale(scale).background(background, shape)
+                Modifier.widthIn(max = 160.dp).followTouch(2.dp, active).scale(scale)
+                    .background(background, shape)
+                    .border(0.75.dp, edge, shape)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -2,6 +2,7 @@
 // Adapted from ReveriePaint model/ScrollIndicatorMath.kt
 package top.reverienook.revo.ui
 
+import kotlin.math.abs
 import kotlin.math.min
 
 /**
@@ -60,16 +61,31 @@ internal object ScrollIndicatorMath {
     }
 
     /**
-     * 将轨道上的点击/拖拽坐标映射到 [0f, 1f] 滚动进度（以滑块中心对齐指针）。
+     * 将轨道上的点击/拖拽坐标映射到 [0f, 1f] 滚动进度，默认以滑块中心对齐指针。
      */
     fun pointerToProgress(
         pointerPx: Float,
         trackLengthPx: Float,
         thumbLengthPx: Float,
+        grabOffsetPx: Float = thumbLengthPx * 0.5f,
     ): Float {
         val travel = trackLengthPx - thumbLengthPx
         if (travel <= 0.5f) return 0f
-        return ((pointerPx - thumbLengthPx * 0.5f) / travel).coerceIn(0f, 1f)
+        return ((pointerPx - grabOffsetPx) / travel).coerceIn(0f, 1f)
+    }
+
+    // 不等高行会改变总高度估计，分帧修正累计偏差，限制修正量以免内容倒退或突然加速
+    fun lazyDragDistance(
+        previous: Float,
+        next: Float,
+        contentProgress: Float,
+        scrollablePx: Float,
+    ): Float {
+        val step = (next - previous) * scrollablePx
+        val drift = (previous - contentProgress) * scrollablePx
+        if (abs(drift) < 1f) return step
+        val limit = abs(step) * 0.5f
+        return step + (drift * 0.35f).coerceIn(-limit, limit)
     }
 
     /**

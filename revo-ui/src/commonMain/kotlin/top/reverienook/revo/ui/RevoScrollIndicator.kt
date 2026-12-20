@@ -3,18 +3,24 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyLayoutScrollScope as listScrollScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyLayoutScrollScope as gridScrollScope
+import androidx.compose.foundation.lazy.layout.LazyLayoutScrollScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,25 +30,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -51,12 +67,14 @@ import kotlinx.coroutines.launch
  */
 @Stable
 private interface ReScrollAdapter {
-    val isScrollInProgress: Boolean
-    val canScroll: Boolean
+    val scrollState: ScrollableState
+    val isScrollInProgress get() = scrollState.isScrollInProgress
+    val canScroll get() = scrollState.canScrollForward || scrollState.canScrollBackward
     val progress: Float
     val viewportPx: Float
     val scrollablePx: Float
-    suspend fun scrollToProgress(progress: Float)
+    fun lazyScope(scope: ScrollScope): LazyLayoutScrollScope? = null
+    fun lazyTarget(progress: Float): Pair<Int, Int>? = null
     suspend fun animateToProgress(progress: Float)
 }
 
@@ -64,21 +82,13 @@ private interface ReScrollAdapter {
 private fun rememberScrollStateAdapter(state: ScrollState): ReScrollAdapter {
     return remember(state) {
         object : ReScrollAdapter {
-            override val isScrollInProgress: Boolean
-                get() = state.isScrollInProgress
-            override val canScroll: Boolean
-                get() = state.canScrollForward || state.canScrollBackward
+            override val scrollState = state
             override val progress: Float
                 get() = ScrollIndicatorMath.computeScrollProgress(state.value, state.maxValue)
             override val viewportPx: Float
                 get() = state.viewportSize.toFloat().coerceAtLeast(0f)
             override val scrollablePx: Float
                 get() = state.maxValue.toFloat().coerceAtLeast(0f)
-
-            override suspend fun scrollToProgress(progress: Float) {
-                val target = (progress.coerceIn(0f, 1f) * state.maxValue).toInt()
-                state.scrollTo(target)
-            }
 
             override suspend fun animateToProgress(progress: Float) {
                 val target = (progress.coerceIn(0f, 1f) * state.maxValue).toInt()
@@ -102,14 +112,13 @@ private data class LazyListMetrics(
 private fun rememberLazyListAdapter(state: LazyListState): ReScrollAdapter {
     return remember(state) {
         object : ReScrollAdapter {
-            override val isScrollInProgress: Boolean
-                get() = state.isScrollInProgress
-            override val canScroll: Boolean
-                get() = state.canScrollForward || state.canScrollBackward
+            override val scrollState = state
             override val viewportPx: Float
                 get() = state.layoutInfo.viewportSize.height.toFloat().coerceAtLeast(0f)
 
-            private fun metrics(): LazyListMetrics? {
+            private val metrics by derivedStateOf { readMetrics() }
+
+            private fun readMetrics(): LazyListMetrics? {
                 val info = state.layoutInfo
                 val total = info.totalItemsCount
                 val visible = info.visibleItemsInfo
@@ -129,7 +138,7 @@ private fun rememberLazyListAdapter(state: LazyListState): ReScrollAdapter {
 
             override val progress: Float
                 get() {
-                    val m = metrics() ?: return 0f
+                    val m = metrics ?: return 0f
                     return ScrollIndicatorMath.computeLazyProgress(
                         firstVisibleLineIndex = m.firstIndex,
                         firstVisibleLineOffsetPx = m.firstScrolledOffset,
@@ -146,7 +155,7 @@ private fun rememberLazyListAdapter(state: LazyListState): ReScrollAdapter {
 
             override val scrollablePx: Float
                 get() {
-                    val m = metrics() ?: return 0f
+                    val m = metrics ?: return 0f
                     val total = ScrollIndicatorMath.estimateLazyContentHeightPx(
                         avgLineSizePx = m.avgSize,
                         totalLines = m.total,
@@ -157,9 +166,11 @@ private fun rememberLazyListAdapter(state: LazyListState): ReScrollAdapter {
                     return (total - viewportPx).coerceAtLeast(0f)
                 }
 
-            override suspend fun scrollToProgress(progress: Float) {
-                val m = metrics() ?: return
-                val (index, offset) = ScrollIndicatorMath.progressToLazyTarget(
+            override fun lazyScope(scope: ScrollScope) = listScrollScope(state, scope)
+
+            override fun lazyTarget(progress: Float): Pair<Int, Int>? {
+                val m = metrics ?: return null
+                return ScrollIndicatorMath.progressToLazyTarget(
                     progress = progress,
                     totalItems = m.total,
                     itemsPerLine = 1,
@@ -169,21 +180,10 @@ private fun rememberLazyListAdapter(state: LazyListState): ReScrollAdapter {
                     beforeContentPaddingPx = m.beforePadding,
                     afterContentPaddingPx = m.afterPadding,
                 )
-                state.scrollToItem(index, offset)
             }
 
             override suspend fun animateToProgress(progress: Float) {
-                val m = metrics() ?: return
-                val (index, offset) = ScrollIndicatorMath.progressToLazyTarget(
-                    progress = progress,
-                    totalItems = m.total,
-                    itemsPerLine = 1,
-                    avgLineSizePx = m.avgSize,
-                    viewportPx = viewportPx,
-                    mainAxisSpacingPx = m.spacing,
-                    beforeContentPaddingPx = m.beforePadding,
-                    afterContentPaddingPx = m.afterPadding,
-                )
+                val (index, offset) = lazyTarget(progress) ?: return
                 state.animateScrollToItem(index, offset)
             }
         }
@@ -205,14 +205,13 @@ private data class LazyGridMetrics(
 private fun rememberLazyGridAdapter(state: LazyGridState): ReScrollAdapter {
     return remember(state) {
         object : ReScrollAdapter {
-            override val isScrollInProgress: Boolean
-                get() = state.isScrollInProgress
-            override val canScroll: Boolean
-                get() = state.canScrollForward || state.canScrollBackward
+            override val scrollState = state
             override val viewportPx: Float
                 get() = state.layoutInfo.viewportSize.height.toFloat().coerceAtLeast(0f)
 
-            private fun metrics(): LazyGridMetrics? {
+            private val metrics by derivedStateOf { readMetrics() }
+
+            private fun readMetrics(): LazyGridMetrics? {
                 val info = state.layoutInfo
                 val total = info.totalItemsCount
                 val visible = info.visibleItemsInfo
@@ -264,7 +263,7 @@ private fun rememberLazyGridAdapter(state: LazyGridState): ReScrollAdapter {
 
             override val progress: Float
                 get() {
-                    val m = metrics() ?: return 0f
+                    val m = metrics ?: return 0f
                     return ScrollIndicatorMath.computeLazyProgress(
                         firstVisibleLineIndex = m.firstVisibleRow,
                         firstVisibleLineOffsetPx = m.firstRowOffsetPx,
@@ -281,7 +280,7 @@ private fun rememberLazyGridAdapter(state: LazyGridState): ReScrollAdapter {
 
             override val scrollablePx: Float
                 get() {
-                    val m = metrics() ?: return 0f
+                    val m = metrics ?: return 0f
                     val total = ScrollIndicatorMath.estimateLazyContentHeightPx(
                         avgLineSizePx = m.avgRowSize,
                         totalLines = m.totalRows,
@@ -292,10 +291,12 @@ private fun rememberLazyGridAdapter(state: LazyGridState): ReScrollAdapter {
                     return (total - viewportPx).coerceAtLeast(0f)
                 }
 
-            override suspend fun scrollToProgress(progress: Float) {
-                val m = metrics() ?: return
+            override fun lazyScope(scope: ScrollScope) = gridScrollScope(state, scope)
+
+            override fun lazyTarget(progress: Float): Pair<Int, Int>? {
+                val m = metrics ?: return null
                 val total = state.layoutInfo.totalItemsCount
-                val (index, offset) = ScrollIndicatorMath.progressToLazyTarget(
+                return ScrollIndicatorMath.progressToLazyTarget(
                     progress = progress,
                     totalItems = total,
                     itemsPerLine = m.itemsPerRow,
@@ -305,22 +306,10 @@ private fun rememberLazyGridAdapter(state: LazyGridState): ReScrollAdapter {
                     beforeContentPaddingPx = m.beforePadding,
                     afterContentPaddingPx = m.afterPadding,
                 )
-                state.scrollToItem(index, offset)
             }
 
             override suspend fun animateToProgress(progress: Float) {
-                val m = metrics() ?: return
-                val total = state.layoutInfo.totalItemsCount
-                val (index, offset) = ScrollIndicatorMath.progressToLazyTarget(
-                    progress = progress,
-                    totalItems = total,
-                    itemsPerLine = m.itemsPerRow,
-                    avgLineSizePx = m.avgRowSize,
-                    viewportPx = viewportPx,
-                    mainAxisSpacingPx = m.spacing,
-                    beforeContentPaddingPx = m.beforePadding,
-                    afterContentPaddingPx = m.afterPadding,
-                )
+                val (index, offset) = lazyTarget(progress) ?: return
                 state.animateScrollToItem(index, offset)
             }
         }
@@ -329,6 +318,7 @@ private fun rememberLazyGridAdapter(state: LazyGridState): ReScrollAdapter {
 
 /**
  * 置于可滚动容器右上角的无边框悬浮发光滚动指示器（[ScrollState] 版）。
+ * [alwaysVisible] 在内容可滚动时保留滑块，默认停止滚动一秒后淡出。
  */
 @Composable
 fun RevoScrollIndicator(
@@ -339,6 +329,7 @@ fun RevoScrollIndicator(
     trackLength: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) {
     RevoScrollIndicatorCore(
         adapter = rememberScrollStateAdapter(scrollState),
@@ -348,11 +339,13 @@ fun RevoScrollIndicator(
         trackLengthOverride = trackLength,
         minOverflowRatio = minOverflowRatio,
         minOverflowDp = minOverflowDp,
+        alwaysVisible = alwaysVisible,
     )
 }
 
 /**
  * 置于可滚动容器右上角的无边框悬浮发光滚动指示器（[LazyListState] 版）。
+ * [alwaysVisible] 在内容可滚动时保留滑块，默认停止滚动一秒后淡出。
  */
 @Composable
 fun RevoScrollIndicator(
@@ -363,6 +356,7 @@ fun RevoScrollIndicator(
     trackLength: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) {
     RevoScrollIndicatorCore(
         adapter = rememberLazyListAdapter(listState),
@@ -372,11 +366,13 @@ fun RevoScrollIndicator(
         trackLengthOverride = trackLength,
         minOverflowRatio = minOverflowRatio,
         minOverflowDp = minOverflowDp,
+        alwaysVisible = alwaysVisible,
     )
 }
 
 /**
  * 置于可滚动容器右上角的无边框悬浮发光滚动指示器（[LazyGridState] 版）。
+ * [alwaysVisible] 在内容可滚动时保留滑块，默认停止滚动一秒后淡出。
  */
 @Composable
 fun RevoScrollIndicator(
@@ -387,6 +383,7 @@ fun RevoScrollIndicator(
     trackLength: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) {
     RevoScrollIndicatorCore(
         adapter = rememberLazyGridAdapter(gridState),
@@ -396,6 +393,7 @@ fun RevoScrollIndicator(
         trackLengthOverride = trackLength,
         minOverflowRatio = minOverflowRatio,
         minOverflowDp = minOverflowDp,
+        alwaysVisible = alwaysVisible,
     )
 }
 
@@ -410,6 +408,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     trackLength: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) = RevoScrollIndicator(
     scrollState = scrollState,
     modifier = Modifier.align(Alignment.TopEnd),
@@ -418,6 +417,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     trackLength = trackLength,
     minOverflowRatio = minOverflowRatio,
     minOverflowDp = minOverflowDp,
+    alwaysVisible = alwaysVisible,
 )
 
 @Composable
@@ -428,6 +428,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     trackLength: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) = RevoScrollIndicator(
     listState = listState,
     modifier = Modifier.align(Alignment.TopEnd),
@@ -436,6 +437,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     trackLength = trackLength,
     minOverflowRatio = minOverflowRatio,
     minOverflowDp = minOverflowDp,
+    alwaysVisible = alwaysVisible,
 )
 
 @Composable
@@ -446,6 +448,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     trackLength: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) = RevoScrollIndicator(
     gridState = gridState,
     modifier = Modifier.align(Alignment.TopEnd),
@@ -454,18 +457,109 @@ fun BoxScope.RevoTopRightScrollIndicator(
     trackLength = trackLength,
     minOverflowRatio = minOverflowRatio,
     minOverflowDp = minOverflowDp,
+    alwaysVisible = alwaysVisible,
 )
 
-// Layer translucent capsules to draw the glow on both Skia and Android.
-private fun Modifier.pillGlow(color: Color, blurRadius: Dp, alpha: Float): Modifier = drawBehind {
-    for (i in 1..8) {
-        val spread = blurRadius.toPx() * (i / 8f)
-        drawRoundRect(
-            color.copy(alpha = alpha * (9 - i) / 36f),
-            topLeft = Offset(-spread, -spread),
-            size = Size(size.width + spread * 2, size.height + spread * 2),
-            cornerRadius = CornerRadius(size.width / 2 + spread),
-        )
+internal expect fun scrollGlowPaint(color: Color, radiusPx: Float): Paint
+
+private fun Modifier.pillGlow(color: Color, blurRadius: Dp, alpha: Float): Modifier = drawWithCache {
+    val paint = scrollGlowPaint(color.copy(alpha = alpha), blurRadius.toPx())
+    val radius = size.width / 2f
+    onDrawBehind {
+        drawIntoCanvas { it.drawRoundRect(0f, 0f, size.width, size.height, radius, radius, paint) }
+    }
+}
+
+// 滑块直接跟随指针，内容在同一次滚动中逐帧取最新位置，松手前的最后一次移动也要送达
+private class IndicatorDrag(val start: Float) {
+    private var thumbProgress by mutableFloatStateOf(start)
+    private val frames = Channel<Unit>(Channel.CONFLATED)
+    private var scheduled = false
+    private var tapTarget by mutableStateOf<Float?>(null)
+
+    fun displayedProgress(adapter: ReScrollAdapter): Float =
+        if (tapTarget != null) adapter.progress else thumbProgress
+
+    // 等待下一帧期间只更新位置，不为每个指针采样唤醒滚动协程
+    fun moveTo(progress: Float) {
+        if (progress == thumbProgress) return
+        thumbProgress = progress
+        if (!scheduled) {
+            scheduled = true
+            frames.trySend(Unit)
+        }
+    }
+
+    fun tap(progress: Float, motionOff: Boolean) {
+        if (motionOff) moveTo(progress) else tapTarget = progress
+    }
+
+    fun finish() {
+        frames.close()
+    }
+
+    suspend fun run(adapter: ReScrollAdapter) {
+        adapter.scrollState.scroll(MutatePriority.UserInput) {
+            val lazy = adapter.lazyScope(this)
+            var previous = start
+            for (signal in frames) {
+                withFrameNanos {
+                    scheduled = false
+                    val next = thumbProgress
+                    if (next == previous) return@withFrameNanos
+                    val extent = adapter.scrollablePx
+                    val distance = if (lazy == null) {
+                        (next - previous) * extent
+                    } else {
+                        ScrollIndicatorMath.lazyDragDistance(previous, next, adapter.progress, extent)
+                    }
+                    // 小步按像素滚动，跨视口或到达端点时直接定位，避免遍历中间项
+                    if (lazy != null && (next == 0f || next == 1f || abs(distance) > adapter.viewportPx)) {
+                        adapter.lazyTarget(next)?.let { (index, offset) -> lazy.snapToItem(index, offset) }
+                    } else {
+                        scrollBy(distance)
+                    }
+                    previous = next
+                }
+            }
+        }
+        tapTarget?.let { adapter.animateToProgress(it) }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.handleIndicatorPointer(
+    drag: IndicatorDrag,
+    down: PointerInputChange,
+    padding: Float,
+    track: Float,
+    thumb: Float,
+    motionOff: Boolean,
+    haptic: HapticFeedback,
+): Boolean {
+    val downY = down.position.y - padding
+    val top = ScrollIndicatorMath.progressToThumbOffsetPx(drag.start, track, thumb)
+    val onThumb = downY in top..(top + thumb)
+    // 抓住滑块时保留指尖相对位置，按在空白轨道上才区分点击与拖动
+    val grabOffset = if (onThumb) downY - top else thumb * 0.5f
+    var dragging = onThumb
+    var wasAtBoundary = drag.start <= 0.005f || drag.start >= 0.995f
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return false
+        if (change.isConsumed) return false
+        val y = change.position.y - padding
+        if (!dragging && abs(y - downY) > viewConfiguration.touchSlop) dragging = true
+        change.consume()
+        if (dragging) {
+            val progress = ScrollIndicatorMath.pointerToProgress(y, track, thumb, grabOffset)
+            val atBoundary = progress <= 0.005f || progress >= 0.995f
+            if (atBoundary && !wasAtBoundary) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            wasAtBoundary = atBoundary
+            drag.moveTo(progress)
+        } else if (!change.pressed) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            drag.tap(ScrollIndicatorMath.pointerToProgress(y, track, thumb), motionOff)
+        }
+        if (!change.pressed) return true
     }
 }
 
@@ -478,10 +572,10 @@ private fun RevoScrollIndicatorCore(
     trackLengthOverride: Dp? = null,
     minOverflowRatio: Float = 0f,
     minOverflowDp: Dp = 0.dp,
+    alwaysVisible: Boolean = false,
 ) {
     val colors = RevoTheme.colors
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val motion = RevoTheme.motion
     val motionOff by rememberUpdatedState(motion == RevoMotion.Off)
@@ -493,32 +587,23 @@ private fun RevoScrollIndicatorCore(
             ScrollIndicatorMath.meetsScrollOverflowThreshold(
                 canScroll = adapter.canScroll,
                 viewportPx = adapter.viewportPx,
-                scrollablePx = adapter.scrollablePx,
+                scrollablePx = if (minOverflowRatio > 0f || minOverflowPx > 0f) adapter.scrollablePx else 0f,
                 minOverflowRatio = minOverflowRatio,
                 minOverflowPx = minOverflowPx,
             )
         }
     }
 
-    var isVisible by remember { mutableStateOf(false) }
-    var isInteracting by remember(adapter, canScroll) { mutableStateOf(false) }
-    var dragProgress by remember { mutableFloatStateOf(0f) }
+    var isVisible by remember(adapter, alwaysVisible) { mutableStateOf(alwaysVisible) }
+    var activeDrag by remember(adapter) { mutableStateOf<IndicatorDrag?>(null) }
+    val isInteracting = activeDrag != null
 
-    // 合并高频拖拽事件，串行执行 scrollToProgress，避免并发 MutatorMutex 互相取消导致卡死或跳回顶部
-    val dragChannel = remember(adapter) { Channel<Float>(Channel.CONFLATED) }
-    LaunchedEffect(dragChannel) {
-        for (targetProgress in dragChannel) {
-            // A competing fling can cancel scrollTo without stopping the receiver.
-            launch { adapter.scrollToProgress(targetProgress) }.join()
-        }
-    }
-
-    LaunchedEffect(adapter.isScrollInProgress, canScroll, isInteracting) {
+    LaunchedEffect(adapter.isScrollInProgress, canScroll, isInteracting, alwaysVisible) {
         if (!canScroll) {
             isVisible = false
             return@LaunchedEffect
         }
-        if (adapter.isScrollInProgress || isInteracting) {
+        if (alwaysVisible || adapter.isScrollInProgress || isInteracting) {
             isVisible = true
         } else if (isVisible) {
             delay(1000L)
@@ -554,16 +639,15 @@ private fun RevoScrollIndicatorCore(
         animationSpec = motion.springSpec(dampingRatio = 0.9f, stiffness = 600f),
         label = "ScrollExpand",
     )
-    val trackWidth = 7.dp * scale
+    val trackWidth = 7.dp
+    val end = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f
+    val focused = LocalWindowInfo.current.isWindowFocused
 
-    val currentAdapter by rememberUpdatedState(adapter)
     val currentTrackPx by rememberUpdatedState(trackLengthPx)
     val currentThumbPx by rememberUpdatedState(thumbLengthPx)
     val verticalTouchPad = 6.dp
     val verticalTouchPadPx = with(density) { verticalTouchPad.toPx() }
-    val hitEnabled = (isVisible || isInteracting) && canScroll
-
-    var wasAtBoundary by remember { mutableStateOf(false) }
+    val hitEnabled = (isVisible || isInteracting) && canScroll && focused
 
     Box(
         modifier = modifier
@@ -571,67 +655,38 @@ private fun RevoScrollIndicatorCore(
             // 使用 requiredSize 锁死热区尺寸，杜绝父级约束或动画容器把它撑成全屏遮罩
             .requiredSize(width = 24.dp, height = resolvedTrackLength + verticalTouchPad * 2)
             .graphicsLayer { this.alpha = if (motionOff) if (isVisible) 1f else 0f else alpha }
-            // pointerInput 不以动态尺寸/进度为 key，避免拖拽中途触发重启；仅在显隐切换时挂载/卸载
+            // 手势期间固定抓取几何，进度变化不重启 pointerInput，失焦时取消手势
             .then(
                 if (hitEnabled) {
-                    Modifier
-                        .pointerInput(adapter, verticalTouchPadPx) {
-                            detectDragGestures(
-                                onDragStart = { offset ->
-                                    isInteracting = true
-                                    val initial = currentAdapter.progress
-                                    dragProgress = initial
-                                    wasAtBoundary = initial <= 0.005f || initial >= 0.995f
-                                    val yOnTrack = offset.y - verticalTouchPadPx
-                                    val p = ScrollIndicatorMath.pointerToProgress(
-                                        pointerPx = yOnTrack,
-                                        trackLengthPx = currentTrackPx,
-                                        thumbLengthPx = currentThumbPx,
-                                    )
-                                    dragProgress = p
-                                    dragChannel.trySend(p)
-                                },
-                                onDragEnd = { isInteracting = false },
-                                onDragCancel = { isInteracting = false },
-                                onDrag = { change, _ ->
-                                    change.consume()
-                                    val yOnTrack = change.position.y - verticalTouchPadPx
-                                    val p = ScrollIndicatorMath.pointerToProgress(
-                                        pointerPx = yOnTrack,
-                                        trackLengthPx = currentTrackPx,
-                                        thumbLengthPx = currentThumbPx,
-                                    )
-                                    dragProgress = p
-                                    val atBoundary = p <= 0.005f || p >= 0.995f
-                                    if (atBoundary && !wasAtBoundary) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    wasAtBoundary = atBoundary
-                                    dragChannel.trySend(p)
-                                },
-                            )
-                        }
-                        .pointerInput(adapter, verticalTouchPadPx) {
-                            detectTapGestures { offset ->
-                                isInteracting = true
-                                val yOnTrack = offset.y - verticalTouchPadPx
-                                val p = ScrollIndicatorMath.pointerToProgress(
-                                    pointerPx = yOnTrack,
-                                    trackLengthPx = currentTrackPx,
-                                    thumbLengthPx = currentThumbPx,
-                                )
-                                dragProgress = p
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                scope.launch {
+                    Modifier.pointerInput(adapter, verticalTouchPadPx) {
+                        coroutineScope {
+                            var operation: Job? = null
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                operation?.cancel()
+                                val drag = IndicatorDrag(adapter.progress)
+                                activeDrag = drag
+                                operation = launch(start = CoroutineStart.UNDISPATCHED) {
                                     try {
-                                        if (motionOff) currentAdapter.scrollToProgress(p)
-                                        else currentAdapter.animateToProgress(p)
+                                        drag.run(adapter)
                                     } finally {
-                                        isInteracting = false
+                                        if (activeDrag === drag) activeDrag = null
                                     }
                                 }
+                                val released = handleIndicatorPointer(
+                                    drag = drag,
+                                    down = down,
+                                    padding = verticalTouchPadPx,
+                                    track = currentTrackPx,
+                                    thumb = currentThumbPx,
+                                    motionOff = motionOff,
+                                    haptic = haptic,
+                                )
+                                if (released) drag.finish() else operation.cancel()
                             }
                         }
+                    }
                 } else {
                     Modifier
                 },
@@ -642,7 +697,11 @@ private fun RevoScrollIndicatorCore(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = verticalTouchPad)
-                .requiredSize(width = trackWidth, height = resolvedTrackLength),
+                .requiredSize(width = trackWidth, height = resolvedTrackLength)
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(end, 0.5f)
+                    scaleX = scale
+                },
         ) {
             // 轻薄半透明无边框槽轨
             Box(
@@ -657,7 +716,7 @@ private fun RevoScrollIndicatorCore(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .graphicsLayer {
-                        val progress = if (isInteracting) dragProgress else currentAdapter.progress
+                        val progress = activeDrag?.displayedProgress(adapter) ?: adapter.progress
                         translationY = ScrollIndicatorMath.progressToThumbOffsetPx(
                             progress = progress,
                             trackLengthPx = currentTrackPx,

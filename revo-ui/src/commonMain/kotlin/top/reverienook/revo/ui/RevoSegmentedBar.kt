@@ -18,8 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -98,13 +101,15 @@ fun RevoSegmentedBar(
     }
     RunLensAnimation(physics, motion, count)
 
-    val insetPx = with(LocalDensity.current) { trackPadding.roundToPx().toFloat() }
+    val density = LocalDensity.current
+    val insetPx = with(density) { trackPadding.roundToPx().toFloat() }
+    val rimStroke = remember(density) { Stroke(with(density) { ceil(0.6.dp.toPx()) }) }
+    val rimAlpha = if (dark) 0.20f else 0.32f
     fun localX(x: Float, width: Float) = if (rtl) width - (x - insetPx) else x - insetPx
     val lens = remember { Path() }
+    val touch by rememberUpdatedState(rememberTouchSpring(3.dp))
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(trackCornerRadius))
-            .background(trackColor)
             .selectableGroup()
             .pointerInput(physics, rtl, insetPx, focused) {
                 if (!focused) return@pointerInput
@@ -128,6 +133,7 @@ fun RevoSegmentedBar(
                     var tapPulse = false
                     var previewSlot = latestSelected
                     var committedSlot: Int? = null
+                    touch?.track(downPos, size)
                     if (touchedPhysics) physics.onGesturePressHold()
 
                     try {
@@ -152,6 +158,7 @@ fun RevoSegmentedBar(
                                 break
                             }
 
+                            touch?.track(point, size)
                             if (!dragging) {
                                 if (dy > touchSlop && dy > dx) break
                                 if (dx <= horizontalDragSlop || dx <= dy) {
@@ -179,6 +186,7 @@ fun RevoSegmentedBar(
                             }
                         }
                     } finally {
+                        touch?.release(cancelled = committedSlot == null)
                         if (touchedPhysics || tapPulse) {
                             physics.onGestureEnd(committedSlot ?: latestSelected, tapPulse = tapPulse)
                         }
@@ -192,6 +200,9 @@ fun RevoSegmentedBar(
                     }
                 }
             }
+            .followLayer(touch)
+            .clip(RoundedCornerShape(trackCornerRadius))
+            .background(trackColor)
             .padding(trackPadding)
             .drawWithContent {
                 if (size.width <= 1f || size.height <= 1f) return@drawWithContent
@@ -208,10 +219,17 @@ fun RevoSegmentedBar(
                 lens.reset()
                 lens.addRoundRect(RoundRect(Rect(cx - hw, center.y - hh, cx + hw, center.y + hh), corner))
                 drawPath(lens, pillColor)
-                val lift = physics.liftFraction.coerceIn(0f, 1f)
-                if (lift > 0f) {
-                    val rim = Color.White.copy(alpha = (if (dark) 0.20f else 0.32f) * lift)
-                    drawPath(lens, rim, style = Stroke(0.6.dp.toPx()))
+                // Match the inside edge of Modifier.border without rebuilding it as the lens moves.
+                val inset = rimStroke.width / 2f
+                if (hw > inset && hh > inset) {
+                    val lift = physics.liftFraction.coerceIn(0f, 1f)
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = rimAlpha * (0.4f + 0.6f * lift)),
+                        topLeft = Offset(cx - hw + inset, center.y - hh + inset),
+                        size = Size(2f * (hw - inset), 2f * (hh - inset)),
+                        cornerRadius = CornerRadius(max(0f, corner.x - inset), max(0f, corner.y - inset)),
+                        style = rimStroke,
+                    )
                 }
                 drawContent()
             },

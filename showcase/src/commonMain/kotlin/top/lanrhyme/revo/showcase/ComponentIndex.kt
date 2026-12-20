@@ -22,6 +22,8 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Slider(ComponentGroup.Input, Res.string.demo_slider),
     SegmentedBar(ComponentGroup.Navigation, Res.string.demo_segmentedbar),
     GlassCard(ComponentGroup.Layout, Res.string.demo_glasscard),
+    ScrollIndicator(ComponentGroup.Layout, Res.string.demo_scrollindicator),
+    GlassBorder(ComponentGroup.Layout, Res.string.demo_glassborder),
     RangeSlider(ComponentGroup.Input, Res.string.demo_rangeslider),
     Stepper(ComponentGroup.Input, Res.string.demo_stepper),
     TextButton(ComponentGroup.Action, Res.string.demo_textbutton),
@@ -57,19 +59,53 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     AnimatedNumber(ComponentGroup.Motion, Res.string.demo_animatednumber),
     EdgeReveal(ComponentGroup.Motion, Res.string.demo_edgereveal),
     WaveReveal(ComponentGroup.Motion, Res.string.demo_wavereveal),
+    MenuItem(ComponentGroup.Action, Res.string.demo_menuitem),
+    RadioRow(ComponentGroup.Choice, Res.string.demo_radiorow),
+    SliderFineTunePopup(ComponentGroup.Input, Res.string.demo_sliderfinetunepopup),
+    Divider(ComponentGroup.Layout, Res.string.demo_divider),
+    SettingItem(ComponentGroup.Layout, Res.string.demo_settingitem),
+    SettingDropdown(ComponentGroup.Input, Res.string.demo_settingdropdown),
+    SettingSlider(ComponentGroup.Input, Res.string.demo_settingslider),
+    SettingSegment(ComponentGroup.Choice, Res.string.demo_settingsegment),
+    SettingInfoCard(ComponentGroup.Layout, Res.string.demo_settinginfocard),
+    SettingsLayout(ComponentGroup.Layout, Res.string.demo_settingslayout),
+    SettingsScrollContainer(ComponentGroup.Layout, Res.string.demo_settingsscrollcontainer),
+    DialogSurface(ComponentGroup.Feedback, Res.string.demo_dialogsurface),
+    Glow(ComponentGroup.Motion, Res.string.demo_glow),
+    Jelly(ComponentGroup.Motion, Res.string.demo_jelly),
+    Highlight(ComponentGroup.Motion, Res.string.demo_highlight),
+    Sheen(ComponentGroup.Motion, Res.string.demo_sheen),
+    Expand(ComponentGroup.Motion, Res.string.demo_expand),
+    EdgeEntrance(ComponentGroup.Motion, Res.string.demo_edgeentrance),
     Bounce(ComponentGroup.Motion, Res.string.demo_bounce);
 
     val relatedApis: List<String> get() = when (this) {
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
         GlassCard -> listOf("Modifier.liquidJelly")
-        GlassSurface -> listOf("RevoGlassHost")
-        Button, TextButton -> listOf("Modifier.liquidHighlight")
-        SettingGroup -> listOf("RevoSettingSwitch", "RevoSettingValue")
-        DropdownMenu -> listOf("RevoDropdownMenuItem")
+        GlassSurface -> listOf("RevoGlassHost", "RevoTheme")
+        ScrollIndicator -> listOf("RevoTopRightScrollIndicator", "ScrollState", "LazyListState", "LazyGridState")
+        Button, TextButton -> listOf("Modifier.liquidHighlight", "Modifier.pressScale", "Modifier.pressGrow")
+        Highlight -> listOf("Modifier.liquidLean", "Modifier.pressGrow")
+        Divider -> listOf("RevoSectionTitle", "RevoSettingRow")
+        SettingItem -> listOf("RevoSettingCheckbox", "RevoSettingCard")
+        SettingsLayout -> listOf("RevoSettingNavigation", "RevoSettingHeader")
+        SettingsScrollContainer -> listOf("Modifier.verticalFeatherEdge")
+        DialogSurface -> listOf("Modifier.revoDialogSurface")
+        SettingGroup -> listOf("RevoSettingSwitch", "RevoSettingValue", "RevoSettingCategoryTitle")
+        DropdownMenu -> listOf("RevoDropdownMenuItem", "RevoChevronIcon")
         Snackbar -> listOf("RevoSnackbarHost", "RevoSnackbarHostState")
         else -> emptyList()
     }
 
-    val api: String get() = if (this == Bounce) "Modifier.revoBounce" else "Revo$name"
+    val api: String get() = when (this) {
+        Bounce -> "Modifier.revoBounce"
+        GlassBorder -> "Modifier.glassBorder"
+        Glow -> "Modifier.revoGlow"
+        Jelly -> "Modifier.liquidJelly"
+        Highlight -> "Modifier.liquidHighlight"
+        Sheen -> "Modifier.liquidSheen"
+        EdgeEntrance -> "Modifier.revoEdgeEntrance"
+        else -> "Revo$name"
+    }
 }

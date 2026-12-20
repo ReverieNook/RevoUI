@@ -5,6 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -24,7 +25,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -87,7 +87,7 @@ fun RevoIconButton(
             }
             .defaultMinSize(minWidth = size, minHeight = size)
             .pressScale(interaction, pressedScale = 0.90f)
-            .liquidLean(interaction, maxOffset = 2.dp)
+            .followTouch(2.dp, enabled)
             .clip(shape)
             .liquidHighlight(
                 interaction,
@@ -126,12 +126,14 @@ fun RevoFab(
         modifier =
             modifier
                 .semantics { contentDescription = description }
+                .followTouch(3.dp)
                 .pressGrow(interaction, growFraction = 0.06f)
                 .size(size)
                 .shadow(12.dp, CircleShape, spotColor = Color.Black.copy(alpha = 0.35f))
                 .clip(CircleShape)
                 .liquidHighlight(interaction, Color.White, radius = size * 0.7f)
                 .background(colors.accent)
+                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                 .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -150,10 +152,6 @@ fun RevoChip(
     val colors = RevoTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val shape = RevoTheme.corners.shape(9.dp)
-    val fill by animateColorAsState(
-        if (selected) lerp(colors.panelHi, colors.accent, 0.16f) else colors.panelHi,
-        RevoTheme.motion.colorSpec(), label = "chipFill",
-    )
     val ink by animateColorAsState(
         if (selected) colors.accent else colors.text, RevoTheme.motion.colorSpec(), label = "chipText",
     )
@@ -162,10 +160,11 @@ fun RevoChip(
             modifier
                 .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
                 .pressScale(interaction, pressedScale = 0.93f)
-                .liquidLean(interaction, maxOffset = 3.dp)
+                .followTouch(3.dp, enabled)
                 .clip(shape)
                 .liquidHighlight(interaction, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
-                .background(fill)
+                .background(colors.panelHi)
+                .then(if (selected) Modifier.border(1.dp, colors.accent.copy(alpha = 0.55f), shape) else Modifier)
                 .liquidSheen(selected)
                 .selectable(selected, interaction, indication = null, enabled = enabled, onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -200,6 +199,7 @@ fun RevoColorDot(
                 .semantics { contentDescription = description }
                 .size(size)
                 .scale(selectedScale)
+                .followTouch(2.dp)
                 .pressScale(dotInteraction, pressedScale = 0.88f)
                 .clip(RevoTheme.corners.shape(size / 4))
                 .liquidHighlight(dotInteraction, Color.White, radius = size * 0.7f)
@@ -245,7 +245,7 @@ fun RevoMenuItem(
     Column(
         modifier = modifier
             .pressScale(interaction, pressedScale = 0.93f)
-            .liquidLean(interaction, maxOffset = 3.dp)
+            .followTouch(3.dp)
             .clip(RevoTheme.corners.shape(10.dp))
             .liquidHighlight(interaction, Color.Unspecified, radius = 30.dp)
             .background(cardBg)

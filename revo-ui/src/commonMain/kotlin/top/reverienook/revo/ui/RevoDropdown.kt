@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -234,6 +235,7 @@ fun RevoDropdownMenu(
                             (p / 0.45f).coerceIn(0f, 1f)
                         }
                     }
+                    .followTouch(3.dp, expanded, pressedScale = 0.99f, squash = 0.12f)
                     .shadow(
                         elevation = 12.dp,
                         shape = effectiveShape,
@@ -241,12 +243,12 @@ fun RevoDropdownMenu(
                         ambientColor = Color.Black.copy(alpha = if (isDark) 0.16f else 0.06f),
                         clip = false,
                     )
-                    .clip(effectiveShape)
                     .then(
                         if (glass) {
-                            Modifier.glassBackground(RevoGlass.Popup)
+                            Modifier.glassSurface(RevoGlass.Popup, effectiveShape)
                         } else {
-                            Modifier.background(colors.panelHi)
+                            Modifier.clip(effectiveShape).background(colors.panelHi)
+                                .border(0.75.dp, colors.hairline, effectiveShape)
                         },
                     ),
             ) {

@@ -58,6 +58,7 @@ fun RevoSlider(
         label = "sliderTrackScaleY",
     )
 
+    val touch by rememberUpdatedState(rememberTouchSpring(2.dp, interactive))
     val density = LocalDensity.current
     val thumbW = with(density) { 4.dp.toPx() }
     val pad = thumbW / 2f + with(density) { 2.dp.toPx() }
@@ -104,11 +105,13 @@ fun RevoSlider(
                     if (size.width <= 2 * pad) return@awaitEachGesture
                     val travel = size.width - 2 * pad
                     val slop = viewConfiguration.touchSlop
+                    touch?.track(down.position, size)
                     isHolding = true
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (change.isConsumed) break
+                            if (change.pressed) touch?.track(change.position, size)
                             val delta = change.position - down.position
                             if (!interacting && kotlin.math.abs(delta.y) > slop &&
                                 kotlin.math.abs(delta.y) > kotlin.math.abs(delta.x)
@@ -127,13 +130,17 @@ fun RevoSlider(
                             }
                         }
                     } finally {
+                        touch?.release()
                         interacting = false
                         isHolding = false
                     }
                 }
             },
     ) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer { scaleX = if (rtl) -1f else 1f }) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer {
+            scaleX = if (rtl) -1f else 1f
+            translationY = touch?.offsetY ?: 0f
+        }) {
             val w = size.width
             val h = size.height
             if (w <= 0f || h <= 0f) return@Canvas

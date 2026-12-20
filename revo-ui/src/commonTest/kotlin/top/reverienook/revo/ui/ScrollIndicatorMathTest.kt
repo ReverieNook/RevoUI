@@ -45,6 +45,27 @@ class ScrollIndicatorMathTest {
     }
 
     @Test
+    fun grabOffsetKeepsThumbUnderFingerEvenAtTheEdges() {
+        fun progress(y: Float) = ScrollIndicatorMath.pointerToProgress(y, 128f, 32f, grabOffsetPx = 26f)
+        assertEquals(0f, progress(20f))
+        assertEquals(0.5f, progress(74f))
+        assertEquals(1f, progress(123f))
+        assertEquals(0f, ScrollIndicatorMath.pointerToProgress(5f, 1f, 1f, 1f))
+    }
+
+    @Test
+    fun lazyHeightDriftCannotReverseOrMoveAStationaryDrag() {
+        fun distance(next: Float, actual: Float) =
+            ScrollIndicatorMath.lazyDragDistance(0.5f, next, actual, 1000f)
+        assertEquals(0f, distance(0.5f, 0.1f))
+        assertEquals(10f, distance(0.51f, 0.5005f), 0.001f)
+        assertTrue(distance(0.51f, 0.7f) in 1f..9f)
+        assertTrue(distance(0.51f, 0.3f) in 11f..16f)
+        assertTrue(distance(0.49f, 0.3f) in -9f..-1f)
+        assertTrue(distance(0.49f, 0.7f) in -16f..-11f)
+    }
+
+    @Test
     fun scrollStateProgressHandlesEmptyAndExactBoundaries() {
         assertEquals(0f, ScrollIndicatorMath.computeScrollProgress(0, 0), 0.001f)
         assertEquals(0f, ScrollIndicatorMath.computeScrollProgress(0, 1000), 0.001f)

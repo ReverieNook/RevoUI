@@ -173,7 +173,7 @@ fun RevoPageIndicator(state: PagerState, modifier: Modifier = Modifier) {
     }
 }
 
-/** Equal-width tabs with a sliding underline, intended for a small number of related views. */
+/** Equal-width tabs whose underline stretches with the distance between selections. */
 @Composable
 fun RevoTabRow(
     labels: List<String>,
@@ -185,8 +185,6 @@ fun RevoTabRow(
     val selected = selectedIndex.coerceIn(labels.indices)
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
-    val position by animateFloatAsState(selected.toFloat(), motion.springSpec(0.62f, 500f), label = "tabPosition")
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             labels.forEachIndexed { index, label ->
@@ -213,11 +211,33 @@ fun RevoTabRow(
                 }
             }
         }
-        Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)) {
-            val width = size.width / labels.size
-            val x = if (rtl) size.width - width * (position + 0.5f) else width * (position + 0.5f)
-            val length = minOf(36.dp.toPx(), width * 0.6f)
-            drawRoundRect(colors.accent, Offset(x - length / 2f, 0f), Size(length, size.height), CornerRadius(center.y))
+        key(labels.size, motion == RevoMotion.Off) {
+            TabUnderline(labels.size, selected)
         }
+    }
+}
+
+@Composable
+private fun BoxScope.TabUnderline(count: Int, selected: Int) {
+    val motion = RevoTheme.motion
+    val color = RevoTheme.colors.accent
+    val target = selected.toFloat()
+    // 两端追同一个目标，弹簧响应差决定伸长量，连续切换时沿用各自的位置和速度
+    val head by animateFloatAsState(
+        target, motion.springSpec(0.86f, 860f), visibilityThreshold = 0.0005f, label = "tabHead",
+    )
+    val tail by animateFloatAsState(
+        target, motion.springSpec(0.91f, 265f), visibilityThreshold = 0.0005f, label = "tabTail",
+    )
+    Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)) {
+        val width = size.width / count
+        val half = minOf(18.dp.toPx(), width * 0.3f)
+        fun centerOf(index: Float) = ((index + 0.5f) * width).coerceIn(half, size.width - half)
+        val a = centerOf(if (motion == RevoMotion.Off) target else head)
+        val b = centerOf(if (motion == RevoMotion.Off) target else tail)
+        val start = minOf(a, b) - half
+        val end = maxOf(a, b) + half
+        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - end else start
+        drawRoundRect(color, Offset(left, 0f), Size(end - start, size.height), CornerRadius(center.y))
     }
 }

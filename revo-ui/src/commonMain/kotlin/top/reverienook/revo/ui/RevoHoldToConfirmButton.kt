@@ -73,8 +73,7 @@ fun RevoHoldToConfirmButton(
     val shape = RevoTheme.current.cardShape
     val onFill = remember(color) { foreground(color) }
     Box(
-        modifier.alpha(if (enabled) 1f else 0.4f).clip(shape)
-            .background(RevoTheme.colors.panelHi.copy(alpha = 0.55f))
+        modifier.alpha(if (enabled) 1f else 0.4f)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 if (!enabled) disabled()
@@ -98,7 +97,11 @@ fun RevoHoldToConfirmButton(
                         pointerHeld = false
                     }
                 }
-            },
+            }
+            .followTouch(4.dp, active, pressedScale = 0.96f)
+            .clip(shape)
+            .background(RevoTheme.colors.panelHi.copy(alpha = 0.55f))
+            .glassBorder(shape),
         contentAlignment = Alignment.Center,
     ) {
         // Clip the fill and its contrasting text together. Expose just one label to accessibility.
