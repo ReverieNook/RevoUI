@@ -48,6 +48,29 @@
 展示应用保存日月大小与高度，轨道样式属于界面偏好，切换页面和调整窗口宽度时保留
 画笔半径预览、笔刷预设读写与画布浮窗避让继续由应用处理
 
+## 第四批独立动画与设置控件
+
+参考 [ReveriePaint 701ee18e7209](https://github.com/LanRhyme/ReveriePaint/tree/701ee18e7209)，通过 [动画页](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/AnimationGallery.kt) 和收藏夹验证
+
+| 来源 | Revo UI 接口 | 迁移要点 |
+|---|---|---|
+| `model/DistortionWaveMath.kt`、`ui/components/transition/DistortionWaveHost.kt`、`DistortionWaveShaders.kt` | `RevoWaveReveal` | 共用原作的波前运动、圆角矩形距离场、透镜折射、五点色散、OKLab 流光与微粒 |
+| `ui/components/transition/PaintingChromeMotion.kt` | `RevoEdgeReveal` | 保留 26 dp 位移和 0.94 初始缩放，按逻辑方向滑入，反向切换时取消待执行的入场 |
+| `ui/theme/Motion.kt` | `RevoExpand` | 提供可复用的展开和收起容器，周围内容随高度移动 |
+| `ui/home/GalleryHeader.kt` | `RevoBadge`、`RevoLoadingDots` | 提取可带图标的角标，用文件夹提示的呼吸节奏制作三点动画，失焦或关闭动效时停止循环 |
+| `ui/home/SettingsWidgets.kt` | `RevoSettingCard`、`RevoRadioRow`、`RevoExpandableCard` | 提取分组圆角、单选圆环和说明文字，使用折叠箭头和展开容器组合可交互卡片 |
+| `ui/home/SettingsSearch.kt` | `RevoSearchBar` | 聚焦时改变边框和底色，提供清空操作、搜索回调和 Escape 快捷键 |
+
+新增的 `RevoAnimatedNumber` 从个位向左标识数位，通过动画方向区分增加和减少，支持负数与跨位变化
+
+### 光波揭幕
+
+- `background` 和 `content` 分别提供两幅画面，支持局部切换和从卡片进入全屏，原应用的工程加载与画布就绪信号留在业务侧
+- 普通档蓄力 220 毫秒，释放后 1260 毫秒内余光消退，回收 500 毫秒，极速档依次为 100、610、260 毫秒
+- 只在切换时截取组件图层，两级模糊在后台计算，分别采样清晰、近模糊、远模糊三张图，切换结束释放图层与着色器引用
+- Android 13 及以上的硬件画布使用 RuntimeShader，桌面端通过 Skia RuntimeEffect 运行相同的着色器，低版本、软件画布或编译失败时使用原有 Canvas 降级绘制
+- 关闭动效时直接切换内容，未得到旧画面时也直接切换，避免遮挡新画面
+
 ## 配色与圆角
 
 - 以现有预设色 `#879ED1` 作为首个演示种子，保留莫兰迪染色、中性、暖土色和鲜明四种风格对应的原始配色计算
@@ -76,6 +99,9 @@
 - 分段栏在 30、60、90、120、144 Hz 下分别运行三档动效，每组模拟 180 帧的切换、按住、跨项拖动和释放，位置、视觉速度、横纵缩放、抬升幅度与停止标志逐帧一致
 - 快捷滑块覆盖 4 种样式、4 档密度、3 种轨道粗细、3 种长度与正反向，共 34,848 组拖动输入，每组再比较 4 种滑钮宽度，拖动与填充比例的绝对误差均不超过 0.000001
 - [常规测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui) 覆盖颜色对比度、灰阶、圆角边界、玻璃参数、拖动取消、吸附与停止更新
+- [桌面渲染测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/WaveRenderingTest.kt) 使用 Skia 离屏绘制，检查两级模糊宽度、画面切换和余光清除
+- [波前测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/DistortionWaveMathTest.kt) 复用原作的蓄力连续性、波前覆盖、回收贴合、调色与退化尺寸检查
+- [动画测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/RevoAnimationsTest.kt) 覆盖波前边界、动效档位、错峰延迟、整数进位与圆点循环
 - 双端截图见 [Android](screenshots/android.png) 和 [桌面端](screenshots/desktop.png)，实体设备触觉、低版本 Android 降级路径与实际帧耗时仍需补测
 
 ## 应用侧接入边界

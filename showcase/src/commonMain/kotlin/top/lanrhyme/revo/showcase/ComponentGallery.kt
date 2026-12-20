@@ -134,7 +134,7 @@ internal fun ComponentGallery(state: GalleryState, wide: Boolean, glass: RevoGla
         }
         Spacer(Modifier.height(20.dp))
         Title(Res.string.hold_confirm)
-        SettingCard(first = true, last = true) {
+        RevoSettingCard {
             val count = stringResource(Res.string.saved_count, state.collection.size)
             RevoSettingRow(count, Modifier.heightIn(min = 70.dp)) {
                 RevoHoldToConfirmButton(
@@ -234,7 +234,7 @@ private fun skyName(card: Postcard): String {
 private fun CardEditor(card: Postcard, update: (Postcard) -> Unit) {
     Title(Res.string.input_selection)
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        SettingCard(first = true) {
+        RevoSettingCard(last = false) {
             RevoTextInput(
                 value = card.name,
                 onValueChange = { update(card.copy(name = it)) },
@@ -251,7 +251,7 @@ private fun CardEditor(card: Postcard, update: (Postcard) -> Unit) {
                 },
             )
         }
-        SettingCard {
+        RevoSettingCard(first = false, last = false) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp)) {
                 RevoSectionTitle(stringResource(Res.string.card_palette))
                 Row(
@@ -268,7 +268,7 @@ private fun CardEditor(card: Postcard, update: (Postcard) -> Unit) {
                 }
             }
         }
-        SettingCard {
+        RevoSettingCard(first = false, last = false) {
             RevoSettingRow(stringResource(Res.string.sky), Modifier.heightIn(min = 66.dp)) {
                 var expanded by remember { mutableStateOf(false) }
                 Box {
@@ -291,7 +291,7 @@ private fun CardEditor(card: Postcard, update: (Postcard) -> Unit) {
                 }
             }
         }
-        SettingCard(last = true) {
+        RevoSettingCard(first = false) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                 RevoSectionTitle(stringResource(Res.string.elements))
                 FlowRow(
@@ -351,10 +351,26 @@ private fun CollectionPanel(
                 color = RevoTheme.colors.subText, fontSize = 14.sp,
             )
         } else {
+            var query by remember { mutableStateOf("") }
+            val untitled = stringResource(Res.string.untitled)
+            val results = cards.filter { it.name.ifBlank { untitled }.contains(query.trim(), ignoreCase = true) }
+            RevoSearchBar(
+                query, { query = it }, stringResource(Res.string.search_cards), stringResource(Res.string.clear_query),
+                Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            )
             val scroll = rememberLazyListState()
-            Box(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+            LaunchedEffect(query) { scroll.scrollToItem(0) }
+            Box(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                 LazyColumn(Modifier.verticalFeatherEdge(scroll, 18.dp), state = scroll) {
-                    items(cards) { card ->
+                    if (results.isEmpty()) {
+                        item {
+                            Text(
+                                stringResource(Res.string.no_matches), Modifier.padding(22.dp),
+                                color = RevoTheme.colors.subText, fontSize = 14.sp,
+                            )
+                        }
+                    }
+                    items(results) { card ->
                         Row(
                             Modifier.fillMaxWidth().clickable { onChoose(card) }
                                 .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -364,10 +380,11 @@ private fun CollectionPanel(
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    card.name.ifBlank { stringResource(Res.string.untitled) },
+                                    card.name.ifBlank { untitled },
                                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
-                                Text(skyName(card), fontSize = 13.sp, color = RevoTheme.colors.subText)
+                                Spacer(Modifier.height(3.dp))
+                                RevoBadge(skyName(card))
                             }
                         }
                     }

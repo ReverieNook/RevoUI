@@ -227,16 +227,21 @@ fun RevoPanel(
                 ) {
                     Text(title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     RevoIconButton(closeDescription, onDismissRequest) { tint, size ->
-                        Canvas(Modifier.size(size)) {
-                            val a = Offset(this.size.width, this.size.height) * 0.28f
-                            val b = a.copy(y = -a.y)
-                            drawLine(tint, center - a, center + a, 1.8.dp.toPx(), StrokeCap.Round)
-                            drawLine(tint, center - b, center + b, 1.8.dp.toPx(), StrokeCap.Round)
-                        }
+                        RevoCloseMark(tint, size)
                     }
                 }
                 content()
             }
         }
+    }
+}
+
+@Composable
+internal fun RevoCloseMark(tint: Color, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val a = Offset(this.size.width, this.size.height) * 0.28f
+        val b = a.copy(y = -a.y)
+        drawLine(tint, center - a, center + a, 1.8.dp.toPx(), StrokeCap.Round)
+        drawLine(tint, center - b, center + b, 1.8.dp.toPx(), StrokeCap.Round)
     }
 }

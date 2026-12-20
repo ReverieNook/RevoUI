@@ -28,7 +28,7 @@ internal fun SunControls(state: GalleryState) {
     val style = state.sliderStyle
     val styles = RevoQuickSliderStyle.entries
     Title(Res.string.sun_controls)
-    SettingCard(first = true, last = true) {
+    RevoSettingCard {
         Column(Modifier.padding(16.dp)) {
             RevoSegmentedBar(
                 labels = styles.map {

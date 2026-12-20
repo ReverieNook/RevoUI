@@ -66,6 +66,8 @@ internal fun ResetGlyph() {
     }
 }
 
+internal fun sunCenter(height: Int): Offset = Offset(0.67f, 0.50f - height * 0.0029f)
+
 /** Deterministic scenery makes palette changes easy to compare across window sizes. */
 @Composable
 internal fun Landscape(modifier: Modifier, card: Postcard? = null) {
@@ -105,7 +107,8 @@ internal fun Landscape(modifier: Modifier, card: Postcard? = null) {
             )
         }
 
-        val sun = Offset(0.67f * w, (0.50f - (card?.sunHeight ?: 50) * 0.0029f) * h)
+        val origin = sunCenter(card?.sunHeight ?: 50)
+        val sun = Offset(origin.x * w, origin.y * h)
         val radius = size.minDimension * (0.045f + (card?.sunSize ?: 50) * 0.0014f)
         if (card?.sun != false) {
             drawCircle(
@@ -141,8 +144,15 @@ internal fun Landscape(modifier: Modifier, card: Postcard? = null) {
                 lineTo(480f, 205f)
                 lineTo(0f, 205f)
             }, lerp(accent, ink, if (dark) 0.72f else 0.34f))
+        }
 
-            if (card?.birds ?: !dark) {
+        if (card?.birds ?: !dark) {
+            // Keep the wings proportional when the landscape opens in a portrait window.
+            val birdScale = minOf(w / 480f, h / 300f)
+            withTransform({
+                translate(w * 0.25f - 120f * birdScale, h * 0.21f - 63f * birdScale)
+                scale(birdScale, birdScale, Offset.Zero)
+            }) {
                 for ((x, y) in listOf(104f to 63f, 123f to 56f, 142f to 73f)) {
                     drawPath(Path().apply {
                         moveTo(x - 6f, y - 2f)

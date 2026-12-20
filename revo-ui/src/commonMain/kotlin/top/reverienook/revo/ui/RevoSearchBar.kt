@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Adapted from ReveriePaint ui/home/SettingsSearch.kt
+package top.reverienook.revo.ui
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun RevoSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    clearDescription: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onSearch: ((String) -> Unit)? = null,
+) {
+    val colors = RevoTheme.colors
+    val motion = RevoTheme.motion
+    val focusManager = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
+    val stroke by animateColorAsState(
+        if (focused) colors.accent else colors.hairline, motion.colorSpec(), label = "searchStroke",
+    )
+    val surface by animateColorAsState(
+        if (focused) colors.panelHi else colors.panel, motion.colorSpec(), label = "searchSurface",
+    )
+    val ink = if (enabled) colors.text else colors.subText.copy(alpha = 0.5f)
+    val icon = if (focused) colors.accent else colors.subText
+    BasicTextField(
+        value = query, onValueChange = onQueryChange, singleLine = true, enabled = enabled,
+        textStyle = TextStyle(color = ink, fontSize = 14.sp), cursorBrush = SolidColor(colors.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = {
+            focusManager.clearFocus()
+            onSearch?.invoke(query)
+        }),
+        modifier = modifier.fillMaxWidth().heightIn(min = 44.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = placeholder }
+            .onPreviewKeyEvent {
+                if (enabled && it.type == KeyEventType.KeyDown && it.key == Key.Escape && query.isNotEmpty()) {
+                    onQueryChange("")
+                    true
+                } else false
+            }
+            .clip(CircleShape).background(surface).border(1.dp, stroke, CircleShape)
+            .padding(start = 14.dp, end = 6.dp),
+    ) { field ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.size(18.dp)) {
+                val line = 1.6.dp.toPx()
+                drawCircle(icon, size.width * 0.31f, center * 0.85f, style = Stroke(line))
+                drawLine(icon, center * 1.30f, center * 1.82f, line, StrokeCap.Round)
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        placeholder, color = colors.subText.copy(alpha = 0.72f), fontSize = 14.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                field()
+            }
+            AnimatedVisibility(
+                visible = query.isNotEmpty(),
+                enter = if (motion == RevoMotion.Off) EnterTransition.None
+                else fadeIn(motion.exitTween(120)) + scaleIn(motion.enterSpring(), initialScale = 0.6f),
+                exit = if (motion == RevoMotion.Off) ExitTransition.None
+                else fadeOut(motion.exitTween(90)) + scaleOut(motion.exitTween(90), targetScale = 0.6f),
+            ) {
+                RevoIconButton(
+                    clearDescription, { onQueryChange("") }, size = 36.dp, iconSize = 18.dp,
+                    enabled = enabled && query.isNotEmpty(), tint = colors.subText,
+                ) { tint, size -> RevoCloseMark(tint, size) }
+            }
+        }
+    }
+}
