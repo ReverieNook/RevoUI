@@ -45,29 +45,38 @@ internal data class Postcard(
     val sun: Boolean = true,
     val birds: Boolean = true,
     val stars: Boolean = false,
+    val sunSize: Int = 50,
+    val sunHeight: Int = 50,
 )
 
 @Stable
 internal class GalleryState(initial: Postcard, saved: List<Postcard>) {
     var card by mutableStateOf(initial)
     val collection = saved.toMutableStateList()
+    var sliderStyle by mutableStateOf(RevoQuickSliderStyle.PillKnob)
 
     companion object {
         // Store only primitives in the Android saved-state bundle. The first entry is the working copy.
         val saver = listSaver<GalleryState, Any>(
             save = { state ->
-                (listOf(state.card) + state.collection).flatMap {
-                    listOf(it.name, it.swatch, it.sky.name, it.sun, it.birds, it.stars)
+                listOf(state.sliderStyle.name) + (listOf(state.card) + state.collection).flatMap {
+                    listOf(it.name, it.swatch, it.sky.name, it.sun, it.birds, it.stars, it.sunSize, it.sunHeight)
                 }
             },
             restore = { values ->
-                val cards = values.chunked(6).map {
+                // Older bundles contain only six fields per card and no style.
+                val legacy = values.size % 6 == 0
+                val records = if (legacy) values.chunked(6) else values.drop(1).chunked(8)
+                val cards = records.map {
                     Postcard(
                         it[0] as String, it[1] as Int, Sky.valueOf(it[2] as String),
                         it[3] as Boolean, it[4] as Boolean, it[5] as Boolean,
+                        it.getOrNull(6) as? Int ?: 50, it.getOrNull(7) as? Int ?: 50,
                     )
                 }
-                GalleryState(cards.first(), cards.drop(1))
+                GalleryState(cards.first(), cards.drop(1)).apply {
+                    if (!legacy) sliderStyle = RevoQuickSliderStyle.valueOf(values.first() as String)
+                }
             },
         )
     }
@@ -105,6 +114,11 @@ internal fun ComponentGallery(state: GalleryState, wide: Boolean, glass: RevoGla
             },
         )
         Spacer(Modifier.height(20.dp))
+        SunControls(state)
+    }
+    val settings: @Composable () -> Unit = {
+        CardEditor(card) { state.card = it }
+        Spacer(Modifier.height(20.dp))
         Title(Res.string.overlays)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val actions = listOf(
@@ -118,9 +132,6 @@ internal fun ComponentGallery(state: GalleryState, wide: Boolean, glass: RevoGla
                 }
             }
         }
-    }
-    val settings: @Composable () -> Unit = {
-        CardEditor(card) { state.card = it }
         Spacer(Modifier.height(20.dp))
         Title(Res.string.hold_confirm)
         SettingCard(first = true, last = true) {
@@ -179,7 +190,7 @@ private fun CardPreview(
 ) {
     val colors = RevoTheme.colors
     RevoGlassHost(
-        modifier = Modifier.fillMaxWidth().height(if (wide) 340.dp else 230.dp).clip(RevoTheme.current.cardShape),
+        modifier = Modifier.fillMaxWidth().height(if (wide) 376.dp else 230.dp).clip(RevoTheme.current.cardShape),
         background = { Landscape(Modifier.fillMaxSize(), card) },
     ) {
         RevoGlassSurface(
@@ -308,7 +319,8 @@ private fun CardEditor(card: Postcard, update: (Postcard) -> Unit) {
 @Composable
 private fun Details(card: Postcard, name: String, onClose: () -> Unit) {
     RevoDialogSurface(onClose, maxWidth = 380.dp) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Column(Modifier.verticalFeatherEdge(scroll).verticalScroll(scroll)) {
             Landscape(Modifier.fillMaxWidth().height(150.dp).clip(RevoTheme.current.cardShape), card)
             Spacer(Modifier.height(14.dp))
             Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -341,7 +353,7 @@ private fun CollectionPanel(
         } else {
             val scroll = rememberLazyListState()
             Box(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
-                LazyColumn(state = scroll) {
+                LazyColumn(Modifier.verticalFeatherEdge(scroll, 18.dp), state = scroll) {
                     items(cards) { card ->
                         Row(
                             Modifier.fillMaxWidth().clickable { onChoose(card) }

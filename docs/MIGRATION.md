@@ -33,6 +33,21 @@
 展示图标从原应用的 `res/drawable` 移入 Compose Resources，库内不引用 Android 资源 ID
 主页路由、画笔预设、画布手势与浮窗避让仍归应用侧
 
+## 第三批快捷滑块与滚动容器
+
+对照 [ReveriePaint 8f0ceb7d7bf5](https://github.com/LanRhyme/ReveriePaint/tree/8f0ceb7d7bf5) 的 `ui/components/ReComponents.kt`，双端共用 [日月调节示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SunControls.kt)
+
+| 原实现 | Revo UI 接口 | 迁移要点 |
+|---|---|---|
+| `ReHorizontalSlider`、`ReVerticalSlider` | `RevoQuickSlider` | 用同一套归一化数值、速度拉伸和阻尼处理两条轴，拖动命中按静止滑钮尺寸计算 |
+| `QuickSliderStyleSelector` | `RevoQuickSliderStyle`、`RevoSegmentedBar` | 保留经典线条、胶囊圆钮、填充胶囊和 Capy，后者可选渐变或楔形轨道 |
+| `SliderDragTooltipPopup` | `RevoQuickSlider` 内置气泡 | 用宿主的 `valueText` 显示数值，靠近窗口边缘时换侧，不接管输入焦点 |
+| `SliderFineTunePopup` | `RevoSliderFineTunePopup` | 复用锚点菜单定位、玻璃背景和普通滑块，宿主通过回调控制步长和预设插槽 |
+| `verticalFeatherEdge`、`ReSettingsScrollContainer` | `Modifier.verticalFeatherEdge`、`RevoSettingsScrollContainer` | 渐隐只作用于可滚动内容，背景和指示器独立绘制，支持外部滚动状态 |
+
+展示应用保存日月大小与高度，轨道样式属于界面偏好，切换页面和调整窗口宽度时保留
+画笔半径预览、笔刷预设读写与画布浮窗避让继续由应用处理
+
 ## 配色与圆角
 
 - 以现有预设色 `#879ED1` 作为首个演示种子，保留莫兰迪染色、中性、暖土色和鲜明四种风格对应的原始配色计算
@@ -55,10 +70,11 @@
 
 ## 迁移核对
 
-在本地桌面 JVM 测试中临时编译上述版本的原始配色函数和分段栏物理模型，逐项比较移植前后的输出，常规构建和测试无需原仓库
+在本地桌面 JVM 测试中临时编译上述版本的原始配色函数、分段栏物理模型与滑块计算函数，逐项比较移植前后的输出，常规构建和测试无需原仓库
 
 - 配色使用六个展示种子色和黑、灰、白，遍历明暗、四种风格、三档对比度，216 组的 14 个语义色全部一致
 - 分段栏在 30、60、90、120、144 Hz 下分别运行三档动效，每组模拟 180 帧的切换、按住、跨项拖动和释放，位置、视觉速度、横纵缩放、抬升幅度与停止标志逐帧一致
+- 快捷滑块覆盖 4 种样式、4 档密度、3 种轨道粗细、3 种长度与正反向，共 34,848 组拖动输入，每组再比较 4 种滑钮宽度，拖动与填充比例的绝对误差均不超过 0.000001
 - [常规测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui) 覆盖颜色对比度、灰阶、圆角边界、玻璃参数、拖动取消、吸附与停止更新
 - 双端截图见 [Android](screenshots/android.png) 和 [桌面端](screenshots/desktop.png)，实体设备触觉、低版本 Android 降级路径与实际帧耗时仍需补测
 

@@ -69,4 +69,15 @@
     <string name="saved_count">已收藏 %1$d 张</string>
     <string name="hold_confirm">长按确认</string>
     <string name="hold_clear">按住清空收藏</string>
+    <string name="sun_controls">快捷滑块</string>
+    <string name="sun_size">日月大小</string>
+    <string name="sun_height">高度</string>
+    <string name="quick_hint">拖动调节，点按微调</string>
+    <string name="sun_hidden">在画面元素中开启日月</string>
+    <string name="slider_classic">经典线条</string>
+    <string name="slider_knob">胶囊圆钮</string>
+    <string name="slider_fill">填充胶囊</string>
+    <string name="slider_capy">Capy</string>
+    <string name="decrease">减小</string>
+    <string name="increase">增大</string>
 </resources>

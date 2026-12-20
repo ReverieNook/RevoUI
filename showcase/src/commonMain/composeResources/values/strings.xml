@@ -69,4 +69,15 @@
     <string name="saved_count">Saved cards · %1$d</string>
     <string name="hold_confirm">Hold to confirm</string>
     <string name="hold_clear">Hold to clear</string>
+    <string name="sun_controls">Quick sliders</string>
+    <string name="sun_size">Sun / moon size</string>
+    <string name="sun_height">Height</string>
+    <string name="quick_hint">Drag to adjust, tap to fine-tune</string>
+    <string name="sun_hidden">Enable the sun or moon in Elements</string>
+    <string name="slider_classic">Classic</string>
+    <string name="slider_knob">Knob</string>
+    <string name="slider_fill">Filled</string>
+    <string name="slider_capy">Capy</string>
+    <string name="decrease">Decrease</string>
+    <string name="increase">Increase</string>
 </resources>

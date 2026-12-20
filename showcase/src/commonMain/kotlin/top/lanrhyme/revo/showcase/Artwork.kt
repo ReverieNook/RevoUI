@@ -105,8 +105,8 @@ internal fun Landscape(modifier: Modifier, card: Postcard? = null) {
             )
         }
 
-        val sun = Offset(0.67f * w, 0.355f * h)
-        val radius = size.minDimension * 0.115f
+        val sun = Offset(0.67f * w, (0.50f - (card?.sunHeight ?: 50) * 0.0029f) * h)
+        val radius = size.minDimension * (0.045f + (card?.sunSize ?: 50) * 0.0014f)
         if (card?.sun != false) {
             drawCircle(
                 Brush.radialGradient(listOf(light.copy(alpha = 0.38f), Color.Transparent), sun, 3f * radius),

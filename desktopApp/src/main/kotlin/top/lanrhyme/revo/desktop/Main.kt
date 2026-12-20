@@ -11,7 +11,7 @@ fun main() = application {
     Window(
         title = "Revo UI",
         onCloseRequest = ::exitApplication,
-        state = rememberWindowState(width = 1000.dp, height = 680.dp),
+        state = rememberWindowState(width = 1000.dp, height = 780.dp),
     ) {
         RevoShowcase()
     }

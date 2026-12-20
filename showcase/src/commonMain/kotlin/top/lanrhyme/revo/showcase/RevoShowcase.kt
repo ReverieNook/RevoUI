@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -99,52 +98,51 @@ fun RevoShowcase(onDarkModeChange: (Boolean) -> Unit = {}) {
                     blur = true
                     wallpaper = false
                 }
-                Box(Modifier.fillMaxWidth().weight(1f)) {
-                    Column(
-                        Modifier.fillMaxWidth().verticalScroll(scroll)
-                            .padding(start = margin, end = margin, bottom = margin),
-                    ) {
-                        if (page == 0) {
-                            ComponentGallery(gallery, wide, glass)
+                RevoSettingsScrollContainer(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    scrollState = scroll,
+                    horizontalAlignment = Alignment.Start,
+                    contentPadding = PaddingValues(start = margin, end = margin, bottom = margin),
+                ) {
+                    if (page == 0) {
+                        ComponentGallery(gallery, wide, glass)
+                    } else {
+                        val appearance: @Composable () -> Unit = {
+                            AppearancePanel(
+                                selected = selected,
+                                onSelect = { selected = it; wallpaper = false },
+                                onDarkChange = { dark = it },
+                                onRadiusChange = { radius = it },
+                                onMotionChange = { motion = it },
+                                onPaletteChange = { palette = it },
+                                onContrastChange = { contrast = it },
+                                onWallpaperChange = { wallpaper = it },
+                            )
+                        }
+                        val preview: @Composable () -> Unit = {
+                            PreviewPanel(
+                                swatch = current,
+                                wide = wide,
+                                glass = glass,
+                                onGlassChange = { glass = it },
+                                onBlurChange = { blur = it },
+                                onNext = {
+                                    selected = (selected + 1) % swatches.size
+                                    wallpaper = false
+                                },
+                            )
+                        }
+                        if (wide) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                Column(Modifier.weight(1f)) { appearance() }
+                                Column(Modifier.weight(1.12f)) { preview() }
+                            }
                         } else {
-                            val appearance: @Composable () -> Unit = {
-                                AppearancePanel(
-                                    selected = selected,
-                                    onSelect = { selected = it; wallpaper = false },
-                                    onDarkChange = { dark = it },
-                                    onRadiusChange = { radius = it },
-                                    onMotionChange = { motion = it },
-                                    onPaletteChange = { palette = it },
-                                    onContrastChange = { contrast = it },
-                                    onWallpaperChange = { wallpaper = it },
-                                )
-                            }
-                            val preview: @Composable () -> Unit = {
-                                PreviewPanel(
-                                    swatch = current,
-                                    wide = wide,
-                                    glass = glass,
-                                    onGlassChange = { glass = it },
-                                    onBlurChange = { blur = it },
-                                    onNext = {
-                                        selected = (selected + 1) % swatches.size
-                                        wallpaper = false
-                                    },
-                                )
-                            }
-                            if (wide) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                                    Column(Modifier.weight(1f)) { appearance() }
-                                    Column(Modifier.weight(1.12f)) { preview() }
-                                }
-                            } else {
-                                preview()
-                                Spacer(Modifier.height(20.dp))
-                                appearance()
-                            }
+                            preview()
+                            Spacer(Modifier.height(20.dp))
+                            appearance()
                         }
                     }
-                    RevoTopRightScrollIndicator(scroll, endPadding = 3.dp)
                 }
             }
         }

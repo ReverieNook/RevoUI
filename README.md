@@ -5,13 +5,14 @@
 打开展示应用后，在「组件」页编辑一张山景明信片，切换到「外观」页调整主题，两页保留各自的滚动位置
 
 - **组件**　修改标题、点选色块、展开时段菜单，或用标签开关日月、飞鸟和星光
+- **快捷滑块**　横向拖动改变日月大小，纵向拖动调整高度，点按可逐格微调或切换预设，隐藏日月后两个滑块同时禁用
 - **收藏**　点击预览里的加号保存当前组合，打开收藏夹可重新载入，按住清空按钮 600 毫秒可移除全部示例收藏
 - **外观**　切换明暗、六种种子色、四种配色风格、三档对比度、圆角与动效，按压磨砂浮条体验形变和回弹
 
 明信片与收藏只用于演示，应用不写入作品文件，窗口宽度达到 780 dp 时使用双栏布局，支持中英文
 
 <p align="center">
-  <img src="docs/screenshots/android.png" width="21%" alt="Android 浅色模式" />
+  <img src="docs/screenshots/android.png" width="24%" alt="Android 浅色模式" />
   <img src="docs/screenshots/desktop.png" width="69%" alt="桌面端深色模式" />
 </p>
 
@@ -77,6 +78,14 @@ fun Preview(
 - `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
 - `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画
 - [组件页源码](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 包含完整调用示例
+
+### 快捷滑块与滚动
+
+- `RevoQuickSlider` 接收 0 到 1 的 `fraction`，通过 `orientation` 选择横向或纵向，竖向由下向上递增，横向跟随文字方向
+- `style` 可选 `Classic`、`PillKnob`、`PillFill` 和 `Capy`，Capy 模式下设 `tapered = true` 显示楔形轨道
+- 默认点按直接设值，传入 `onClick` 后点按交给宿主，可配合 `RevoSliderFineTunePopup` 自定义步长和预设，详见 [日月调节示例](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SunControls.kt)
+- 键盘方向键每次移动 5%，Home 和 End 跳至端点，Enter 和空格触发自定义点按操作
+- `RevoSettingsScrollContainer` 可接收外部 `ScrollState`，也可在自己的垂直列表上单独使用 `Modifier.verticalFeatherEdge`
 
 ## 模块
 
