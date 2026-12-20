@@ -13,6 +13,6 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "top.lanrhyme.reve.desktop.MainKt"
+        mainClass = "top.lanrhyme.revo.desktop.MainKt"
     }
 }

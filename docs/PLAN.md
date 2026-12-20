@@ -1,8 +1,8 @@
-# Reve UI 首版规划
+# Revo UI 首版规划
 
-已确定项目名 Reve UI，采用独立仓库和 GPL-3.0-or-later，优先迁移 ReveriePaint 已有实现，首版面向 Android 与 Desktop JVM
+已确定项目名 Revo UI，采用独立仓库和 GPL-3.0-or-later，优先迁移 ReveriePaint 已有实现，首版面向 Android 与 Desktop JVM
 
-当前已在共享展示页接入主题、磨砂玻璃和液态交互，详见 [迁移记录](MIGRATION.md) 与 [组件源码](../reve-ui/src/commonMain/kotlin/top/lanrhyme/reve/ui)
+当前已在共享展示页接入主题、磨砂玻璃和液态交互，详见 [迁移记录](MIGRATION.md) 与 [组件源码](../revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui)
 
 ## 第一屏 · 组件
 
@@ -31,12 +31,12 @@
 
 | 接口与规划 | 首版负责的行为 |
 |---|---|
-| `ReveTheme` | 提供语义色、圆角、动效档位和默认按压反馈 |
-| `ReveGlassSurface` | 提供栏、弹层、悬浮底栏三种表面，处理描边与模糊降级 |
-| `ReveButton`、`ReveIconButton` | 主次操作、图标插槽、禁用、焦点和按压高光 |
-| `ReveChip`、`ReveColorDot` | 单项选择与选中反馈 |
-| `ReveSwitch`、`ReveSlider` | 可控值、点击、拖动、键盘调整与结束回调 |
-| `ReveSegmentedBar` | 液态滑块、跨项预览、键盘选择和内容插槽 |
+| `RevoTheme` | 提供语义色、圆角、动效档位和默认按压反馈 |
+| `RevoGlassSurface` | 提供栏、弹层、悬浮底栏三种表面，处理描边与模糊降级 |
+| `RevoButton`、`RevoIconButton` | 主次操作、图标插槽、禁用、焦点和按压高光 |
+| `RevoChip`、`RevoColorDot` | 单项选择与选中反馈 |
+| `RevoSwitch`、`RevoSlider` | 可控值、点击、拖动、键盘调整与结束回调 |
+| `RevoSegmentedBar` | 液态滑块、跨项预览、键盘选择和内容插槽 |
 
 第二批已加入表单、图标操作、菜单、对话框、底部面板和滚动指示器，详见 [迁移清单](MIGRATION.md)
 绘画专用的楔形滑块、面板避让与画笔预设不在本批范围内
@@ -44,10 +44,10 @@
 ### 当前调用方式
 
 ```kotlin
-ReveTheme(ReveStyle(dark = dark, accent = accent, motion = motion)) {
+RevoTheme(RevoStyle(dark = dark, accent = accent, motion = motion)) {
     Column {
-        ReveSwitch(checked = dark, onCheckedChange = onDarkChange)
-        ReveButton(onClick = onReset) {
+        RevoSwitch(checked = dark, onCheckedChange = onDarkChange)
+        RevoButton(onClick = onReset) {
             Text(resetLabel)
         }
     }
@@ -60,15 +60,15 @@ ReveTheme(ReveStyle(dark = dark, accent = accent, motion = motion)) {
 
 ## 工程边界
 
-计划只发布一个 `:reve-ui` 库，展示应用独立依赖它
+计划只发布一个 `:revo-ui` 库，展示应用独立依赖它
 
 ```text
 :androidApp ─┐
-             ├──> :showcase ──> :reve-ui
+             ├──> :showcase ──> :revo-ui
 :desktopApp ─┘
 ```
 
-- `:reve-ui` 的 commonMain 存放主题计算、动效、手势逻辑与通用控件，androidMain 和 desktopMain 仅处理平台差异
+- `:revo-ui` 的 commonMain 存放主题计算、动效、手势逻辑与通用控件，androidMain 和 desktopMain 仅处理平台差异
 - `:showcase` 共用展示场景、演示数据和中英文文案，两个入口只负责窗口、系统能力和启动
 - 共享接口使用 Compose 类型、内容插槽和回调，隐藏 Android 资源 ID、Context、View 与 Haze 实现类型
 - Android 运行入口与共享库分开配置，参考 [Android KMP 插件](https://developer.android.com/kotlin/multiplatform/plugin)

@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "top.lanrhyme.reve.android"
+    namespace = "top.lanrhyme.revo.android"
     compileSdk = libs.versions.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = "top.lanrhyme.reve.showcase"
+        applicationId = "top.lanrhyme.revo.showcase"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.compileSdk.get().toInt()
         versionCode = 1

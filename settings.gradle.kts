@@ -26,5 +26,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ReveUI"
-include(":reve-ui", ":showcase", ":androidApp", ":desktopApp")
+rootProject.name = "RevoUI"
+include(":revo-ui", ":showcase", ":androidApp", ":desktopApp")

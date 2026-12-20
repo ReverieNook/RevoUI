@@ -2,34 +2,34 @@
 
 主题与液态交互以 [ReveriePaint 888328dd1eaf](https://github.com/LanRhyme/ReveriePaint/tree/888328dd1eaf) 为基准，原文件路径相对 `app/src/main/java/com/reverie/paint/`
 
-[共享源码](../reve-ui/src/commonMain/kotlin/top/lanrhyme/reve/ui) 沿用 GPL-3.0-or-later，移植文件保留 SPDX 标记和来源路径，应用专有的插件例外未引入
+[共享源码](../revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui) 沿用 GPL-3.0-or-later，移植文件保留 SPDX 标记和来源路径，应用专有的插件例外未引入
 
 ## 已迁移的实现
 
-| ReveriePaint 来源 | Reve UI 实现 | 适配内容 |
+| ReveriePaint 来源 | Revo UI 实现 | 适配内容 |
 |---|---|---|
-| `ui/theme/Theme.kt` | `ReveTheme.kt`、`ReveColors.kt` | 保留 14 个通用语义色与 7 档圆角，改用 CompositionLocal 隔离不同界面的主题 |
-| `ui/theme/Motion.kt` | `ReveMotion.kt` | 标准、极速、关闭三档控制按压、回弹、控件过渡与弹层进退场 |
-| `ui/theme/Glass.kt` | `ReveGlass.kt` | 分开背景采样与前景绘制，保留模糊、染色、噪点及 0.75 dp 渐变描边 |
+| `ui/theme/Theme.kt` | `RevoTheme.kt`、`RevoColors.kt` | 保留 14 个通用语义色与 7 档圆角，改用 CompositionLocal 隔离不同界面的主题 |
+| `ui/theme/Motion.kt` | `RevoMotion.kt` | 标准、极速、关闭三档控制按压、回弹、控件过渡与弹层进退场 |
+| `ui/theme/Glass.kt` | `RevoGlass.kt` | 分开背景采样与前景绘制，保留模糊、染色、噪点及 0.75 dp 渐变描边 |
 | `ui/components/Liquid.kt` | `Liquid.kt` | 缩放、倾斜、触点高光、容器形变与扫光，默认点击反馈读取局部主题 |
-| `ui/components/LiquidSegmentedBar.kt` | `ReveSegmentedBar.kt`、`SegmentedLensPhysics.kt` | 保留拖拽阻尼、速度形变与回弹，一条圆角路径裁切两层文字，补充键盘选择与失焦归位 |
-| `ui/components/ReComponents.kt` | `ReveControls.kt`、`ReveSlider.kt` | 提取文字按钮、开关与普通滑块，排除画笔预设、精调弹窗与面板避让 |
+| `ui/components/LiquidSegmentedBar.kt` | `RevoSegmentedBar.kt`、`SegmentedLensPhysics.kt` | 保留拖拽阻尼、速度形变与回弹，一条圆角路径裁切两层文字，补充键盘选择与失焦归位 |
+| `ui/components/ReComponents.kt` | `RevoControls.kt`、`RevoSlider.kt` | 提取文字按钮、开关与普通滑块，排除画笔预设、精调弹窗与面板避让 |
 
 ## 第二批通用组件
 
-以 [ReveriePaint d2156d5fb859](https://github.com/LanRhyme/ReveriePaint/tree/d2156d5fb859) 为基准，展示应用的 [明信片示例](../showcase/src/commonMain/kotlin/top/lanrhyme/reve/showcase/ComponentGallery.kt) 使用以下接口
+以 [ReveriePaint d2156d5fb859](https://github.com/LanRhyme/ReveriePaint/tree/d2156d5fb859) 为基准，展示应用的 [明信片示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 使用以下接口
 
-| 原实现 | Reve UI 接口 | 迁移要点 |
+| 原实现 | Revo UI 接口 | 迁移要点 |
 |---|---|---|
-| `ReComponents.kt` | `ReveIconButton`、`ReveFab`、`ReveMenuItem` | 图标使用内容插槽，保留按压缩放、触点偏移与高光 |
-| `ReComponents.kt` | `ReveChip`、`ReveColorDot` | 标签描边和扫光，色点保留选中缩放和高亮 |
-| `ReComponents.kt` | `ReveSectionTitle`、`ReveSettingRow`、`ReveTextInput` | 语义文字色、键盘选项、尾部插槽与外部受控输入 |
-| `ReComponents.kt` | `ReveHoldToConfirmButton` | 按住 600 毫秒确认，松手或失焦取消，支持空格与回车，填充前后分别绘制文字 |
-| `ReDialogs.kt`、`ReComponents.kt` | `ReveDialogSurface`、`ReveConfirmDialog`、`RevePanel` | 玻璃细边、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
-| `ReDropdown.kt` | `ReveDropdownMenu`、`ReveDropdownMenuItem`、`ReveChevronIcon` | 保留锚点弹簧、圆角变化、边缘羽化与选中对勾，按窗口空间及文字方向定位 |
-| `ReScrollIndicator.kt`、`model/ScrollIndicatorMath.kt` | `ReveScrollIndicator`、`ReveTopRightScrollIndicator` | 支持 ScrollState、LazyListState、LazyGridState，胶囊辉光通过 Compose 绘制 |
+| `ReComponents.kt` | `RevoIconButton`、`RevoFab`、`RevoMenuItem` | 图标使用内容插槽，保留按压缩放、触点偏移与高光 |
+| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 标签描边和扫光，色点保留选中缩放和高亮 |
+| `ReComponents.kt` | `RevoSectionTitle`、`RevoSettingRow`、`RevoTextInput` | 语义文字色、键盘选项、尾部插槽与外部受控输入 |
+| `ReComponents.kt` | `RevoHoldToConfirmButton` | 按住 600 毫秒确认，松手或失焦取消，支持空格与回车，填充前后分别绘制文字 |
+| `ReDialogs.kt`、`ReComponents.kt` | `RevoDialogSurface`、`RevoConfirmDialog`、`RevoPanel` | 玻璃细边、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
+| `ReDropdown.kt` | `RevoDropdownMenu`、`RevoDropdownMenuItem`、`RevoChevronIcon` | 保留锚点弹簧、圆角变化、边缘羽化与选中对勾，按窗口空间及文字方向定位 |
+| `ReScrollIndicator.kt`、`model/ScrollIndicatorMath.kt` | `RevoScrollIndicator`、`RevoTopRightScrollIndicator` | 支持 ScrollState、LazyListState、LazyGridState，胶囊辉光通过 Compose 绘制 |
 
-原有 `ReveButton` 增加自定义背景与内容色，供确认对话框复用
+原有 `RevoButton` 增加自定义背景与内容色，供确认对话框复用
 展示图标从原应用的 `res/drawable` 移入 Compose Resources，库内不引用 Android 资源 ID
 主页路由、画笔预设、画布手势与浮窗避让仍归应用侧
 
@@ -50,7 +50,7 @@
 | `Dock` 悬浮栏 | 26 dp | 0.03 | 浅色 68%，深色 60% |
 
 - 保留 Haze 1.7.2 和 MaterialKolor 的 material-color-utilities 4.1.1，依赖版本见 [版本目录](../gradle/libs.versions.toml)
-- Android API 31 及以上和桌面端由 `ReveGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色与同样的细边
+- Android API 31 及以上和桌面端由 `RevoGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色与同样的细边
 - 仅 Android 提供触觉反馈，API 31 及以上还可读取系统主色，桌面端沿用种子色
 
 ## 迁移核对
@@ -59,12 +59,12 @@
 
 - 配色使用六个展示种子色和黑、灰、白，遍历明暗、四种风格、三档对比度，216 组的 14 个语义色全部一致
 - 分段栏在 30、60、90、120、144 Hz 下分别运行三档动效，每组模拟 180 帧的切换、按住、跨项拖动和释放，位置、视觉速度、横纵缩放、抬升幅度与停止标志逐帧一致
-- [常规测试](../reve-ui/src/commonTest/kotlin/top/lanrhyme/reve/ui) 覆盖颜色对比度、灰阶、圆角边界、玻璃参数、拖动取消、吸附与停止更新
+- [常规测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui) 覆盖颜色对比度、灰阶、圆角边界、玻璃参数、拖动取消、吸附与停止更新
 - 双端截图见 [Android](screenshots/android.png) 和 [桌面端](screenshots/desktop.png)，实体设备触觉、低版本 Android 降级路径与实际帧耗时仍需补测
 
 ## 应用侧接入边界
 
-未来由 ReveriePaint 的 UI 适配层把外观偏好映射到 ReveTheme，保留原有偏好键、系统栏与画布背景处理
+未来由 ReveriePaint 的 UI 适配层把外观偏好映射到 RevoTheme，保留原有偏好键、系统栏与画布背景处理
 先让单个设置分组调用新组件，再逐步迁移其余调用方，旧接口只做参数转换，避免同时维护两套行为
 
 库内不引入应用的 R、偏好存储、项目模型、遥测、绘画手势、JNI、Qt 或 Krita

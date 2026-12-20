@@ -8,7 +8,7 @@ plugins {
 kotlin {
     jvmToolchain(17)
     android {
-        namespace = "top.lanrhyme.reve.showcase"
+        namespace = "top.lanrhyme.revo.showcase"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
         androidResources.enable = true
@@ -17,7 +17,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":reve-ui"))
+            implementation(project(":revo-ui"))
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.resources)
@@ -26,5 +26,5 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "top.lanrhyme.reve.showcase.resources"
+    packageOfResClass = "top.lanrhyme.revo.showcase.resources"
 }

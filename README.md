@@ -1,4 +1,4 @@
-# Reve UI
+# Revo UI
 
 面向 Android 与桌面端的 Compose Multiplatform 组件库，设计源自 ReveriePaint
 
@@ -38,12 +38,12 @@ Debug APK 位于 `androidApp/build/outputs/apk/debug/androidApp-debug.apk`，最
 
 ```sh
 adb -s "$SERIAL" install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
-adb -s "$SERIAL" shell am start -n top.lanrhyme.reve.showcase/top.lanrhyme.reve.android.MainActivity
+adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.android.MainActivity
 ```
 
 ## 在界面中使用
 
-在依赖 `:reve-ui` 的模块中导入 `top.lanrhyme.reve.ui` 下的组件，业务状态由调用方持有
+在依赖 `:revo-ui` 的模块中导入 `top.reverienook.revo.ui` 下的组件，业务状态由调用方持有
 
 ```kotlin
 @Composable
@@ -52,47 +52,47 @@ fun Preview(
     onDarkChange: (Boolean) -> Unit,
     background: @Composable () -> Unit,
 ) {
-    ReveTheme(ReveStyle(dark = dark, palette = RevePalette.Morandi)) {
-        ReveGlassHost(Modifier.fillMaxSize(), background = { background() }) {
-            ReveGlassSurface(
+    RevoTheme(RevoStyle(dark = dark, palette = RevoPalette.Morandi)) {
+        RevoGlassHost(Modifier.fillMaxSize(), background = { background() }) {
+            RevoGlassSurface(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).liquidJelly(),
-                glass = ReveGlass.Dock,
+                glass = RevoGlass.Dock,
             ) {
-                ReveSwitch(dark, onDarkChange, Modifier.padding(16.dp))
+                RevoSwitch(dark, onDarkChange, Modifier.padding(16.dp))
             }
         }
     }
 }
 ```
 
-- `ReveStyle.accent` 接收种子色，已有解析好的主色可传给 `primary`，Android 12 及以上可通过 `followWallpaper` 启用系统取色
-- `ReveGlassHost` 只采样 `background` 中绘制的内容，表面可选 `Bar`、`Popup`、`Dock`，前景文字与控件保持清晰
+- `RevoStyle.accent` 接收种子色，已有解析好的主色可传给 `primary`，Android 12 及以上可通过 `followWallpaper` 启用系统取色
+- `RevoGlassHost` 只采样 `background` 中绘制的内容，表面可选 `Bar`、`Popup`、`Dock`，前景文字与控件保持清晰
 - Android 12 及以上和桌面端支持背景模糊，低版本 Android、关闭模糊或缺少宿主时使用高不透明度面板底色
-- `ReveMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
+- `RevoMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
 
 ### 表单与弹层
 
-- 通过 `ReveTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供
-- 将 `ReveDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐
-- `ReveDialogSurface` 提供自定义内容插槽，`ReveConfirmDialog` 接收宿主提供的标题、正文及按钮文案
-- `RevePanel` 保持在组合中，通过 `visible` 播放进退场动画
-- [组件页源码](showcase/src/commonMain/kotlin/top/lanrhyme/reve/showcase/ComponentGallery.kt) 包含完整调用示例
+- 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供
+- 将 `RevoDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐
+- `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
+- `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画
+- [组件页源码](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 包含完整调用示例
 
 ## 模块
 
 | 模块 | 职责 |
 |---|---|
-| [reve-ui](reve-ui/src/commonMain/kotlin/top/lanrhyme/reve/ui) | 主题与动效、玻璃表面、液态反馈、通用控件、输入、弹层与滚动指示器 |
+| [revo-ui](revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui) | 主题与动效、玻璃表面、液态反馈、通用控件、输入、弹层与滚动指示器 |
 | [showcase](showcase/src/commonMain) | 共享展示界面、山景绘制与多语言资源 |
 | [androidApp](androidApp/src/main) | Android 窗口、系统栏和应用入口 |
 | [desktopApp](desktopApp/src/main) | JVM 桌面窗口与启动入口 |
 
-两个应用只通过 `:showcase` 使用 `:reve-ui`，构建无需 ReveriePaint、Qt 或 Krita
+两个应用只通过 `:showcase` 使用 `:revo-ui`，构建无需 ReveriePaint、Qt 或 Krita
 
 ## 开发验证
 
 ```sh
-./gradlew :reve-ui:desktopTest :reve-ui:testAndroidHostTest
+./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest
 ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 ```
 
