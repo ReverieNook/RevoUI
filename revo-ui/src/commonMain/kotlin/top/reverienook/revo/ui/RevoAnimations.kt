@@ -4,6 +4,7 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 enum class RevoEdge { Top, Bottom, Start, End }
 
@@ -62,28 +64,65 @@ fun RevoEdgeReveal(
             },
             label = "edgeReveal",
         ) { if (it == EnterExitState.Visible) 1f else 0f }
-        Box(
-            Modifier.graphicsLayer {
-                val p = progress
-                val delta = travel.toPx() * (1f - p)
-                val start = if (rtl) delta else -delta
-                translationX = when (edge) {
-                    RevoEdge.Start -> start
-                    RevoEdge.End -> -start
-                    else -> 0f
-                }
-                translationY = when (edge) {
-                    RevoEdge.Top -> -delta
-                    RevoEdge.Bottom -> delta
-                    else -> 0f
-                }
-                alpha = p.coerceIn(0f, 1f)
-                scaleX = scale + (1f - scale) * p
-                scaleY = scaleX
-            },
-            content = content,
-        )
+        Box(Modifier.edgeLayer(edge, rtl, travel, scale) { progress }, content = content)
     }
+}
+
+/**
+ * Replay an entrance on a retained page without removing or remeasuring its content.
+ * The parent controls visibility and input. Unlike [RevoEdgeReveal], this only changes drawing.
+ */
+@Composable
+fun Modifier.revoEdgeEntrance(
+    active: () -> Boolean,
+    edge: RevoEdge = RevoEdge.Bottom,
+    delayMillis: Int = 0,
+    replayKey: Any? = Unit,
+    distance: Dp = 26.dp,
+    initialScale: Float = 0.94f,
+): Modifier {
+    val motion = RevoTheme.motion
+    if (motion == RevoMotion.Off) return this
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val scale = initialScale.takeIf { it.isFinite() }?.coerceIn(0f, 2f) ?: 0.94f
+    val travel = distance.takeIf { it.value.isFinite() && it >= 0.dp } ?: 0.dp
+    val progress = remember { Animatable(0f) }
+    val current by rememberUpdatedState(active)
+    LaunchedEffect(edge, motion, replayKey, delayMillis) {
+        snapshotFlow { current() }.collectLatest { visible ->
+            progress.snapTo(0f)
+            if (visible) {
+                delay(motion.staggerDelay(delayMillis).toLong())
+                progress.animateTo(1f, motion.enterSpring())
+            }
+        }
+    }
+    return edgeLayer(edge, rtl, travel, scale) { progress.value }
+}
+
+private fun Modifier.edgeLayer(
+    edge: RevoEdge,
+    rtl: Boolean,
+    travel: Dp,
+    scale: Float,
+    progress: () -> Float,
+): Modifier = graphicsLayer {
+    val p = progress()
+    val delta = travel.toPx() * (1f - p)
+    val start = if (rtl) delta else -delta
+    translationX = when (edge) {
+        RevoEdge.Start -> start
+        RevoEdge.End -> -start
+        else -> 0f
+    }
+    translationY = when (edge) {
+        RevoEdge.Top -> -delta
+        RevoEdge.Bottom -> delta
+        else -> 0f
+    }
+    alpha = p.coerceIn(0f, 1f)
+    scaleX = scale + (1f - scale) * p
+    scaleY = scaleX
 }
 
 /** Use this when surrounding items should move with the expanding content. */

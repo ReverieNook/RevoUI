@@ -7,6 +7,7 @@ package top.reverienook.revo.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,23 +19,23 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale as drawScale
@@ -59,6 +60,7 @@ import kotlin.math.tanh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
 /**
@@ -73,17 +75,64 @@ import kotlinx.coroutines.launch
  * ```
  */
 
-/** 按压缩放回弹（图标/chip/图层行/卡片），pressedScale < 1 压缩手感 */
+// Run the spring over a full unit. A 0.01f visibility threshold on the final scale
+// would stop a 3% button animation before the first rebound became visible.
+private suspend fun Animatable<Float, AnimationVector1D>.releasePress(motion: RevoMotion, cancelled: Boolean) {
+    if (cancelled) {
+        animateTo(0f, motion.springSnap)
+        return
+    }
+    // A scrollable parent can deliver both interactions in one frame. Let a tap travel
+    // through the press first, instead of snapping slightly away from rest and back.
+    if (value < 0.8f) {
+        val duration = if (motion == RevoMotion.Fast) 40 else 85
+        animateTo(1f, tween((duration * (1f - value)).roundToInt().coerceAtLeast(1)))
+    }
+    animateTo(0f, motion.springJelly)
+}
+
+/** 按下缩放，松手弹回，取消手势时平稳收回 */
 fun Modifier.pressScale(source: MutableInteractionSource, pressedScale: Float = 0.96f): Modifier =
     composed {
-        val pressed by source.collectIsPressedAsState()
-        val scale by animateFloatAsState(
-            targetValue = if (pressed) pressedScale else 1f,
-            animationSpec = RevoTheme.motion.snapBouncy,
-            label = "liquidPress",
-        )
-        scale(scale)
+        val motion = RevoTheme.motion
+        if (motion == RevoMotion.Off || !pressedScale.isFinite()) return@composed this
+        val pressure = remember(source, motion) { Animatable(0f, visibilityThreshold = 0.001f) }
+        LaunchedEffect(pressure) {
+            source.interactions.filterIsInstance<PressInteraction>().collectLatest { event ->
+                when (event) {
+                    is PressInteraction.Press -> pressure.animateTo(1f, motion.snapBouncy)
+                    is PressInteraction.Release -> pressure.releasePress(motion, cancelled = false)
+                    is PressInteraction.Cancel -> pressure.releasePress(motion, cancelled = true)
+                }
+            }
+        }
+        graphicsLayer {
+            scaleX = 1f + (pressedScale - 1f) * pressure.value
+            scaleY = scaleX
+        }
     }
+
+/** A brief scale spring when [trigger] changes. No entrance animation or layout size changes. */
+fun Modifier.revoBounce(trigger: Any?, strength: Float = 0.09f, enabled: Boolean = true): Modifier = composed {
+    val motion = RevoTheme.motion
+    val amplitude = if (strength.isFinite()) strength.coerceIn(0f, 0.3f) else 0f
+    if (!enabled || amplitude == 0f || motion == RevoMotion.Off) return@composed this
+    val scale = remember { Animatable(1f) }
+    var previous by remember { mutableStateOf(trigger) }
+    LaunchedEffect(trigger, motion, amplitude) {
+        if (trigger == previous) {
+            scale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        previous = trigger
+        scale.snapTo(1f - amplitude * 0.6f)
+        scale.animateTo(1f, motion.springJelly, initialVelocity = amplitude * 36f)
+    }
+    graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
 
 /** 按压微放大（大按钮，LiquidButton 参数模型：lerp(1, 1+growFraction, progress)） */
 fun Modifier.pressGrow(source: MutableInteractionSource, growFraction: Float = 0.04f): Modifier =
@@ -103,7 +152,7 @@ fun Modifier.liquidLean(source: MutableInteractionSource, maxOffset: Dp = 8.dp):
         val offsetY = remember { Animatable(0f) }
 
         LaunchedEffect(source) {
-            source.interactions.collectLatest { interaction ->
+            source.interactions.filterIsInstance<PressInteraction>().collectLatest { interaction ->
                 when (interaction) {
                     is PressInteraction.Press -> {
                         if (!interaction.pressPosition.isSpecified) return@collectLatest
@@ -143,6 +192,37 @@ private fun RevoMotion.liquidReleaseSpec(): AnimationSpec<Float> = when (this) {
     RevoMotion.Off -> snap()
 }
 
+// Scrollable parents can dispatch Press and Release in the same frame. Finish the fade-in
+// on a tap, but interrupt it on a cancelled scroll. A new press never queues behind a fade.
+private suspend fun InteractionSource.trackHighlight(
+    progress: Animatable<Float, AnimationVector1D>,
+    motion: () -> RevoMotion,
+    onPress: (Offset) -> Unit,
+) = coroutineScope {
+    var rise: Job? = null
+    var fade: Job? = null
+    interactions.filterIsInstance<PressInteraction>().collect { event ->
+        val speed = motion()
+        when (event) {
+            is PressInteraction.Press -> {
+                fade?.cancel()
+                rise?.cancel()
+                onPress(event.pressPosition)
+                rise = launch { progress.animateTo(1f, speed.liquidPressSpec()) }
+            }
+            is PressInteraction.Release, is PressInteraction.Cancel -> {
+                val pending = rise
+                if (event is PressInteraction.Cancel || speed == RevoMotion.Off) pending?.cancel()
+                fade?.cancel()
+                fade = launch {
+                    pending?.join()
+                    progress.animateTo(0f, speed.liquidReleaseSpec())
+                }
+            }
+        }
+    }
+}
+
 private class HighlightBrushCache {
     var brush: Brush? = null
     var center: Offset = Offset.Unspecified
@@ -173,25 +253,15 @@ fun Modifier.liquidHighlight(
     val motion by rememberUpdatedState(RevoTheme.motion)
     val brushCache = remember { HighlightBrushCache() }
 
-    // 按压状态驱动高光淡入淡出（与 clickable 共用同一 interactionSource）
     LaunchedEffect(source) {
-        source.interactions.collectLatest { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> {
-                    val position = interaction.pressPosition
-                    center = if (position.isSpecified) {
-                        Offset(
-                            position.x.coerceIn(0f, size.width.toFloat()),
-                            position.y.coerceIn(0f, size.height.toFloat()),
-                        )
-                    } else {
-                        Offset(size.width / 2f, size.height / 2f)
-                    }
-                    progress.animateTo(1f, motion.liquidPressSpec())
-                }
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    progress.animateTo(0f, motion.liquidReleaseSpec())
-                }
+        source.trackHighlight(progress, { motion }) { position ->
+            center = if (position.isSpecified) {
+                Offset(
+                    position.x.coerceIn(0f, size.width.toFloat()),
+                    position.y.coerceIn(0f, size.height.toFloat()),
+                )
+            } else {
+                Offset(size.width / 2f, size.height / 2f)
             }
         }
     }
@@ -283,11 +353,13 @@ fun Modifier.liquidHighlight(
  * 自带 pointerInput 观察原始按下事件（不消费，不影响子元素点击），
  * 无需外部 interactionSource——用于整条底栏/整块面板这类「软体容器」。
  */
-fun Modifier.liquidJelly(maxOffset: Dp = 10.dp): Modifier = composed {
+fun Modifier.liquidJelly(maxOffset: Dp = 10.dp): Modifier = liquidJelly(maxOffset, null)
+
+internal fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = composed {
     val density = LocalDensity.current
     val maxPx = with(density) { maxOffset.toPx() }.coerceAtLeast(0.01f)
     val motion = RevoTheme.motion
-    if (motion == RevoMotion.Off) return@composed this
+    if (motion == RevoMotion.Off || !maxPx.isFinite() || maxOffset <= 0.dp) return@composed this
     val glowR = with(density) { 90.dp.toPx() }
     val glow = remember(glowR) {
         Brush.radialGradient(listOf(Color.White, Color.Transparent), center = Offset.Zero, radius = glowR)
@@ -295,6 +367,8 @@ fun Modifier.liquidJelly(maxOffset: Dp = 10.dp): Modifier = composed {
     var held by remember { mutableStateOf(false) }
     var glowCenter by remember { mutableStateOf(Offset.Unspecified) }
     var target by remember { mutableStateOf(Offset.Zero) }
+    val pressure = remember(motion) { Animatable(0f, visibilityThreshold = 0.001f) }
+    val scope = rememberCoroutineScope()
     val spring = if (held) motion.springSnap else motion.springJelly
     val nx = target.x
     val ny = target.y
@@ -302,12 +376,18 @@ fun Modifier.liquidJelly(maxOffset: Dp = 10.dp): Modifier = composed {
     val leanY by animateFloatAsState(maxPx * ny * 1.4f, spring, label = "Jelly Y")
     val squashX by animateFloatAsState(1f - 0.022f * abs(ny) - 0.012f * abs(nx), spring, label = "Jelly width")
     val squashY by animateFloatAsState(1f - 0.022f * abs(nx) - 0.06f * abs(ny), spring, label = "Jelly height")
-    val glowAlpha by animateFloatAsState(if (held) 0.14f else 0f, motion.springSoft, label = "Jelly glow")
+    val glowAlpha by animateFloatAsState(
+        if (held) 0.14f else 0f, if (held) motion.springSnap else motion.springSoft, label = "Jelly glow",
+    )
 
-    pointerInput(maxPx) {
+    pointerInput(maxPx, pressure) {
+        var pulse: Job? = null
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             held = true
+            pulse?.cancel()
+            pulse = scope.launch { pressure.animateTo(1f, motion.springSnap) }
+            var released = false
             try {
                 var change = down
                 while (change.pressed) {
@@ -316,18 +396,28 @@ fun Modifier.liquidJelly(maxOffset: Dp = 10.dp): Modifier = composed {
                     val dy = change.position.y - size.height / 2f
                     target = Offset(tanh(0.06f * dx / maxPx), tanh(0.06f * dy / maxPx))
                     change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    released = !change.pressed
+                    if (change.isConsumed && !released) break
                 }
             } finally {
                 held = false
                 target = Offset.Zero
+                pulse?.cancel()
+                pulse = scope.launch { pressure.releasePress(motion, cancelled = !released) }
             }
         }
     }
         .graphicsLayer {
+            if (clipShape != null) {
+                shape = clipShape
+                clip = true
+            }
             translationX = leanX
             translationY = leanY
-            scaleX = squashX
-            scaleY = squashY
+            // Center taps have zero direction. Keep the same press as a ReveriePaint card.
+            val compression = (1f - motion.cardPressScale) * pressure.value
+            scaleX = squashX * (1f - compression)
+            scaleY = squashY * (1f - compression)
         }
         .drawWithContent {
             drawContent()
@@ -410,7 +500,6 @@ object LiquidIndication : IndicationNodeFactory {
     ) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
 
         private val progress = Animatable(0f)
-        private var animJob: Job? = null
         private var center: Offset = Offset.Zero
 
         // Brush 缓存：仅在按压开始 / 尺寸或主题变化时重建一次
@@ -420,24 +509,12 @@ object LiquidIndication : IndicationNodeFactory {
         private var cachedCenter: Offset = Offset.Unspecified
         private var builtRadius: Float = 0f
 
-        fun animateTo(target: Float, spec: AnimationSpec<Float>) {
-            animJob?.cancel()
-            animJob = coroutineScope.launch { progress.animateTo(target, spec) }
-        }
-
         override fun onAttach() {
             coroutineScope.launch {
-                source.interactions.collect { interaction ->
-                    when (interaction) {
-                        is PressInteraction.Press -> {
-                            center = interaction.pressPosition
-                            cachedBrush = null // 新触点 → 下一帧重建 Brush
-                            animateTo(1f, currentValueOf(LocalRevoStyle).motion.liquidPressSpec())
-                        }
-                        is PressInteraction.Release, is PressInteraction.Cancel -> {
-                            animateTo(0f, currentValueOf(LocalRevoStyle).motion.liquidReleaseSpec())
-                        }
-                    }
+                progress.snapTo(0f)
+                source.trackHighlight(progress, { currentValueOf(LocalRevoStyle).motion }) { position ->
+                    center = position
+                    cachedBrush = null
                 }
             }
         }
@@ -446,7 +523,7 @@ object LiquidIndication : IndicationNodeFactory {
             drawContent()
             val p = progress.value
             if (p <= 0.01f || size.width <= 0f || size.height <= 0f) return
-            if (!center.isSpecified) return
+            val touch = if (center.isSpecified) center else Offset(size.width / 2f, size.height / 2f)
 
             val colors = currentValueOf(LocalRevoColors)
             val isDark = colors.panel.luminance() <= 0.5f
@@ -459,9 +536,9 @@ object LiquidIndication : IndicationNodeFactory {
             val effectiveCenter = if (minDim <= smallThresholdPx) {
                 val cx = size.width * 0.5f
                 val cy = size.height * 0.5f
-                Offset(cx + (center.x - cx) * 0.25f, cy + (center.y - cy) * 0.25f)
+                Offset(cx + (touch.x - cx) * 0.25f, cy + (touch.y - cy) * 0.25f)
             } else {
-                center
+                touch
             }
 
             if (

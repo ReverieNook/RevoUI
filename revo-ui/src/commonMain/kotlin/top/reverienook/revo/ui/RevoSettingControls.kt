@@ -105,7 +105,7 @@ fun RevoSettingSlider(
         title, modifier, summary, icon, enabled,
         below = {
             RevoSlider(
-                value, onValueChange, Modifier.semantics { contentDescription = title },
+                value, onValueChange, Modifier.height(20.dp).semantics { contentDescription = title },
                 valueRange, enabled, onValueChangeFinished,
             )
         },

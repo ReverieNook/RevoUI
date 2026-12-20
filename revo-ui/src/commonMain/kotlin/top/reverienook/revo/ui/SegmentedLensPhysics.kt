@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Adapted from ReveriePaint ui/components/LiquidSegmentedBar.kt
+// Adapted from ReveriePaint ui/components/LiquidSegmentedBar.kt and ui/home/HomeBottomBar.kt
 package top.reverienook.revo.ui
 
 import androidx.compose.runtime.*
@@ -17,21 +17,33 @@ import kotlin.math.tanh
  * - 动画全程仅在 `graphicsLayer` / `drawWithContent` 阶段读取状态，零 Compose 重组
  */
 @Stable
-internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale: Float) {
+internal class SegmentedLensPhysics(
+    initialIndex: Int,
+    private val pressedScale: Float,
+    private val dock: Boolean = false,
+) {
+    // Only the values consumed by drawing need snapshot notifications. Gesture input and
+    // integration run on the UI thread, including when touch samples outnumber display frames.
     var curValue by mutableFloatStateOf(initialIndex.toFloat())
-    var targetValue by mutableFloatStateOf(initialIndex.toFloat())
-    var posVelocity by mutableFloatStateOf(0f)
+        private set
     var visualVelocity by mutableFloatStateOf(0f)
-
+        private set
     var scaleX by mutableFloatStateOf(1f)
-    var scaleXVelocity by mutableFloatStateOf(0f)
-
+        private set
     var scaleY by mutableFloatStateOf(1f)
-    var scaleYVelocity by mutableFloatStateOf(0f)
+        private set
+    var dragOffsetPx by mutableFloatStateOf(0f)
+        private set
 
-    var isHolding by mutableStateOf(false)
-    var isDragging by mutableStateOf(false)
-    var holdPulseFrames by mutableIntStateOf(0)
+    private var targetValue = initialIndex.toFloat()
+    private var posVelocity = 0f
+    private var scaleXVelocity = 0f
+    private var scaleYVelocity = 0f
+    private var targetDragOffsetPx = 0f
+    private var dragOffsetVelocity = 0f
+    private var isHolding = false
+    private var isDragging = false
+    private var holdPulseFrames = 0
 
     private val wakeChannel = Channel<Unit>(Channel.CONFLATED)
 
@@ -60,7 +72,7 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
             abs(scaleX - 1f) > 0.001f ||
             abs(scaleXVelocity) > 0.008f ||
             abs(scaleY - 1f) > 0.001f ||
-            abs(scaleYVelocity) > 0.008f
+            abs(scaleYVelocity) > 0.008f || (dock && abs(dragOffsetPx) > 0.15f)
     }
 
     fun snapAllToRest(index: Int) {
@@ -73,6 +85,9 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
         scaleXVelocity = 0f
         scaleY = 1f
         scaleYVelocity = 0f
+        dragOffsetPx = 0f
+        dragOffsetVelocity = 0f
+        targetDragOffsetPx = 0f
         isHolding = false
         isDragging = false
         holdPulseFrames = 0
@@ -84,6 +99,13 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
         wake()
     }
 
+    fun onDockDown(slot: Int) {
+        targetValue = slot.toFloat()
+        targetDragOffsetPx = 0f
+        holdPulseFrames = 6
+        onGesturePressHold()
+    }
+
     fun onGestureDragStart() {
         isHolding = true
         isDragging = true
@@ -91,16 +113,20 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
         wake()
     }
 
-    fun onGestureDrag(dampedPos: Float) {
+    fun onGestureDrag(dampedPos: Float, dragDx: Float = 0f) {
+        val wasHolding = isHolding
+        targetDragOffsetPx = dragDx
         isHolding = true
         isDragging = true
         targetValue = dampedPos
-        wake()
+        // A held lens already has a frame pending. Sample only the latest target on that frame.
+        if (!wasHolding) wake()
     }
 
     fun onGestureEnd(finalTargetIndex: Int, tapPulse: Boolean = false) {
         isHolding = false
         isDragging = false
+        targetDragOffsetPx = 0f
         if (tapPulse) {
             holdPulseFrames = 6
         }
@@ -128,7 +154,7 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
         }
 
         val posDist = abs(targetValue - curValue)
-        val inLaunchPhase = posDist > 0.35f
+        val inLaunchPhase = posDist > (if (dock) 0.38f else 0.35f)
         val wantPressed = isHolding || holdPulseFrames > 0 || inLaunchPhase
 
         val scaleTarget = if (wantPressed) pressedScale else 1f
@@ -136,11 +162,13 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
 
         val posK = when {
             isDragging -> 1600f
+            dock -> if (fast) 1200f else 420f
             fast -> 1250f
             else -> 460f
         }
         val posC = when {
             isDragging -> 80f
+            dock -> if (fast) 66f else 36.5f
             fast -> 68f
             else -> 38.5f
         }
@@ -172,6 +200,10 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
         var sXVel = scaleXVelocity
         var sY = scaleY
         var sYVel = scaleYVelocity
+        var drag = dragOffsetPx
+        var dragVelocity = dragOffsetVelocity
+        val dragK = if (isHolding) 1200f else 340f
+        val dragC = if (isHolding) 70f else 36f
         val targetVal = targetValue
 
         for (i in 0 until steps) {
@@ -190,6 +222,11 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
             val syAcc = scaleK * (scaleTarget - sY) - scaleYC * sYVel
             sYVel += syAcc * h
             sY += sYVel * h
+
+            if (dock) {
+                dragVelocity += (dragK * (targetDragOffsetPx - drag) - dragC * dragVelocity) * h
+                drag += dragVelocity * h
+            }
         }
 
         curValue = curVal
@@ -200,14 +237,50 @@ internal class SegmentedLensPhysics(initialIndex: Int, private val pressedScale:
         scaleY = sY
         scaleYVelocity = sYVel
 
+        if (dock) {
+            dragOffsetPx = drag
+            dragOffsetVelocity = dragVelocity
+        }
         val settled = !wantPressed && !needsStepping()
         if (settled) snapAllToRest(targetVal.roundToInt())
         return settled
     }
 }
 
+/** X is in track coordinates (inset removed, mirrored for RTL when required). */
+internal class LensDrag(width: Float, count: Int, downX: Float) {
+    private val last = count - 1
+    private val slotWidth = width / count
+    val start = slotAt(downX)
+    private val grab = (downX - (start + 0.5f) * slotWidth).coerceIn(-0.35f * slotWidth, 0.35f * slotWidth)
+
+    fun slotAt(x: Float): Int = (x / slotWidth).toInt().coerceIn(0, last)
+
+    fun position(x: Float): Float = dampSegment((x - grab) / slotWidth - 0.5f, last)
+
+    // An up event can carry a newer position than the last move. Keep the original grab offset.
+    fun release(x: Float): Int = position(x).roundToInt().coerceIn(0, last)
+}
+
 /** Rubber-band travel outside either end is limited to 8% of a slot. */
 internal fun dampSegment(position: Float, last: Int): Float {
     val edge = position.coerceIn(0f, last.toFloat())
     return edge + 0.08f * tanh((position - edge) / 0.32f)
+}
+
+@Composable
+internal fun RunLensAnimation(physics: SegmentedLensPhysics, motion: RevoMotion, count: Int) {
+    LaunchedEffect(physics, motion, count) {
+        while (true) {
+            physics.awaitWake()
+            var lastNanos = 0L
+            while (true) {
+                val now = withFrameNanos { it }
+                val dt = if (lastNanos == 0L) 1f / 120f else ((now - lastNanos) / 1e9).toFloat()
+                    .coerceIn(1f / 240f, 0.04f)
+                lastNanos = now
+                if (physics.stepFrame(dt, motion, count - 1)) break
+            }
+        }
+    }
 }

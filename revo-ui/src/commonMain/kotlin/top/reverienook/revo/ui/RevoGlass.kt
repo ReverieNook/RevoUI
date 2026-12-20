@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -74,6 +73,22 @@ fun RevoGlassSurface(
     }
 }
 
+/**
+ * The soft glass card used by the theme preview. Press near an edge and slide across it.
+ * Its surface follows the pointer without claiming taps, scrolling or child gestures.
+ * For a stationary surface use [RevoGlassSurface].
+ */
+@Composable
+fun RevoGlassCard(
+    modifier: Modifier = Modifier,
+    glass: RevoGlass = RevoGlass.Dock,
+    shape: Shape = RoundedCornerShape(RevoTheme.corners.panel),
+    maxOffset: Dp = 6.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    RevoGlassSurface(modifier.liquidJelly(maxOffset, shape), glass, shape, content)
+}
+
 /** Optional outline for backgrounds that need extra separation. */
 @Composable
 fun Modifier.glassBorder(shape: Shape): Modifier {
@@ -96,7 +111,7 @@ fun Modifier.glassBorder(shape: Shape): Modifier {
 internal fun Modifier.glassBackground(glass: RevoGlass): Modifier {
     val colors = RevoTheme.colors
     val source = LocalGlassSource.current
-    val surface = if (source != null && RevoTheme.current.blurEnabled) {
+    return if (source != null && RevoTheme.current.blurEnabled) {
         val style = remember(colors, glass) {
             val alpha = glass.tintAlpha(colors.panel.luminance() < 0.5f)
             val tint = colors.panel.copy(alpha = alpha)
@@ -111,7 +126,4 @@ internal fun Modifier.glassBackground(glass: RevoGlass): Modifier {
     } else {
         background(colors.panel.copy(alpha = 0.94f))
     }
-    return surface.revoGlow(
-        Color.White, intensity = if (RevoTheme.current.dark) 0.05f else 0.16f, center = Offset(0.28f, 0f),
-    )
 }

@@ -5,6 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -160,12 +162,13 @@ fun RevoSettingNavigation(
     enabled: Boolean = true,
 ) {
     val colors = RevoTheme.colors
+    val source = remember { MutableInteractionSource() }
     val tint by animateColorAsState(
         colors.accent.copy(alpha = if (selected) 0.15f else 0f), RevoTheme.motion.colorSpec(), label = "settingTint",
     )
     RevoSettingItem(
-        title, modifier.background(tint).semantics { if (selected) this.selected = true }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        title, modifier.pressScale(source).background(tint).semantics { if (selected) this.selected = true }
+            .clickable(enabled = enabled, role = Role.Button, interactionSource = source, onClick = onClick),
         summary, icon, enabled, selected,
     ) {
         if (!badge.isNullOrBlank()) {
@@ -196,7 +199,10 @@ fun RevoSettingValue(
     icon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val row = if (onClick == null) modifier else modifier.clickable(role = Role.Button, onClick = onClick)
+    val row = if (onClick == null) modifier else {
+        val source = remember { MutableInteractionSource() }
+        modifier.pressScale(source).clickable(role = Role.Button, interactionSource = source, onClick = onClick)
+    }
     RevoSettingItem(title, row, summary, icon) {
         Text(
             value, Modifier.widthIn(max = 160.dp), color = RevoTheme.colors.subText, fontSize = 13.sp,
@@ -215,8 +221,11 @@ fun RevoSettingSwitch(
     icon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
+    val source = remember { MutableInteractionSource() }
     RevoSettingItem(
-        title, modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        title, modifier.pressScale(source).toggleable(
+            checked, enabled = enabled, role = Role.Switch, interactionSource = source, onValueChange = onCheckedChange,
+        ),
         summary, icon, enabled,
     ) {
         // Keep drag input on the thumb but expose a single focus target and accessibility action.
@@ -236,8 +245,12 @@ fun RevoSettingCheckbox(
     icon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
+    val source = remember { MutableInteractionSource() }
     RevoSettingItem(
-        title, modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        title, modifier.pressScale(source).toggleable(
+            checked, enabled = enabled, role = Role.Checkbox,
+            interactionSource = source, onValueChange = onCheckedChange,
+        ),
         summary, icon, enabled,
     ) {
         RevoCheckbox(checked, onCheckedChange = null, enabled = enabled)

@@ -68,6 +68,12 @@ internal fun ResetGlyph() {
 
 internal fun sunCenter(height: Int): Offset = Offset(0.67f, 0.50f - height * 0.0029f)
 
+internal fun sceneCard(index: Int): Postcard = when (index) {
+    0 -> Postcard("", sky = Sky.Day)
+    1 -> Postcard("", 3, Sky.Dusk)
+    else -> Postcard("", 1, Sky.Night, birds = false)
+}
+
 /** Deterministic scenery makes palette changes easy to compare across window sizes. */
 @Composable
 internal fun Landscape(modifier: Modifier, card: Postcard? = null) {

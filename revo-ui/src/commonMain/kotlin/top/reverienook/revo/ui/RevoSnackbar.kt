@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -92,7 +91,7 @@ fun RevoSnackbarHost(state: RevoSnackbarHostState, modifier: Modifier = Modifier
                 },
                 action = item.actionLabel?.let { label ->
                     @Composable {
-                        RevoButton({ item.result.complete(RevoSnackbarResult.ActionPerformed) }, primary = false) {
+                        RevoTextButton({ item.result.complete(RevoSnackbarResult.ActionPerformed) }) {
                             Text(label)
                         }
                     }
@@ -109,9 +108,9 @@ fun RevoSnackbar(
     action: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(RevoTheme.corners.panel)
-    RevoGlassSurface(modifier.widthIn(max = 460.dp).shadow(8.dp, shape), RevoGlass.Popup, shape) {
+    RevoGlassCard(modifier.widthIn(max = 460.dp).shadow(8.dp, shape), RevoGlass.Popup, shape) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).revoGlow(intensity = 0.12f, center = Offset.Zero)
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

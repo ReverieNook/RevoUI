@@ -188,40 +188,20 @@ private fun CardPreview(
     saved: Boolean,
     onSave: () -> Unit,
 ) {
-    val colors = RevoTheme.colors
-    RevoGlassHost(
-        modifier = Modifier.fillMaxWidth().height(if (wide) 376.dp else 230.dp).clip(RevoTheme.current.cardShape),
-        background = { Landscape(Modifier.fillMaxSize(), card) },
-    ) {
-        RevoGlassSurface(
-            Modifier.align(Alignment.BottomCenter).padding(14.dp).fillMaxWidth().liquidJelly(6.dp),
-            glass = glass,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp).heightIn(min = 76.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    RevoMediaCard(
+        title = name,
+        modifier = Modifier.height(if (wide) 376.dp else 230.dp),
+        subtitle = stringResource(Res.string.card_caption, stringResource(swatches[card.swatch].name), skyName(card)),
+        glass = glass,
+        trailing = {
+            RevoFab(
+                stringResource(if (saved) Res.string.show_collection else Res.string.save_card),
+                onSave, size = 48.dp,
             ) {
-                Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                    Text(
-                        name, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(
-                            Res.string.card_caption, stringResource(swatches[card.swatch].name), skyName(card),
-                        ),
-                        fontSize = 13.sp, color = colors.subText, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                RevoFab(
-                    stringResource(if (saved) Res.string.show_collection else Res.string.save_card),
-                    onSave, size = 48.dp,
-                ) {
-                    Glyph(if (saved) Res.drawable.ic_check else Res.drawable.ic_plus, 24.dp)
-                }
+                Glyph(if (saved) Res.drawable.ic_check else Res.drawable.ic_plus, 24.dp)
             }
-        }
-    }
+        },
+    ) { Landscape(Modifier.fillMaxSize(), card) }
 }
 
 @Composable
@@ -272,7 +252,7 @@ private fun CardEditor(card: Postcard, update: (Postcard) -> Unit) {
             RevoSettingRow(stringResource(Res.string.sky), Modifier.heightIn(min = 66.dp)) {
                 var expanded by remember { mutableStateOf(false) }
                 Box {
-                    RevoButton({ expanded = true }, primary = false) {
+                    RevoTextButton({ expanded = true }) {
                         Text(stringResource(card.sky.label))
                         RevoChevronIcon(expanded)
                     }
@@ -332,7 +312,9 @@ private fun Details(card: Postcard, name: String, onClose: () -> Unit) {
                 Text(color.hex)
             }
             Spacer(Modifier.height(8.dp))
-            RevoButton(onClose, Modifier.align(Alignment.End)) { Text(stringResource(Res.string.close)) }
+            RevoTextButton(onClose, Modifier.align(Alignment.End), primary = true) {
+                Text(stringResource(Res.string.close))
+            }
         }
     }
 }
@@ -346,9 +328,10 @@ private fun CollectionPanel(
 ) {
     RevoPanel(visible, stringResource(Res.string.collection), stringResource(Res.string.close), onClose) {
         if (cards.isEmpty()) {
-            Text(
-                stringResource(Res.string.no_cards), Modifier.padding(24.dp),
-                color = RevoTheme.colors.subText, fontSize = 14.sp,
+            RevoEmptyState(
+                stringResource(Res.string.empty_collection),
+                description = stringResource(Res.string.no_cards),
+                icon = { Glyph(Res.drawable.ic_folder) },
             )
         } else {
             var query by remember { mutableStateOf("") }
@@ -364,9 +347,13 @@ private fun CollectionPanel(
                 LazyColumn(Modifier.verticalFeatherEdge(scroll, 18.dp), state = scroll) {
                     if (results.isEmpty()) {
                         item {
-                            Text(
-                                stringResource(Res.string.no_matches), Modifier.padding(22.dp),
-                                color = RevoTheme.colors.subText, fontSize = 14.sp,
+                            RevoEmptyState(
+                                stringResource(Res.string.no_matches),
+                                action = {
+                                    RevoTextButton({ query = "" }) {
+                                        Text(stringResource(Res.string.clear_query))
+                                    }
+                                },
                             )
                         }
                     }

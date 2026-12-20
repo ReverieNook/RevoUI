@@ -80,8 +80,7 @@ fun RevoTriStateCheckbox(
     }
     Box(modifier.then(input).alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) {
         Canvas(
-            Modifier.size(22.dp).clip(shape).background(fill)
-                .revoGlow(Color.White, intensity = 0.12f, center = Offset(0.25f, 0f))
+            Modifier.size(22.dp).revoBounce(state, 0.14f, enabled).clip(shape).background(fill)
                 .liquidSheen(state),
         ) {
             val progress = (check + dash).coerceIn(0f, 1f)
@@ -137,6 +136,9 @@ fun RevoRadioButton(
         )
     }
     Box(modifier.then(input), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(18.dp).border(width, ring, CircleShape).background(fill, CircleShape))
+        Box(
+            Modifier.size(18.dp).revoBounce(selected, 0.14f, enabled)
+                .border(width, ring, CircleShape).background(fill, CircleShape),
+        )
     }
 }

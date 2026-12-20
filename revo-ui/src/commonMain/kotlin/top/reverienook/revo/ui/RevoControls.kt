@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.*
@@ -37,6 +38,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Main action. Grows slightly on press, while the secondary action compresses. */
 @Composable
 fun RevoButton(
     onClick: () -> Unit,
@@ -47,34 +49,71 @@ fun RevoButton(
     contentColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
+    ButtonContent(onClick, modifier, primary, enabled, containerColor, contentColor, compact = false, content)
+}
+
+/** ReveriePaint's compact glass action, for menus, dialogs and inline tools. */
+@Composable
+fun RevoTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    content: @Composable () -> Unit,
+) {
+    ButtonContent(onClick, modifier, primary, enabled, containerColor, contentColor, compact = true, content)
+}
+
+@Composable
+private fun ButtonContent(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    primary: Boolean,
+    enabled: Boolean,
+    containerColor: Color,
+    contentColor: Color,
+    compact: Boolean,
+    content: @Composable () -> Unit,
+) {
     val colors = RevoTheme.colors
-    val shape = RevoTheme.current.cardShape
+    val shape = if (compact) RevoTheme.current.cardShape else RoundedCornerShape(RevoTheme.corners.md)
     val source = remember { MutableInteractionSource() }
     val background = when {
         containerColor != Color.Unspecified -> containerColor
         primary -> colors.accent
-        else -> colors.panelHi.copy(alpha = if (enabled) 0.55f else 0.3f)
+        compact -> colors.panelHi.copy(alpha = if (enabled) 0.55f else 0.3f)
+        else -> colors.panelHi
     }
     val foreground = when {
         contentColor != Color.Unspecified -> contentColor
         containerColor != Color.Unspecified -> foreground(background)
         primary -> colors.onAccent
-        else -> colors.accent
+        compact -> colors.accent
+        else -> colors.text
     }
+    val feedback = when {
+        !enabled -> Modifier
+        compact -> Modifier.pressScale(source, 0.94f)
+        primary -> Modifier.pressGrow(source, 0.03f)
+        else -> Modifier.pressScale(source, 0.97f)
+    }
+    val highlight = if (primary || containerColor != Color.Unspecified) Color.White else Color.Unspecified
     Row(
-        modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .pressScale(source, pressedScale = 0.94f)
-            .liquidLean(source, maxOffset = 2.dp)
+        modifier.then(feedback)
+            .graphicsLayer { alpha = if (enabled) 1f else if (compact) 0.4f else 0.45f }
             .clip(shape)
-            .liquidHighlight(source, color = if (primary) Color.White else Color.Unspecified, radius = 30.dp)
+            .liquidHighlight(source, highlight, radius = if (compact) 30.dp else 40.dp)
             .background(background)
             .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = if (compact) 16.dp else 18.dp, vertical = if (compact) 9.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides foreground) {
-            ProvideTextStyle(TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), content)
+            val style = TextStyle(fontSize = if (compact) 14.sp else 15.sp, fontWeight = FontWeight.Medium)
+            ProvideTextStyle(style, content)
         }
     }
 }
@@ -210,6 +249,7 @@ fun RevoSwitch(
             Modifier
                 .offset { IntOffset(offsetPx.roundToInt(), 0) }
                 .size(width = thumbW, height = 22.dp)
+                .revoBounce(checked, 0.10f, enabled)
                 .shadow(
                     elevation = if (isHolding) 4.dp else 2.dp,
                     shape = thumbShape,

@@ -169,10 +169,10 @@ fun RevoConfirmDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                RevoButton(onDismissRequest, primary = false, contentColor = colors.subText) {
+                RevoTextButton(onDismissRequest, contentColor = colors.subText) {
                     Text(cancelText)
                 }
-                RevoButton(onConfirm, enabled = confirmEnabled, containerColor = accent) {
+                RevoTextButton(onConfirm, primary = true, enabled = confirmEnabled, containerColor = accent) {
                     Text(confirmText, fontWeight = FontWeight.Bold)
                 }
             }

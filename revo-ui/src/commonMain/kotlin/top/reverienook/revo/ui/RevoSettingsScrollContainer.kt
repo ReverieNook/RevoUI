@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -30,7 +30,17 @@ fun Modifier.verticalFeatherEdge(
     state: ScrollableState,
     edgeHeight: Dp = 22.dp,
     reverseLayout: Boolean = false,
-): Modifier = verticalFeatherEdge(
+): Modifier = verticalFeatherEdge(state, Color.Unspecified, edgeHeight, reverseLayout)
+
+/** Pass the opaque color behind the list to avoid masking a full-size offscreen layer. */
+@Composable
+fun Modifier.verticalFeatherEdge(
+    state: ScrollableState,
+    backgroundColor: Color,
+    edgeHeight: Dp = 22.dp,
+    reverseLayout: Boolean = false,
+): Modifier = feather(
+    backgroundColor = backgroundColor,
     showTop = if (reverseLayout) state.canScrollForward else state.canScrollBackward,
     showBottom = if (reverseLayout) state.canScrollBackward else state.canScrollForward,
     edgeHeight = edgeHeight,
@@ -41,33 +51,44 @@ fun Modifier.verticalFeatherEdge(
     showTop: Boolean,
     showBottom: Boolean,
     edgeHeight: Dp = 22.dp,
+): Modifier = feather(Color.Unspecified, showTop, showBottom, edgeHeight)
+
+@Composable
+private fun Modifier.feather(
+    backgroundColor: Color,
+    showTop: Boolean,
+    showBottom: Boolean,
+    edgeHeight: Dp,
 ): Modifier {
     if (!edgeHeight.value.isFinite() || edgeHeight <= 0.dp) return this
     val motion = RevoTheme.motion
     val top by animateFloatAsState(if (showTop) 1f else 0f, motion.exitTween(160), label = "featherTop")
     val bottom by animateFloatAsState(if (showBottom) 1f else 0f, motion.exitTween(160), label = "featherBottom")
-    // Keep the destination mask local to the scrolling content, away from the background and thumb.
-    return graphicsLayer {
+    val opaque = backgroundColor != Color.Unspecified && backgroundColor.alpha == 1f
+    // A solid backdrop can be painted over just the two edge strips. DstIn is still needed
+    // over artwork or glass, and its mask must stay isolated from the background and thumb.
+    val layer = if (opaque) this else graphicsLayer {
         compositingStrategy = if (top > 0f || bottom > 0f) CompositingStrategy.Offscreen
         else CompositingStrategy.Auto
-    }.drawWithContent {
-        drawContent()
+    }
+    return layer.drawWithCache {
         val fade = minOf(edgeHeight.toPx(), size.height * 0.25f)
-        if (fade <= 0f) return@drawWithContent
-        if (top > 0f) {
-            drawRect(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 1f - top), Color.Black), endY = fade),
-                size = Size(size.width, fade), blendMode = BlendMode.DstIn,
-            )
-        }
-        if (bottom > 0f) {
-            val start = size.height - fade
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(Color.Black, Color.Black.copy(alpha = 1f - bottom)), startY = start, endY = size.height,
-                ),
-                topLeft = Offset(0f, start), size = Size(size.width, fade), blendMode = BlendMode.DstIn,
-            )
+        val mode = if (opaque) BlendMode.SrcOver else BlendMode.DstIn
+        val solid = if (opaque) backgroundColor else Color.Black
+        val middle = if (opaque) solid.copy(alpha = 0f) else solid
+        fun edge(alpha: Float) = solid.copy(alpha = if (opaque) alpha else 1f - alpha)
+        val strip = Size(size.width, fade)
+        val start = size.height - fade
+        val upper = if (top > 0f && fade > 0f) {
+            Brush.verticalGradient(listOf(edge(top), middle), endY = fade)
+        } else null
+        val lower = if (bottom > 0f && fade > 0f) {
+            Brush.verticalGradient(listOf(middle, edge(bottom)), startY = start, endY = size.height)
+        } else null
+        onDrawWithContent {
+            drawContent()
+            if (upper != null) drawRect(upper, size = strip, blendMode = mode)
+            if (lower != null) drawRect(lower, topLeft = Offset(0f, start), size = strip, blendMode = mode)
         }
     }
 }
@@ -85,7 +106,7 @@ fun RevoSettingsScrollContainer(
 ) {
     Box(modifier.fillMaxSize().background(backgroundColor)) {
         Column(
-            Modifier.fillMaxSize().verticalFeatherEdge(scrollState, edgeHeight)
+            Modifier.fillMaxSize().verticalFeatherEdge(scrollState, backgroundColor, edgeHeight)
                 .verticalScroll(scrollState).padding(contentPadding),
             horizontalAlignment = horizontalAlignment,
             content = content,

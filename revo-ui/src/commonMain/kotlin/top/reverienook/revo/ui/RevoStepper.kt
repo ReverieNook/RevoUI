@@ -62,7 +62,8 @@ fun RevoStepper(
         Action(false)
         Box(Modifier.widthIn(min = 36.dp), contentAlignment = Alignment.Center) {
             RevoAnimatedNumber(
-                current, color = if (enabled) colors.text else colors.subText,
+                current, modifier = Modifier.revoBounce(current, 0.11f, enabled),
+                color = if (enabled) colors.text else colors.subText,
                 style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
             )
         }

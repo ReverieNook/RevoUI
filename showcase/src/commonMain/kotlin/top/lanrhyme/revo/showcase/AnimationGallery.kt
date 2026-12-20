@@ -79,7 +79,7 @@ internal fun AnimationGallery(
             val status = stringResource(if (loading) Res.string.loading else Res.string.completed)
             RevoSettingRow(status, Modifier.heightIn(min = 74.dp)) {
                 if (loading) {
-                    RevoLoadingDots(animate = !preview.visible)
+                    GalleryLoadingDots(preview)
                 } else {
                     Icon(
                         painterResource(Res.drawable.ic_check), null, Modifier.size(22.dp),
@@ -102,6 +102,11 @@ internal fun AnimationGallery(
         Spacer(Modifier.height(20.dp))
         examples()
     }
+}
+
+@Composable
+private fun GalleryLoadingDots(preview: WavePreview) {
+    RevoLoadingDots(animate = LocalPageActive.current.value && !preview.visible)
 }
 
 @Composable
@@ -143,10 +148,10 @@ private fun WaveScene(
                 Icon(painterResource(icon), null, Modifier.fillMaxSize())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RevoButton({ onPreview(bounds, if (night) evening else daytime) }, primary = false) {
+                RevoTextButton({ onPreview(bounds, if (night) evening else daytime) }) {
                     Text(stringResource(Res.string.full_screen))
                 }
-                RevoButton(toggle) { Text(title) }
+                RevoTextButton(toggle, primary = true) { Text(title) }
             }
         }
     }
@@ -169,11 +174,13 @@ private fun StaggeredCards(edge: RevoEdge, onSelect: (RevoEdge) -> Unit) {
             Row(Modifier.fillMaxWidth().clip(RevoTheme.current.cardShape), Arrangement.spacedBy(7.dp)) {
                 scenes.forEachIndexed { i, card ->
                     Box(Modifier.weight(1f).height(124.dp)) {
-                        key(replay, edge) {
-                            RevoEdgeReveal(true, Modifier.fillMaxSize(), edge, delayMillis = i * 95) {
-                                Landscape(Modifier.fillMaxSize().clip(RoundedCornerShape(RevoTheme.corners.md)), card)
-                            }
-                        }
+                        val active = LocalPageActive.current
+                        Landscape(
+                            Modifier.fillMaxSize().revoEdgeEntrance(
+                                active = { active.value }, replayKey = replay, edge = edge, delayMillis = i * 95,
+                            ).clip(RoundedCornerShape(RevoTheme.corners.md)),
+                            card,
+                        )
                     }
                 }
             }
@@ -187,7 +194,7 @@ private fun StaggeredCards(edge: RevoEdge, onSelect: (RevoEdge) -> Unit) {
                     stringResource(if (enabled) Res.string.motion_play else Res.string.motion_disabled),
                     Modifier.weight(1f), color = RevoTheme.colors.subText, fontSize = 13.sp, lineHeight = 18.sp,
                 )
-                RevoButton({ replay++ }, primary = false, enabled = enabled) {
+                RevoTextButton({ replay++ }, enabled = enabled) {
                     ResetGlyph()
                     Text(stringResource(Res.string.replay_motion))
                 }

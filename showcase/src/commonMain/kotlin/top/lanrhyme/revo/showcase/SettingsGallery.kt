@@ -55,11 +55,12 @@ internal fun SettingsGallery(
     val sections = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
     val back = { showDetail = false }
-    backHandler(!wide && showDetail, back)
+    backHandler(!wide && showDetail && LocalPageActive.current.value, back)
     RevoSettingsLayout(
         wide, showDetail, modifier,
         directory = {
             RevoSettingsScrollContainer(
+                backgroundColor = RevoTheme.colors.bg,
                 scrollState = directoryScroll, horizontalAlignment = Alignment.Start,
                 contentPadding = PaddingValues(bottom = 28.dp),
             ) {
@@ -84,7 +85,9 @@ internal fun SettingsGallery(
                     },
                 )
                 sections.SaveableStateProvider(selected.name) {
-                    RevoSettingsScrollContainer(contentPadding = PaddingValues(bottom = 28.dp)) {
+                    RevoSettingsScrollContainer(
+                        backgroundColor = RevoTheme.colors.bg, contentPadding = PaddingValues(bottom = 28.dp),
+                    ) {
                         when (selected) {
                             Section.Theme -> appearance()
                             Section.Glass -> glass()

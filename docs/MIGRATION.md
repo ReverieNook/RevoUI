@@ -10,7 +10,7 @@
 |---|---|---|
 | `ui/theme/Theme.kt` | `RevoTheme.kt`、`RevoColors.kt` | 保留 14 个通用语义色与 7 档圆角，改用 CompositionLocal 隔离不同界面的主题 |
 | `ui/theme/Motion.kt` | `RevoMotion.kt` | 标准、极速、关闭三档控制按压、回弹、控件过渡与弹层进退场 |
-| `ui/theme/Glass.kt` | `RevoGlass.kt` | 分开背景采样与前景绘制，保留模糊、染色与噪点，使用柔光，可通过 `Modifier.glassBorder` 选配渐变描边 |
+| `ui/theme/Glass.kt` | `RevoGlass.kt` | 分开背景采样与前景绘制，保留模糊、染色与噪点，默认不叠加光晕，可通过 `Modifier.glassBorder` 选配渐变描边 |
 | `ui/components/Liquid.kt` | `Liquid.kt` | 缩放、倾斜、触点高光、容器形变与扫光，默认点击反馈读取局部主题 |
 | `ui/components/LiquidSegmentedBar.kt` | `RevoSegmentedBar.kt`、`SegmentedLensPhysics.kt` | 保留拖拽阻尼、速度形变与回弹，一条圆角路径裁切两层文字，补充键盘选择与失焦归位 |
 | `ui/components/ReComponents.kt` | `RevoControls.kt`、`RevoSlider.kt` | 提取文字按钮、开关与普通滑块，按压时滑钮放大，拖动时轨道轻微增厚，取消圆形光晕 |
@@ -22,7 +22,7 @@
 | 原实现 | Revo UI 接口 | 迁移要点 |
 |---|---|---|
 | `ReComponents.kt` | `RevoIconButton`、`RevoFab`、`RevoMenuItem` | 图标使用内容插槽，保留按压缩放、触点偏移与高光 |
-| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 标签以强调色填充并扫光，色点保留选中缩放和高亮 |
+| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 标签以强调色浅染并扫光，色点保留选中缩放和高亮 |
 | `ReComponents.kt` | `RevoSectionTitle`、`RevoSettingRow`、`RevoTextInput` | 语义文字色、键盘选项、尾部插槽与外部受控输入 |
 | `ReComponents.kt` | `RevoHoldToConfirmButton` | 按住 600 毫秒确认，松手或失焦取消，支持空格与回车，填充前后分别绘制文字 |
 | `ReDialogs.kt`、`ReComponents.kt` | `RevoDialogSurface`、`RevoConfirmDialog`、`RevoPanel` | 柔和阴影、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
@@ -75,7 +75,7 @@
 
 [光影页](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/LightGallery.kt) 在双端使用同一套场景与交互，除单选圆环外，本批为基于现有主题的新组件
 
-- 复用 `RevoGlassHost` 的背景采样与降级逻辑，`RevoNavigationBar` 承载标签与图标，`Modifier.revoGlow` 可独立使用
+- 复用 `RevoGlassHost` 的背景采样与降级逻辑，展示应用默认使用主题底色和山景，`Modifier.revoGlow` 仅在光影示例中按需开启
 - 从 `RevoRadioRow` 抽出 `RevoRadioButton`，保留原环宽、颜色与弹簧参数，复选框和三态复选框采用圆角实底与圆头笔画，半选显示短横线，支持整行接管点击
 - 列表项与分隔线沿用设置分组间距和语义色，进度指示器、骨架屏在关闭动效或窗口失焦时停用循环动画
 - 消息队列支持超时、取消、手动关闭与操作结果，过期操作只作用于原来的消息
@@ -97,6 +97,23 @@
 新增 `RevoSettingCheckbox` 和独立的 `RevoStepper`，通过 `RevoSettingItem` 可继续组合自定义控件
 原有 `RevoSettingCard(first, last)` 仍可独立使用，在 `RevoSettingGroup` 中只需声明 `item { ... }`
 
+## 第七批玻璃卡片、按钮与轮播
+
+按 [ReveriePaint 701ee18e7209](https://github.com/LanRhyme/ReveriePaint/tree/701ee18e7209) 的 `ReComponents.kt` 分开主次按钮与文字按钮，保留 Revo UI 默认少描边的处理
+
+| 原实现或用途 | Revo UI 接口 | 交互 |
+|---|---|---|
+| `ReButton` | `RevoButton` | 主按钮按压至 1.03 倍，次按钮至 0.97 倍，按压高光半径 40 dp |
+| `ReTextButton` | `RevoTextButton` | 文字按钮按压至 0.94 倍，高光半径 30 dp，可传入图标或自定义前景色 |
+| `liquidHighlight` | `Modifier.liquidHighlight` | 标准档亮起 110 ms、淡出 220 ms，快速点击依然完成亮起过程，取消手势时直接淡出 |
+| 主题预览卡片 | `RevoGlassCard` | 以 `liquidJelly(6.dp)` 跟踪触点，中央按压也有缩放，松手后低阻尼回正，子控件仍可操作 |
+| `HomeBottomBar.kt` | `RevoNavigationBar` | 48 dp 玻璃栏，按压时胶囊抬升至 1.24 倍，横拖时随速度形变，文字高亮按胶囊边界连续裁切，支持键盘切换 |
+| 状态变化 | `Modifier.revoBounce` | 用于开关滑钮、单选、勾选、步进器、角标与标签，首帧和关闭动效时不弹动 |
+| 标签与轮播 | `RevoTabRow`、`RevoCarousel`、`RevoPageIndicator` | 切页和分页指示器共用 `PagerState`，支持鼠标拖动和键盘切页 |
+| 媒体与筛选 | `RevoMediaCard`、`RevoIconToggleButton`、`RevoRangeSlider`、`RevoEmptyState` | 磨砂说明栏支持星标，亮度区间与收藏可组合筛选 |
+
+[组件目录](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCatalog.kt) 把单控件预览与业务场景分开，演示用画面、收藏状态与 [Kotlin 片段](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt) 都留在展示模块
+
 ## 配色与圆角
 
 - 以现有预设色 `#879ED1` 作为首个演示种子，保留莫兰迪染色、中性、暖土色和鲜明四种风格对应的原始配色计算
@@ -114,19 +131,34 @@
 | `Dock` 悬浮栏 | 26 dp | 0.03 | 浅色 68%，深色 60% |
 
 - 保留 Haze 1.7.2 和 MaterialKolor 的 material-color-utilities 4.1.1，依赖版本见 [版本目录](../gradle/libs.versions.toml)
-- Android API 31 及以上和桌面端由 `RevoGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色并保留柔光
+- Android API 31 及以上和桌面端由 `RevoGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色
 - 仅 Android 提供触觉反馈，API 31 及以上还可读取系统主色，桌面端沿用种子色
+
+## 展示应用切页
+
+[展示页容器](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ShowcasePages.kt) 在首屏绘制后分帧准备其余三个主页，切换时保留四个页面的布局和绘制层，以额外常驻内存换取切换响应速度
+
+- 隐藏页保留坐标，裁掉画面和触控区域，阻止焦点进入，同时暂停加载动画并停用该页的返回处理
+- 只有四个顶层页面保留布局，示例内部的列表、明信片、光影和场景按需显示
+- [展示页回归测试](../showcase/src/desktopTest/kotlin/top/lanrhyme/revo/showcase/ShowcasePagesTest.kt) 覆盖预加载前选页、反复切换、空白处点击、页面测量次数及入场动画重播
 
 ## 迁移核对
 
-在本地桌面 JVM 测试中临时编译上述版本的原始配色函数、分段栏物理模型与滑块计算函数，逐项比较移植前后的输出，常规构建和测试无需原仓库
+在本地桌面 JVM 测试中临时编译上述版本的原始配色函数、分段栏与导航栏物理模型、滑块计算函数，逐项比较移植前后的输出，常规构建和测试无需原仓库
 
 - 配色使用六个展示种子色和黑、灰、白，遍历明暗、四种风格、三档对比度，216 组的 14 个语义色全部一致
 - 分段栏在 30、60、90、120、144 Hz 下分别运行三档动效，每组模拟 180 帧的切换、按住、跨项拖动和释放，位置、视觉速度、横纵缩放、抬升幅度与停止标志逐帧一致
+- 导航栏以相同的五种帧率和三档动效模拟切换、按压、跨项拖动和释放，共 3,600 帧，位置、速度、拖动偏移、横纵缩放、抬升与停止标志逐帧一致
 - 快捷滑块覆盖 4 种样式、4 档密度、3 种轨道粗细、3 种长度与正反向，共 34,848 组拖动输入，每组再比较 4 种滑钮宽度，拖动与填充比例的绝对误差均不超过 0.000001
 - [常规测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui) 覆盖颜色对比度、灰阶、圆角边界、玻璃参数、拖动取消、吸附与停止更新
 - [桌面渲染测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/WaveRenderingTest.kt) 使用 Skia 离屏绘制，检查两级模糊宽度、画面切换和余光清除
 - [波前测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/DistortionWaveMathTest.kt) 复用原作的蓄力连续性、波前覆盖、回收贴合、调色与退化尺寸检查
+- [液态反馈测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/LiquidFeedbackTest.kt) 检查按钮尺寸与短按亮度、滚动网格中快速轻点的回弹、玻璃底色、跟手和子元素点击
+- [横拖测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/LiquidBarDragTest.kt) 覆盖横拖后上下越界、抬手坐标更新、纵向滚动及拖过槽位时的图标重组和测量次数
+- [渐隐测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/FeatherEdgeTest.kt) 对比纯色背景的边缘渐变与离屏遮罩的渲染结果
+- [导航栏测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/NavigationBarTest.kt) 逐帧检查轻点当前项时胶囊的抬升与复位，覆盖双向布局的点击、拖动、禁用项和纵向滚动取消
+- [状态回弹测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoBounceTest.kt) 覆盖压缩、越过原尺寸、归位与关闭动效
+- [场景控件测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/SceneControlsTest.kt) 覆盖双滑钮、左右布局方向、鼠标翻页与过滤后页码
 - [控件渲染测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/ControlRenderingTest.kt) 覆盖复选框状态、禁用点击与普通滑块拖动时的绘制范围
 - [动画测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/RevoAnimationsTest.kt) 覆盖波前边界、动效档位、错峰延迟、整数进位与圆点循环
 - 设置布局见 [窄屏](screenshots/settings-compact.png) 和 [双栏](screenshots/settings.png)，已在一加平板 2 Pro 验证列表切换、条件行、步进器、全屏光波与返回，低版本 Android 降级路径仍需实机补测

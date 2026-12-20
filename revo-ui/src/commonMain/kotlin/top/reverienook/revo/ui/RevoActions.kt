@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -150,10 +151,11 @@ fun RevoChip(
     val interaction = remember { MutableInteractionSource() }
     val shape = RevoTheme.corners.shape(9.dp)
     val fill by animateColorAsState(
-        if (selected) colors.accent else colors.panelHi, RevoTheme.motion.colorSpec(), label = "chipFill",
+        if (selected) lerp(colors.panelHi, colors.accent, 0.16f) else colors.panelHi,
+        RevoTheme.motion.colorSpec(), label = "chipFill",
     )
     val ink by animateColorAsState(
-        if (selected) colors.onAccent else colors.text, RevoTheme.motion.colorSpec(), label = "chipText",
+        if (selected) colors.accent else colors.text, RevoTheme.motion.colorSpec(), label = "chipText",
     )
     Box(
         modifier =
@@ -162,7 +164,7 @@ fun RevoChip(
                 .pressScale(interaction, pressedScale = 0.93f)
                 .liquidLean(interaction, maxOffset = 3.dp)
                 .clip(shape)
-                .liquidHighlight(interaction, if (selected) colors.onAccent else Color.Unspecified, radius = 26.dp)
+                .liquidHighlight(interaction, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
                 .background(fill)
                 .liquidSheen(selected)
                 .selectable(selected, interaction, indication = null, enabled = enabled, onClick = onClick)

@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -68,7 +68,7 @@ fun RevoTextInput(
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val colors = RevoTheme.colors
-    TextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
@@ -82,13 +82,13 @@ fun RevoTextInput(
         shape = RoundedCornerShape(RevoTheme.corners.md),
         placeholder = { Text(placeholder, color = colors.subText) },
         colors =
-            TextFieldDefaults.colors(
-                focusedIndicatorColor = colors.accent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                focusedContainerColor = colors.panelHi,
-                unfocusedContainerColor = colors.panelHi,
-                disabledContainerColor = colors.panelHi.copy(alpha = 0.5f),
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.accent,
+                unfocusedBorderColor = colors.hairline,
+                disabledBorderColor = Color.Transparent,
+                focusedContainerColor = colors.panel,
+                unfocusedContainerColor = colors.panel,
+                disabledContainerColor = colors.panel.copy(alpha = 0.5f),
                 cursorColor = colors.accent,
                 focusedTextColor = colors.text,
                 unfocusedTextColor = colors.text,

@@ -2,21 +2,18 @@
 
 面向 Android 与桌面端的 Compose Multiplatform 组件库，设计源自 ReveriePaint
 
-在「组件」页编辑山景明信片，到「外观」页调整主题，在「动画」页试用独立动效，到「光影」页组合玻璃导航与状态反馈，在「列表」页体验分组设置
+打开「组件」即可试用 42 个示例，按名称或 API 搜索，点卡片右上角的代码图标查看、复制 Kotlin 示例或重置当前控件
 
-- **组件**　修改标题、点选色块、展开时段菜单，或用标签开关日月、飞鸟和星光
-- **快捷滑块**　横向拖动改变日月大小，纵向拖动调整高度，点按可逐格微调或切换预设，隐藏日月后两个滑块同时禁用
-- **收藏**　点击预览里的加号保存当前组合，打开收藏夹可以按标题搜索和重新载入，按住清空按钮 600 毫秒可移除全部示例收藏
-- **外观**　切换明暗、六种种子色、四种配色风格、三档对比度、圆角与动效，按压磨砂浮条体验形变和回弹
-- **动画**　点击山景切换昼夜，点「全屏」从卡片揭开画面，选择滑入方向并重播，试试从 99 加到 100，切换加载状态观察呼吸圆点
-- **光影**　点选三种时段，打开光晕与萤火，拖动亮度滑块，切换未知进度，点击「显示预览」并尝试撤销
-- **列表**　搜索设置项，在目录中选中「明信片」，点按「日月」收起大小调节行，观察同组卡片圆角如何变化
+- **组件**　按操作、选择、输入、导航、布局、反馈、动效筛选，试着搜索 `slider`、`模糊卡片` 或 `光效按钮`
+- **动画**　体验昼夜揭幕、卡片进入全屏、错峰滑入、数字滚动和加载动画
+- **示例**　通过分段设置列表、明信片、光影和场景轮播查看多个组件如何配合
+- **主题**　切换明暗、种子色、配色、对比度、圆角、磨砂和动效档位，返回组件页查看变化
 
-明信片与收藏只用于演示，应用不写入作品文件，窗口宽度达到 780 dp 时使用双栏布局，支持中英文
+支持中英文，窗口宽度达到 780 dp 时组件目录显示双栏，分类放不下时收进菜单
 
 <p align="center">
-  <img src="docs/screenshots/settings-compact.png" width="24%" alt="窄屏分段列表" />
-  <img src="docs/screenshots/desktop.png" width="69%" alt="桌面端深色模式" />
+  <img src="docs/screenshots/catalog-compact.png" width="24%" alt="窄屏组件目录" />
+  <img src="docs/screenshots/desktop.png" width="69%" alt="桌面端深色组件目录" />
 </p>
 
 ## 快速启动
@@ -58,8 +55,8 @@ fun Preview(
 ) {
     RevoTheme(RevoStyle(dark = dark, palette = RevoPalette.Morandi)) {
         RevoGlassHost(Modifier.fillMaxSize(), background = { background() }) {
-            RevoGlassSurface(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).liquidJelly(),
+            RevoGlassCard(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
                 glass = RevoGlass.Dock,
             ) {
                 RevoSwitch(dark, onDarkChange, Modifier.padding(16.dp))
@@ -72,8 +69,57 @@ fun Preview(
 - `RevoStyle.accent` 接收种子色，已有解析好的主色可传给 `primary`，Android 12 及以上可通过 `followWallpaper` 启用系统取色
 - `RevoGlassHost` 只采样 `background` 中绘制的内容，表面可选 `Bar`、`Popup`、`Dock`，前景文字与控件保持清晰
 - Android 12 及以上和桌面端支持背景模糊，低版本 Android、关闭模糊或缺少宿主时使用高不透明度面板底色
-- 卡片、弹层与控件默认用底色、留白和柔光分层，需要额外轮廓时可显式使用 `Modifier.glassBorder(shape)`
+- 卡片、弹层与控件默认用底色和留白分层，需要额外轮廓时可显式使用 `Modifier.glassBorder(shape)`
 - `RevoMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
+
+### 磨砂卡片与按压反馈
+
+![导航抬升、卡片跟手与按钮回弹实录](docs/screenshots/elastic.gif)
+
+- `RevoGlassCard` 与「主题 → 预览」使用同一实现，轻点中央会按下再弹回，按住边缘拖动可看到卡片偏移和挤压，默认 `maxOffset = 6.dp`
+- `RevoGlassSurface` 用于固定表面，已有容器可直接应用 `Modifier.liquidJelly(6.dp)`
+- `RevoButton` 主按钮按压放大 3%，次按钮缩小 3%，两者高光半径为 40 dp
+- `RevoTextButton` 用于对话框和行内操作，默认半透明底色，按压缩小 6%，高光半径为 30 dp
+- `Modifier.revoBounce(trigger)` 在值变化时短暂缩放，首次显示时保持静止，不影响布局占位
+
+### 液态分段栏与玻璃导航栏
+
+![拖出控件后松手选择目标项](docs/screenshots/bars.gif)
+
+- 在 `RevoSegmentedBar` 或 `RevoNavigationBar` 上按住横拖，手指离开控件上下边缘后仍可左右滑动选择
+- 松手按最后的横向位置吸附，保留按下时的抓取偏移，拖到禁用项或系统取消手势时保持原选择
+- 从列表中纵向起滑仍可滚动，横向拖动过程中仅在松手后通知宿主切换
+- `RevoNavigationBarItem` 接受 `Boolean` 或 `State<Boolean>`，用 `remember` 和 `derivedStateOf` 保留后者时，切页无需重组图标
+
+### 轮播与区间选择
+
+[场景示例](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SceneGallery.kt) 使用双滑钮过滤亮度，点击星标后可通过标签栏只看已收藏的场景
+
+```kotlin
+@Composable
+fun Scenes() {
+    var range by remember { mutableStateOf(0f..100f) }
+    val levels = listOf(28f, 61f, 96f).filter { it in range }
+    val pager = rememberPagerState { levels.size }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        RevoRangeSlider(range, { range = it }, valueRange = 0f..100f)
+        if (levels.isEmpty()) {
+            RevoEmptyState("No results")
+        } else {
+            RevoCarousel(pager, Modifier.height(180.dp), key = { levels[it] }) { page ->
+                RevoMediaCard(levels[page].toString(), Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().background(RevoTheme.colors.accent.copy(alpha = levels[page] / 100f)))
+                }
+            }
+            RevoPageIndicator(pager)
+        }
+    }
+}
+```
+
+`RevoCarousel` 支持触摸、鼠标主键拖动及键盘方向键，动态增删页面时请传入稳定的 `key`，程序切页可使用 `pager.revoScrollToPage(index, motion)`
+
+![场景与亮度选择](docs/screenshots/scenes.png)
 
 ### 分段设置列表
 
@@ -114,8 +160,8 @@ fun DisplaySettings(
 
 | 用途 | 组件和约定 |
 |---|---|
-| 光照 | `Modifier.revoGlow` 在内容下方绘制柔光，`center` 使用归一化坐标，`intensity` 取 0 到 1 |
-| 导航 | 在 `RevoGlassHost` 里放置 `RevoNavigationBar`，每个 `RevoNavigationBarItem` 由外部提供选中状态、图标与标签 |
+| 光照 | `Modifier.revoGlow` 按需绘制柔光，展示应用仅在「示例 → 光影」手动开启光晕后使用，`center` 使用归一化坐标，`intensity` 取 0 到 1 |
+| 导航 | `RevoNavigationBar` 支持轻点和横向拖动，胶囊抬起并跟随手指，松开后吸附到目标项，`RevoNavigationBarItem` 由外部提供选中状态、图标与标签 |
 | 选择 | `RevoCheckbox`、`RevoTriStateCheckbox`、`RevoRadioButton` 都支持独立点击，行负责交互时将子控件回调设为 `null` |
 | 列表 | `RevoListItem` 提供标题、辅助文字与首尾插槽，`RevoDivider` 作为分隔线，间距由调用方控制 |
 | 进度 | `RevoLinearProgressIndicator` 与 `RevoCircularProgressIndicator` 接收 0 到 1 的进度，省略进度或传 `null` 表示未知 |
@@ -139,12 +185,13 @@ fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
 
 ### 独立动画
 
-五个动画都可以单独使用，速度读取当前 `RevoTheme`，关闭动效后直接显示目标状态，加载圆点保持静止
+这些动画可以单独使用，速度读取当前 `RevoTheme`，关闭动效后直接显示目标状态，加载圆点保持静止
 
 | 组件 | 用法 |
 |---|---|
 | `RevoWaveReveal` | `visible` 控制揭幕或收拢，`origin` 使用相对左上角的归一化坐标，传入 `sourceBounds` 时从指定卡片发出 |
 | `RevoEdgeReveal` | 指定 `RevoEdge` 和 `delayMillis`，从边缘滑入并淡显，极速档将延迟减半 |
+| `Modifier.revoEdgeEntrance` | 让常驻内容在页面激活或 `replayKey` 改变时重新入场，宿主负责隐藏和隔离输入 |
 | `RevoExpand` | 用 `expanded` 控制内容沿纵向展开和收起 |
 | `RevoAnimatedNumber` | 传入整数，变化的数位按增减方向滚动，读屏时作为一个完整数值 |
 | `RevoLoadingDots` | 给加载中的操作显示三点指示，`animate = false` 可暂停循环 |
@@ -179,7 +226,7 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 - 将 `RevoDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐
 - `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
 - `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画
-- [组件页源码](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 包含完整调用示例
+- [单个组件示例](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentSamples.kt) 与 [明信片组合示例](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 展示不同的接入方式
 
 ### 快捷滑块与滚动
 
@@ -203,7 +250,7 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 ## 开发验证
 
 ```sh
-./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest
+./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest
 ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 ```
 

@@ -31,8 +31,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun LightGallery(wide: Boolean, feedback: RevoSnackbarHostState, onBlurChange: (Boolean) -> Unit) {
     var sky by rememberSaveable { mutableIntStateOf(1) }
-    var halo by rememberSaveable { mutableStateOf(true) }
-    var dust by rememberSaveable { mutableStateOf(true) }
+    var halo by rememberSaveable { mutableStateOf(false) }
+    var dust by rememberSaveable { mutableStateOf(false) }
     var intensity by rememberSaveable { mutableFloatStateOf(0.68f) }
     var busy by rememberSaveable { mutableStateOf(false) }
     var ready by rememberSaveable { mutableStateOf(false) }
@@ -132,7 +132,7 @@ private fun ProgressDemo(value: Float, change: (Float) -> Unit, busy: Boolean, o
     val percent = stringResource(Res.string.progress_value, (value * 100).roundToInt())
     val label = stringResource(Res.string.light_intensity)
     val busyLabel = stringResource(Res.string.indeterminate)
-    val progress = if (busy) null else value
+    val progress = if (busy && LocalPageActive.current.value) null else value
     Title(Res.string.progress_indicators)
     RevoSettingCard {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -175,7 +175,7 @@ private fun PreviewFeedback(
                     LightScenery(sky, halo, dust, level)
                 }
             } else {
-                RevoSkeleton(Modifier.fillMaxSize())
+                RevoSkeleton(Modifier.fillMaxSize(), animate = LocalPageActive.current.value)
             }
         }
         if (ready) {
@@ -188,7 +188,7 @@ private fun PreviewFeedback(
                         1 -> Res.drawable.ic_sunset
                         else -> Res.drawable.ic_moon
                     }
-                    Box(Modifier.size(48.dp).revoGlow(intensity = 0.15f), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         Icon(painterResource(icon), null, Modifier.size(24.dp))
                     }
                 },
@@ -201,10 +201,10 @@ private fun PreviewFeedback(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                RevoSkeleton(Modifier.size(48.dp), CircleShape)
+                RevoSkeleton(Modifier.size(48.dp), CircleShape, animate = LocalPageActive.current.value)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RevoSkeleton(Modifier.fillMaxWidth(0.64f))
-                    RevoSkeleton(Modifier.fillMaxWidth(0.42f).height(10.dp))
+                    RevoSkeleton(Modifier.fillMaxWidth(0.64f), animate = LocalPageActive.current.value)
+                    RevoSkeleton(Modifier.fillMaxWidth(0.42f).height(10.dp), animate = LocalPageActive.current.value)
                 }
             }
         }

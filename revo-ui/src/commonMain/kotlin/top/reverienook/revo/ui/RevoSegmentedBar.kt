@@ -25,8 +25,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -94,21 +96,9 @@ fun RevoSegmentedBar(
         if (!focused || motion == RevoMotion.Off) physics.snapAllToRest(safeSelected)
         else physics.onExternalChange(safeSelected)
     }
-    LaunchedEffect(physics, motion) {
-        while (true) {
-            physics.awaitWake()
-            var lastNanos = 0L
-            while (true) {
-                val now = withFrameNanos { it }
-                val dt = if (lastNanos == 0L) 1f / 120f else ((now - lastNanos) / 1e9).toFloat()
-                    .coerceIn(1f / 240f, 0.04f)
-                lastNanos = now
-                if (physics.stepFrame(dt, motion, count - 1)) break
-            }
-        }
-    }
+    RunLensAnimation(physics, motion, count)
 
-    val insetPx = with(LocalDensity.current) { trackPadding.toPx() }
+    val insetPx = with(LocalDensity.current) { trackPadding.roundToPx().toFloat() }
     fun localX(x: Float, width: Float) = if (rtl) width - (x - insetPx) else x - insetPx
     val lens = remember { Path() }
     Box(
@@ -122,123 +112,82 @@ fun RevoSegmentedBar(
                     val down = awaitFirstDown(requireUnconsumed = true)
                     val width = size.width - 2f * insetPx
                     if (width <= 1f || count <= 0) return@awaitEachGesture
-                    val slotW = width / count.toFloat()
                     val touchSlop = viewConfiguration.touchSlop
                     val horizontalDragSlop = max(touchSlop * 0.65f, 8.dp.toPx())
-                    val verticalCancelSlop = touchSlop * 0.6f
                     val verticalHitPadPx = 12.dp.toPx()
                     val horizontalHitPadPx = 8.dp.toPx()
 
                     val downPos = down.position
                     val downLocalX = localX(downPos.x, width).coerceIn(0f, width)
-                    val downSlot = (downLocalX / slotW).toInt().coerceIn(0, count - 1)
+                    val drag = LensDrag(width, count, downLocalX)
+                    val downSlot = drag.start
 
                     val activePointerId = down.id
                     var dragging = false
-                    var cancelled = false
-                    var touchedPhysics = false
+                    var touchedPhysics = downSlot == latestSelected
                     var tapPulse = false
                     var previewSlot = latestSelected
                     var committedSlot: Int? = null
-                    var dragGrabOffset = 0f
-                    var upPos = downPos
-                    var upLocalX = downLocalX
-                    var pointerInVerticalRange = true
-
-                    if (downSlot == latestSelected) {
-                        physics.onGesturePressHold()
-                        touchedPhysics = true
-                    }
+                    if (touchedPhysics) physics.onGesturePressHold()
 
                     try {
                         while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == activePointerId }
-                            if (change == null) {
-                                cancelled = true
-                                break
-                            }
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == activePointerId } ?: break
+                            if (change.isConsumed) break
+                            val point = change.position
+                            val x = localX(point.x, width)
+                            val dx = abs(point.x - downPos.x)
+                            val dy = abs(point.y - downPos.y)
                             if (!change.pressed) {
-                                if (change.isConsumed) {
-                                    cancelled = true
-                                } else {
-                                    upPos = change.position
-                                    upLocalX = localX(change.position.x, width)
-                                    pointerInVerticalRange =
-                                        change.position.y in -verticalHitPadPx..(size.height + verticalHitPadPx)
-                                }
-                                break
-                            }
-                            if (change.isConsumed) {
-                                cancelled = true
-                                break
-                            }
-
-                            val dx = change.position.x - downPos.x
-                            val dy = change.position.y - downPos.y
-                            val absDx = abs(dx)
-                            val absDy = abs(dy)
-
-                            if (!dragging) {
-                                if (absDy > touchSlop || (absDy > verticalCancelSlop && absDy > absDx * 1.05f)) {
-                                    cancelled = true
-                                    break
-                                }
-                                if (absDx > horizontalDragSlop && absDx > absDy * 1.35f) {
-                                    dragging = true
-                                    if (downSlot != latestSelected) {
-                                        previewSlot = downSlot
-                                        tick()
-                                    }
-                                    val activeCenterX = (previewSlot + 0.5f) * slotW
-                                    dragGrabOffset =
-                                        (downLocalX - activeCenterX).coerceIn(-slotW * 0.35f, slotW * 0.35f)
-                                    physics.onGestureDragStart()
-                                    touchedPhysics = true
-                                }
-                            }
-
-                            if (dragging) {
-                                change.consume()
-                                val pointerX = localX(change.position.x, width)
-                                val rawPos = (pointerX - dragGrabOffset - slotW * 0.5f) / slotW
-                                val dampedPos = dampSegment(rawPos, count - 1)
-                                physics.onGestureDrag(dampedPos)
-
-                                val newPreview = dampedPos.roundToInt().coerceIn(0, count - 1)
-                                if (newPreview != previewSlot) {
-                                    previewSlot = newPreview
-                                    tick()
-                                }
-                            }
-                        }
-
-                        val finalTarget = when {
-                            cancelled -> latestSelected
-                            dragging && pointerInVerticalRange -> previewSlot
-                            dragging -> latestSelected
-                            abs(upPos.x - downPos.x) <= touchSlop &&
-                                abs(upPos.y - downPos.y) <= touchSlop &&
-                                pointerInVerticalRange &&
-                                upLocalX in -horizontalHitPadPx..(width + horizontalHitPadPx) -> {
-                                val tapped = (upLocalX / slotW).toInt().coerceIn(0, count - 1)
-                                if (tapped != latestSelected) {
-                                    tick()
+                                if (dragging) {
+                                    change.consume()
+                                    committedSlot = drag.release(x)
+                                } else if (dx <= touchSlop && dy <= touchSlop &&
+                                    point.y in -verticalHitPadPx..(size.height + verticalHitPadPx) &&
+                                    x in -horizontalHitPadPx..(width + horizontalHitPadPx)
+                                ) {
+                                    committedSlot = drag.slotAt(x)
                                     tapPulse = true
                                 }
-                                tapped
+                                break
                             }
-                            else -> latestSelected
-                        }
 
-                        committedSlot = finalTarget
-                        if (!cancelled && finalTarget != latestSelected) {
-                            eventCommit++
-                            latestOnSelect(finalTarget)
+                            if (!dragging) {
+                                if (dy > touchSlop && dy > dx) break
+                                if (dx <= horizontalDragSlop || dx <= dy) {
+                                    // A parent may start scrolling later in the main pass.
+                                    awaitPointerEvent(PointerEventPass.Final)
+                                    if (change.isConsumed) break
+                                    continue
+                                }
+                                dragging = true
+                                if (downSlot != latestSelected) {
+                                    previewSlot = downSlot
+                                    tick()
+                                }
+                                physics.onGestureDragStart()
+                                touchedPhysics = true
+                            }
+
+                            change.consume()
+                            val position = drag.position(x)
+                            physics.onGestureDrag(position)
+                            val next = position.roundToInt().coerceIn(0, count - 1)
+                            if (next != previewSlot) {
+                                previewSlot = next
+                                tick()
+                            }
                         }
                     } finally {
                         if (touchedPhysics || tapPulse) {
                             physics.onGestureEnd(committedSlot ?: latestSelected, tapPulse = tapPulse)
+                        }
+                    }
+                    if (committedSlot != null) {
+                        if (committedSlot != previewSlot) tick()
+                        if (committedSlot != latestSelected) {
+                            eventCommit++
+                            latestOnSelect(committedSlot)
                         }
                     }
                 }
@@ -275,7 +224,9 @@ fun RevoSegmentedBar(
                     .then(if (active) Modifier.clearAndSetSemantics {} else Modifier)
                     .drawWithContent {
                         clipPath(lens, clip) { this@drawWithContent.drawContent() }
-                    },
+                    }
+                    // Record glyphs once. The moving clip is outside this layer.
+                    .graphicsLayer(),
             ) {
                 repeat(count) { i ->
                     val input = if (active) Modifier else Modifier.segmentInput(
@@ -308,7 +259,7 @@ private fun Modifier.segmentInput(
     var focused by remember { mutableStateOf(false) }
     val forward = if (rtl) -1 else 1
     return semantics(mergeDescendants = true) {
-        role = Role.RadioButton
+        role = Role.Tab
         selected = index == current
         onClick { onSelect(index); true }
     }.onKeyEvent { event ->

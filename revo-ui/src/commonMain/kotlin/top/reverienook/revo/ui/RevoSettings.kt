@@ -5,6 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -15,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,9 +62,12 @@ fun RevoRadioRow(
     enabled: Boolean = true,
 ) {
     val colors = RevoTheme.colors
+    val source = remember { MutableInteractionSource() }
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(source)
+            .selectable(
+                selected, enabled = enabled, role = Role.RadioButton, interactionSource = source, onClick = onClick,
+            )
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -93,10 +98,13 @@ fun RevoExpandableCard(
     summary: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    RevoSettingCard(modifier) {
+    val source = remember { MutableInteractionSource() }
+    RevoSettingCard(modifier.pressScale(source)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .toggleable(expanded, role = Role.Button, onValueChange = onExpandedChange)
+                .toggleable(
+                    expanded, role = Role.Button, interactionSource = source, onValueChange = onExpandedChange,
+                )
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -125,7 +133,7 @@ fun RevoBadge(
 ) {
     val iconOnly = dense && icon != null
     Row(
-        modifier.clip(CircleShape).background(containerColor)
+        modifier.revoBounce(text, 0.06f).clip(CircleShape).background(containerColor)
             .then(if (borderColor.alpha > 0f) Modifier.border(0.5.dp, borderColor, CircleShape) else Modifier)
             .then(if (iconOnly) Modifier.clearAndSetSemantics { contentDescription = text } else Modifier)
             .padding(horizontal = if (iconOnly) 4.5.dp else 7.dp, vertical = 3.dp),

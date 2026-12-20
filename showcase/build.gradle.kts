@@ -22,6 +22,12 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.resources)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(compose.desktop.currentOs)
+            }
+        }
     }
 }
 

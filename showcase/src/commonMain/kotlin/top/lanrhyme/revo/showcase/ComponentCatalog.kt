@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package top.lanrhyme.revo.showcase
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import top.lanrhyme.revo.showcase.resources.*
+import top.reverienook.revo.ui.*
+
+@Composable
+internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, modifier: Modifier = Modifier) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf(ComponentGroup.All) }
+    val grid = rememberLazyGridState()
+    val focus = LocalFocusManager.current
+    val term = query.trim()
+    val matches = Component.entries.filter { entry ->
+        if (group != ComponentGroup.All && entry.group != group) return@filter false
+        if (term.isEmpty()) return@filter true
+        val label = stringResource(entry.label)
+        val alias = when (entry) {
+            Component.Checkbox, Component.TriStateCheckbox -> stringResource(Res.string.catalog_checkbox_alias)
+            Component.GlassCard -> stringResource(Res.string.catalog_glass_alias)
+            Component.TextButton -> stringResource(Res.string.catalog_light_alias)
+            else -> ""
+        }
+        label.contains(term, ignoreCase = true) || entry.api.contains(term, ignoreCase = true) ||
+            alias.contains(term, ignoreCase = true) || entry.relatedApis.any { it.contains(term, ignoreCase = true) }
+    }
+    Column(modifier.fillMaxWidth()) {
+        CatalogToolbar(
+            query, { query = it; grid.requestScrollToItem(0) },
+            group, { group = it; grid.requestScrollToItem(0); focus.clearFocus() },
+        )
+        Spacer(Modifier.height(if (wide) 18.dp else 12.dp))
+        if (matches.isEmpty()) {
+            RevoEmptyState(
+                stringResource(Res.string.catalog_empty), Modifier.fillMaxSize(),
+                icon = { Icon(painterResource(Res.drawable.ic_info_circle), null) },
+                action = {
+                    RevoTextButton({
+                        group = ComponentGroup.All
+                        query = ""
+                        focus.clearFocus()
+                    }, primary = true) { Text(stringResource(Res.string.catalog_clear)) }
+                },
+            )
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(if (wide) 2 else 1),
+                    modifier = Modifier.fillMaxSize().verticalFeatherEdge(grid, RevoTheme.colors.bg, 14.dp),
+                    state = grid,
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(matches, key = { it.name }) { entry ->
+                        SampleCard(entry, feedback)
+                    }
+                }
+                RevoScrollIndicator(grid, Modifier.align(Alignment.TopEnd).offset(x = 12.dp), endPadding = 0.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogToolbar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    group: ComponentGroup,
+    onGroupChange: (ComponentGroup) -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    val groups = ComponentGroup.entries
+    val labels = groups.map { category ->
+        val label = stringResource(category.label)
+        if (category == ComponentGroup.All) "$label  ${Component.entries.size}" else label
+    }
+    // Keep the complete set of filters visible, including with longer translations or larger text.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val filtersWidth = remember(labels, measurer, density) {
+        val style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        val textWidth = labels.sumOf { measurer.measure(it, style).size.width }
+        with(density) { textWidth.toDp() } + 34.dp * labels.size
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val menu = maxWidth < filtersWidth + 242.dp
+        val hint = if (maxWidth < 430.dp) Res.string.catalog_search_short else Res.string.catalog_search
+        Row(
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (menu) 10.dp else 18.dp),
+        ) {
+            RevoSearchBar(
+                query, onQueryChange, stringResource(hint), stringResource(Res.string.clear_query),
+                Modifier.weight(1f),
+            )
+            if (menu) {
+                var expanded by remember { mutableStateOf(false) }
+                Box {
+                    RevoTextButton({ focus.clearFocus(); expanded = true }, primary = true) {
+                        Text(labels[group.ordinal], maxLines = 1)
+                        RevoChevronIcon(expanded, tint = RevoTheme.colors.onAccent)
+                    }
+                    RevoDropdownMenu(expanded, { expanded = false }) {
+                        groups.forEachIndexed { i, category ->
+                            RevoDropdownMenuItem(
+                                labels[i], { onGroupChange(category); expanded = false }, selected = category == group,
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    groups.forEachIndexed { i, category ->
+                        RevoChip(labels[i], { onGroupChange(category) }, selected = category == group)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState) {
+    var code by remember { mutableStateOf(false) }
+    var revision by rememberSaveable { mutableIntStateOf(0) }
+    val title = stringResource(entry.label)
+    val colors = RevoTheme.colors
+    RevoSettingCard {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, fontSize = 16.sp, color = colors.text, fontWeight = FontWeight.SemiBold)
+                Text(
+                    entry.api, color = colors.subText, fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            RevoIconButton(stringResource(Res.string.catalog_code, title), { code = true }) { tint, size ->
+                Icon(painterResource(Res.drawable.ic_code), null, Modifier.size(size), tint)
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 110.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            key(revision) { ComponentSample(entry, feedback) }
+        }
+    }
+    RevoPanel(code, entry.api, stringResource(Res.string.close), { code = false }) {
+        CodePanel(entry) {
+            revision++
+            code = false
+        }
+    }
+}
+
+@Suppress("DEPRECATION")
+@Composable
+private fun CodePanel(entry: Component, onReset: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    val colors = RevoTheme.colors
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(Res.string.catalog_code_hint), fontSize = 13.sp, color = colors.subText)
+        SelectionContainer {
+            Text(
+                entry.sample,
+                Modifier.fillMaxWidth().background(colors.panelHi, RoundedCornerShape(RevoTheme.corners.md))
+                    .horizontalScroll(rememberScrollState()).padding(16.dp),
+                fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp, color = colors.text,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+        ) {
+            RevoTextButton(onReset) { Text(stringResource(Res.string.catalog_reset)) }
+            RevoTextButton({
+                clipboard.setText(AnnotatedString(entry.sample))
+                copied = true
+            }, primary = true) {
+                val icon = if (copied) Res.drawable.ic_check else Res.drawable.ic_copy
+                Icon(painterResource(icon), null, Modifier.size(16.dp).revoBounce(copied))
+                Text(stringResource(if (copied) Res.string.catalog_copied else Res.string.catalog_copy))
+            }
+        }
+    }
+}
