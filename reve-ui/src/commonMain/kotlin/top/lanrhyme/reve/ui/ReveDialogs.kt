@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Adapted from ReveriePaint ui/components/ReDialogs.kt and ReComponents.kt
+package top.lanrhyme.reve.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+@Composable
+fun Modifier.reveDialogSurface(
+    shape: Shape = RoundedCornerShape(ReveTheme.corners.dialog),
+    containerColor: Color = ReveTheme.colors.panelHi,
+    useGlassBorder: Boolean = true,
+): Modifier {
+    val colors = ReveTheme.colors
+    val isDark = colors.panel.luminance() < 0.5f
+    val motion = ReveTheme.motion
+    val enter = remember { Animatable(if (motion == ReveMotion.Off) 1f else 0f) }
+    LaunchedEffect(motion) {
+        if (motion == ReveMotion.Off) {
+            enter.snapTo(1f)
+        } else {
+            enter.animateTo(1f, motion.enterSpring())
+        }
+    }
+    return this
+        .graphicsLayer {
+            val p = enter.value.coerceIn(0f, 1.05f)
+            val s = 0.94f + 0.06f * p
+            scaleX = s
+            scaleY = s
+            alpha = p.coerceIn(0f, 1f)
+        }
+        .shadow(
+            elevation = if (isDark) 24.dp else 18.dp,
+            shape = shape,
+            spotColor = Color.Black.copy(alpha = if (isDark) 0.46f else 0.16f),
+            ambientColor = Color.Black.copy(alpha = 0.10f),
+            clip = false,
+        )
+        .clip(shape)
+        .background(containerColor)
+        .then(
+            if (useGlassBorder) {
+                Modifier.glassBorder(shape)
+            } else {
+                Modifier.border(0.75.dp, colors.hairline, shape)
+            },
+        )
+}
+
+/** A modal window with a separate hit target for the backdrop, outside the card's semantics. */
+@Composable
+private fun ModalWindow(
+    onDismissRequest: () -> Unit,
+    alignment: Alignment,
+    dismissOnBackdropTap: Boolean,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val dismiss by rememberUpdatedState(onDismissRequest)
+    val colors = ReveTheme.colors
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = dismissOnBackdropTap,
+        ),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides colors.text) {
+            Box(Modifier.fillMaxSize().imePadding(), contentAlignment = alignment) {
+                if (dismissOnBackdropTap) {
+                    Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss() } })
+                }
+                content()
+            }
+        }
+    }
+}
+
+// Hit test the card before its backdrop without consuming input intended for child controls.
+private fun Modifier.modalContent() = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent() }
+}
+
+@Composable
+fun ReveDialogSurface(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    minWidth: Dp = 280.dp,
+    maxWidth: Dp = 440.dp,
+    shape: Shape = RoundedCornerShape(ReveTheme.corners.dialog),
+    containerColor: Color = ReveTheme.colors.panelHi,
+    dismissOnBackdropTap: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalWindow(onDismissRequest, Alignment.Center, dismissOnBackdropTap) {
+        Column(
+            Modifier.padding(20.dp)
+                .widthIn(min = minWidth.coerceAtMost(maxWidth), max = maxWidth)
+                .then(modifier).fillMaxWidth()
+                .reveDialogSurface(shape, containerColor)
+                .modalContent()
+                .padding(22.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun ReveConfirmDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    cancelText: String,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    isDestructive: Boolean = false,
+    confirmEnabled: Boolean = true,
+    icon: (@Composable () -> Unit)? = null,
+) {
+    val colors = ReveTheme.colors
+    val accent = if (isDestructive) colors.error else colors.accent
+    ReveDialogSurface(onDismissRequest, modifier, maxWidth = 360.dp) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Box(
+                        Modifier.size(38.dp).background(accent.copy(alpha = 0.14f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides accent, content = icon)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(title, color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(message, color = colors.subText, fontSize = 13.5.sp, lineHeight = 19.sp)
+            Spacer(Modifier.height(22.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ReveButton(onDismissRequest, primary = false, contentColor = colors.subText) {
+                    Text(cancelText)
+                }
+                ReveButton(onConfirm, enabled = confirmEnabled, containerColor = accent) {
+                    Text(confirmText, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/** Keep this composable mounted and change [visible] so the exit transition can finish. */
+@Composable
+fun RevePanel(
+    visible: Boolean,
+    title: String,
+    closeDescription: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    opacity: Float = 0.95f,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val motion = ReveTheme.motion
+    val state = remember { MutableTransitionState(false) }
+    state.targetState = visible
+    if (!visible && state.isIdle && !state.currentState) return
+    val colors = ReveTheme.colors
+    val shape = RoundedCornerShape(topStart = ReveTheme.corners.dialog, topEnd = ReveTheme.corners.dialog)
+    ModalWindow(onDismissRequest, Alignment.BottomCenter, dismissOnBackdropTap = true) {
+        AnimatedVisibility(
+            visibleState = state,
+            enter = if (motion == ReveMotion.Off) EnterTransition.None
+            else slideInVertically(motion.enterSpring()) { it },
+            exit = if (motion == ReveMotion.Off) ExitTransition.None
+            else slideOutVertically(motion.exitTween(200)) { it },
+        ) {
+            Column(
+                modifier.widthIn(max = 560.dp).fillMaxWidth().clip(shape)
+                    .background(colors.panel.copy(alpha = opacity.coerceIn(0f, 1f)))
+                    .modalContent().navigationBarsPadding().padding(bottom = 12.dp),
+            ) {
+                Box(
+                    Modifier.padding(top = 8.dp, bottom = 2.dp).align(Alignment.CenterHorizontally)
+                        .size(36.dp, 4.dp).background(colors.hairline, CircleShape),
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    ReveIconButton(closeDescription, onDismissRequest) { tint, size ->
+                        Canvas(Modifier.size(size)) {
+                            val a = Offset(this.size.width, this.size.height) * 0.28f
+                            val b = a.copy(y = -a.y)
+                            drawLine(tint, center - a, center + a, 1.8.dp.toPx(), StrokeCap.Round)
+                            drawLine(tint, center - b, center + b, 1.8.dp.toPx(), StrokeCap.Round)
+                        }
+                    }
+                }
+                content()
+            }
+        }
+    }
+}

@@ -68,13 +68,26 @@ internal fun ResetGlyph() {
 
 /** Deterministic scenery makes palette changes easy to compare across window sizes. */
 @Composable
-internal fun Landscape(modifier: Modifier) {
+internal fun Landscape(modifier: Modifier, card: Postcard? = null) {
     val style = ReveTheme.current
-    val seed = if (style.followWallpaper) ReveTheme.colors.accent else style.accent
+    val seed = when {
+        card != null -> swatches[card.swatch].color
+        style.followWallpaper -> ReveTheme.colors.accent
+        else -> style.accent
+    }
     val accent by animateColorAsState(seed, style.motion.colorSpec(), label = "Landscape")
-    val dark = style.dark
+    val dark = when (card?.sky) {
+        null, Sky.Auto -> style.dark
+        Sky.Night -> true
+        else -> false
+    }
+    val dusk = card?.sky == Sky.Dusk
     val ink = Color(0xFF11182C)
-    val horizon = if (dark) lerp(accent, ink, 0.30f) else Color(0xFFFFE4CC)
+    val horizon = when {
+        dark -> lerp(accent, ink, 0.30f)
+        dusk -> Color(0xFFFFB68C)
+        else -> Color(0xFFFFE4CC)
+    }
     val sky = if (dark) lerp(accent, ink, 0.84f) else lerp(accent, Color.White, 0.18f)
     val light = if (dark) Color(0xFFFFF3D5) else Color(0xFFFFF9EA)
 
@@ -84,19 +97,23 @@ internal fun Landscape(modifier: Modifier) {
         val water = h * 0.68f
         drawRect(Brush.verticalGradient(listOf(sky, horizon), endY = water))
         val random = Random(42)
-        if (dark) repeat(52) {
+        if (card?.stars ?: dark) repeat(52) {
             drawCircle(
                 Color.White.copy(alpha = 0.25f + 0.6f * random.nextFloat()),
-                0.9.dp.toPx() * random.nextFloat(),
+                (if (dark) 0.9.dp else 1.8.dp).toPx() * random.nextFloat(),
                 Offset(random.nextFloat() * w, random.nextFloat() * water),
             )
         }
 
         val sun = Offset(0.67f * w, 0.355f * h)
         val radius = size.minDimension * 0.115f
-        drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.38f), Color.Transparent), sun, 3f * radius),
-            3f * radius, sun)
-        drawCircle(light, radius, sun)
+        if (card?.sun != false) {
+            drawCircle(
+                Brush.radialGradient(listOf(light.copy(alpha = 0.38f), Color.Transparent), sun, 3f * radius),
+                3f * radius, sun,
+            )
+            drawCircle(light, radius, sun)
+        }
         withTransform({ scale(w / 480f, h / 300f, Offset.Zero) }) {
             // Layer the ridges from the horizon toward the viewer.
             drawPath(Path().apply {
@@ -125,13 +142,13 @@ internal fun Landscape(modifier: Modifier) {
                 lineTo(0f, 205f)
             }, lerp(accent, ink, if (dark) 0.72f else 0.34f))
 
-            if (!dark) {
+            if (card?.birds ?: !dark) {
                 for ((x, y) in listOf(104f to 63f, 123f to 56f, 142f to 73f)) {
                     drawPath(Path().apply {
                         moveTo(x - 6f, y - 2f)
                         quadraticTo(x - 2f, y - 2f, x, y + 2f)
                         quadraticTo(x + 2f, y - 2f, x + 6f, y - 3f)
-                    }, lerp(accent, ink, 0.65f), style = Stroke(1.8f, cap = StrokeCap.Round))
+                    }, if (dark) light else lerp(accent, ink, 0.65f), style = Stroke(1.8f, cap = StrokeCap.Round))
                 }
             }
         }
@@ -140,7 +157,7 @@ internal fun Landscape(modifier: Modifier) {
             Brush.verticalGradient(listOf(lerp(horizon, accent, 0.4f), sky), startY = water),
             topLeft = Offset(0f, water),
         )
-        repeat(23) { index ->
+        if (card?.sun != false) repeat(23) { index ->
             val spread = (1f - index / 26f) * w * 0.095f
             val x = sun.x + (random.nextFloat() - 0.5f) * spread
             val y = water + index * 0.013f * h

@@ -68,24 +68,8 @@ fun ReveGlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = ReveTheme.colors
-    val source = LocalGlassSource.current
-    val effect = if (source != null && ReveTheme.current.blurEnabled) {
-        val style = remember(colors, glass) {
-            val alpha = glass.tintAlpha(colors.panel.luminance() < 0.5f)
-            val tint = colors.panel.copy(alpha = alpha)
-            HazeStyle(
-                backgroundColor = if (glass == ReveGlass.Dock) colors.bg else tint,
-                tint = HazeTint(tint),
-                blurRadius = glass.radius,
-                noiseFactor = glass.noise,
-            )
-        }
-        Modifier.hazeEffect(state = source, style = style)
-    } else {
-        Modifier.background(colors.panel.copy(alpha = 0.94f))
-    }
     CompositionLocalProvider(LocalContentColor provides colors.text) {
-        Box(modifier.clip(shape).then(effect).glassBorder(shape), content = content)
+        Box(modifier.clip(shape).glassBackground(glass).glassBorder(shape), content = content)
     }
 }
 
@@ -103,5 +87,26 @@ fun Modifier.glassBorder(shape: Shape): Modifier {
             drawContent()
             drawOutline(outline, rim, style = line)
         }
+    }
+}
+
+@Composable
+internal fun Modifier.glassBackground(glass: ReveGlass): Modifier {
+    val colors = ReveTheme.colors
+    val source = LocalGlassSource.current
+    return if (source != null && ReveTheme.current.blurEnabled) {
+        val style = remember(colors, glass) {
+            val alpha = glass.tintAlpha(colors.panel.luminance() < 0.5f)
+            val tint = colors.panel.copy(alpha = alpha)
+            HazeStyle(
+                backgroundColor = if (glass == ReveGlass.Dock) colors.bg else tint,
+                tint = HazeTint(tint),
+                blurRadius = glass.radius,
+                noiseFactor = glass.noise,
+            )
+        }
+        hazeEffect(state = source, style = style)
+    } else {
+        background(colors.panel.copy(alpha = 0.94f))
     }
 }

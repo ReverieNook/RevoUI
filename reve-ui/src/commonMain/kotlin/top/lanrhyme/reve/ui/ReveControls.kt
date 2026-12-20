@@ -44,13 +44,24 @@ fun ReveButton(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
     enabled: Boolean = true,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
     val colors = ReveTheme.colors
     val shape = ReveTheme.current.cardShape
     val source = remember { MutableInteractionSource() }
-    val background = if (primary) colors.accent else colors.panelHi.copy(alpha = if (enabled) 0.55f else 0.3f)
-    val foreground = if (primary) colors.onAccent else colors.accent
+    val background = when {
+        containerColor != Color.Unspecified -> containerColor
+        primary -> colors.accent
+        else -> colors.panelHi.copy(alpha = if (enabled) 0.55f else 0.3f)
+    }
+    val foreground = when {
+        contentColor != Color.Unspecified -> contentColor
+        containerColor != Color.Unspecified -> foreground(background)
+        primary -> colors.onAccent
+        else -> colors.accent
+    }
     Row(
         modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .pressScale(source, pressedScale = 0.94f)

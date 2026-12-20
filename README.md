@@ -2,9 +2,13 @@
 
 面向 Android 与桌面端的 Compose Multiplatform 组件库，设计源自 ReveriePaint
 
-展示应用共用一套外观设置页，支持明暗模式、六种种子色、四种配色风格、三档对比度、圆角调节和一键重置
-按住山景上的磨砂浮条可体验形变与回弹，横向拖动分段栏可预览选项，松手确认，动效可切换标准、极速或关闭
-山景预览会随主题变化，窄窗口上下排列，宽窗口左右并排，界面文案跟随系统语言切换中英文
+打开展示应用后，在「组件」页编辑一张山景明信片，切换到「外观」页调整主题，两页保留各自的滚动位置
+
+- **组件**　修改标题、点选色块、展开时段菜单，或用标签开关日月、飞鸟和星光
+- **收藏**　点击预览里的加号保存当前组合，打开收藏夹可重新载入，按住清空按钮 600 毫秒可移除全部示例收藏
+- **外观**　切换明暗、六种种子色、四种配色风格、三档对比度、圆角与动效，按压磨砂浮条体验形变和回弹
+
+明信片与收藏只用于演示，应用不写入作品文件，窗口宽度达到 780 dp 时使用双栏布局，支持中英文
 
 <p align="center">
   <img src="docs/screenshots/android.png" width="21%" alt="Android 浅色模式" />
@@ -66,11 +70,19 @@ fun Preview(
 - Android 12 及以上和桌面端支持背景模糊，低版本 Android、关闭模糊或缺少宿主时使用高不透明度面板底色
 - `ReveMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
 
+### 表单与弹层
+
+- 通过 `ReveTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供
+- 将 `ReveDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐
+- `ReveDialogSurface` 提供自定义内容插槽，`ReveConfirmDialog` 接收宿主提供的标题、正文及按钮文案
+- `RevePanel` 保持在组合中，通过 `visible` 播放进退场动画
+- [组件页源码](showcase/src/commonMain/kotlin/top/lanrhyme/reve/showcase/ComponentGallery.kt) 包含完整调用示例
+
 ## 模块
 
 | 模块 | 职责 |
 |---|---|
-| [reve-ui](reve-ui/src/commonMain/kotlin/top/lanrhyme/reve/ui) | 主题与动效、玻璃表面、液态反馈、按钮、开关、滑块和分段栏 |
+| [reve-ui](reve-ui/src/commonMain/kotlin/top/lanrhyme/reve/ui) | 主题与动效、玻璃表面、液态反馈、通用控件、输入、弹层与滚动指示器 |
 | [showcase](showcase/src/commonMain) | 共享展示界面、山景绘制与多语言资源 |
 | [androidApp](androidApp/src/main) | Android 窗口、系统栏和应用入口 |
 | [desktopApp](desktopApp/src/main) | JVM 桌面窗口与启动入口 |
@@ -85,3 +97,5 @@ fun Preview(
 ```
 
 [依赖版本](gradle/libs.versions.toml) · [首版规划](docs/PLAN.md) · [迁移清单](docs/MIGRATION.md) · [GPL-3.0-or-later](LICENSE)
+
+展示页沿用 ReveriePaint 的 [Tabler 图标](https://github.com/tabler/tabler-icons)，[MIT 许可文本](showcase/src/commonMain/composeResources/files/Tabler-LICENSE.txt) 随展示应用打包

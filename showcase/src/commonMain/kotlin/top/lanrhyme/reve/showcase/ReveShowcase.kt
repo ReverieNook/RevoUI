@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,15 +33,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 import top.lanrhyme.reve.showcase.resources.*
 import top.lanrhyme.reve.ui.*
 import kotlin.math.roundToInt
 
-private data class Swatch(val name: StringResource, val color: Color) {
+internal data class Swatch(val name: StringResource, val color: Color) {
     val hex = "#" + color.toArgb().toUInt().toString(16).takeLast(6).uppercase()
 }
 
-private val swatches = listOf(
+internal val swatches = listOf(
     Swatch(Res.string.blue, Color(0xFF879ED1)),
     Swatch(Res.string.violet, Color(0xFFA38BC8)),
     Swatch(Res.string.rose, Color(0xFFD58E9E)),
@@ -60,6 +62,11 @@ fun ReveShowcase(onDarkModeChange: (Boolean) -> Unit = {}) {
     var glass by rememberSaveable { mutableStateOf(ReveGlass.Dock) }
     var blur by rememberSaveable { mutableStateOf(true) }
     var wallpaper by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val gallery = rememberGallery()
+    val galleryScroll = rememberScrollState()
+    val appearanceScroll = rememberScrollState()
+    val scroll = if (page == 0) galleryScroll else appearanceScroll
     val current = swatches[selected]
     LaunchedEffect(dark) { onDarkModeChange(dark) }
     val style = ReveStyle(
@@ -79,11 +86,9 @@ fun ReveShowcase(onDarkModeChange: (Boolean) -> Unit = {}) {
             contentAlignment = Alignment.TopCenter,
         ) {
             val wide = maxWidth >= 780.dp
-            Column(
-                Modifier.widthIn(max = 1000.dp).fillMaxWidth()
-                    .verticalScroll(rememberScrollState()).padding(if (wide) 28.dp else 16.dp),
-            ) {
-                Header {
+            val margin = if (wide) 28.dp else 16.dp
+            Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().imePadding()) {
+                Header(wide, page, { page = it }, { dark = !dark }) {
                     dark = false
                     selected = 0
                     radius = 18
@@ -94,41 +99,52 @@ fun ReveShowcase(onDarkModeChange: (Boolean) -> Unit = {}) {
                     blur = true
                     wallpaper = false
                 }
-                Spacer(Modifier.height(if (wide) 24.dp else 16.dp))
-                val appearance: @Composable () -> Unit = {
-                    AppearancePanel(
-                        selected = selected,
-                        onSelect = { selected = it; wallpaper = false },
-                        onDarkChange = { dark = it },
-                        onRadiusChange = { radius = it },
-                        onMotionChange = { motion = it },
-                        onPaletteChange = { palette = it },
-                        onContrastChange = { contrast = it },
-                        onWallpaperChange = { wallpaper = it },
-                    )
-                }
-                val preview: @Composable () -> Unit = {
-                    PreviewPanel(
-                        swatch = current,
-                        wide = wide,
-                        glass = glass,
-                        onGlassChange = { glass = it },
-                        onBlurChange = { blur = it },
-                        onNext = {
-                            selected = (selected + 1) % swatches.size
-                            wallpaper = false
-                        },
-                    )
-                }
-                if (wide) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(Modifier.weight(1f)) { appearance() }
-                        Column(Modifier.weight(1.12f)) { preview() }
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(scroll)
+                            .padding(start = margin, end = margin, bottom = margin),
+                    ) {
+                        if (page == 0) {
+                            ComponentGallery(gallery, wide, glass)
+                        } else {
+                            val appearance: @Composable () -> Unit = {
+                                AppearancePanel(
+                                    selected = selected,
+                                    onSelect = { selected = it; wallpaper = false },
+                                    onDarkChange = { dark = it },
+                                    onRadiusChange = { radius = it },
+                                    onMotionChange = { motion = it },
+                                    onPaletteChange = { palette = it },
+                                    onContrastChange = { contrast = it },
+                                    onWallpaperChange = { wallpaper = it },
+                                )
+                            }
+                            val preview: @Composable () -> Unit = {
+                                PreviewPanel(
+                                    swatch = current,
+                                    wide = wide,
+                                    glass = glass,
+                                    onGlassChange = { glass = it },
+                                    onBlurChange = { blur = it },
+                                    onNext = {
+                                        selected = (selected + 1) % swatches.size
+                                        wallpaper = false
+                                    },
+                                )
+                            }
+                            if (wide) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                    Column(Modifier.weight(1f)) { appearance() }
+                                    Column(Modifier.weight(1.12f)) { preview() }
+                                }
+                            } else {
+                                preview()
+                                Spacer(Modifier.height(20.dp))
+                                appearance()
+                            }
+                        }
                     }
-                } else {
-                    preview()
-                    Spacer(Modifier.height(20.dp))
-                    appearance()
+                    ReveTopRightScrollIndicator(scroll, endPadding = 3.dp)
                 }
             }
         }
@@ -136,27 +152,55 @@ fun ReveShowcase(onDarkModeChange: (Boolean) -> Unit = {}) {
 }
 
 @Composable
-private fun Header(onReset: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ReveMark()
-        Spacer(Modifier.width(12.dp))
-        Text(
-            stringResource(Res.string.brand),
-            color = ReveTheme.colors.text,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.8).sp,
-            modifier = Modifier.weight(1f),
-        )
-        ReveButton(onClick = onReset, primary = false) {
-            ResetGlyph()
-            Text(stringResource(Res.string.reset))
+private fun Header(
+    wide: Boolean,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    onToggleDark: () -> Unit,
+    onReset: () -> Unit,
+) {
+    val tabs = listOf(stringResource(Res.string.components), stringResource(Res.string.appearance))
+    val dark = ReveTheme.current.dark
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = if (wide) 28.dp else 16.dp, vertical = if (wide) 22.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                ReveMark()
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(Res.string.brand),
+                    color = ReveTheme.colors.text,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.8).sp,
+                )
+            }
+            if (wide) ReveSegmentedBar(tabs, page, onPageChange, Modifier.width(268.dp))
+            Row(
+                if (wide) Modifier.weight(1f) else Modifier,
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ReveIconButton(stringResource(Res.string.dark_mode), onToggleDark, selected = dark) { tint, size ->
+                    val icon = if (dark) Res.drawable.ic_sun else Res.drawable.ic_moon
+                    Icon(painterResource(icon), null, Modifier.size(size), tint)
+                }
+                if (page == 1) {
+                    ReveButton(onClick = onReset, primary = false) {
+                        ResetGlyph()
+                        Text(stringResource(Res.string.reset))
+                    }
+                }
+            }
         }
+        if (!wide) ReveSegmentedBar(tabs, page, onPageChange)
     }
 }
 
 @Composable
-private fun Title(label: StringResource) {
+internal fun Title(label: StringResource) {
     Text(
         stringResource(label),
         style = MaterialTheme.typography.titleMedium,
@@ -168,7 +212,7 @@ private fun Title(label: StringResource) {
 
 // Grouped settings follow ReveriePaint's 3 dp gaps and smaller interior corners.
 @Composable
-private fun SettingCard(first: Boolean = false, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingCard(first: Boolean = false, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val corners = ReveTheme.corners
     val inside = 6.dp * corners.scale
     val top = if (first) corners.card else inside

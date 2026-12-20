@@ -1,6 +1,6 @@
 # 从 ReveriePaint 迁移设计与交互
 
-本次移植以 [ReveriePaint 888328dd1eaf](https://github.com/LanRhyme/ReveriePaint/tree/888328dd1eaf) 为基准，原文件路径相对 `app/src/main/java/com/reverie/paint/`
+主题与液态交互以 [ReveriePaint 888328dd1eaf](https://github.com/LanRhyme/ReveriePaint/tree/888328dd1eaf) 为基准，原文件路径相对 `app/src/main/java/com/reverie/paint/`
 
 [共享源码](../reve-ui/src/commonMain/kotlin/top/lanrhyme/reve/ui) 沿用 GPL-3.0-or-later，移植文件保留 SPDX 标记和来源路径，应用专有的插件例外未引入
 
@@ -15,7 +15,23 @@
 | `ui/components/LiquidSegmentedBar.kt` | `ReveSegmentedBar.kt`、`SegmentedLensPhysics.kt` | 保留拖拽阻尼、速度形变与回弹，一条圆角路径裁切两层文字，补充键盘选择与失焦归位 |
 | `ui/components/ReComponents.kt` | `ReveControls.kt`、`ReveSlider.kt` | 提取文字按钮、开关与普通滑块，排除画笔预设、精调弹窗与面板避让 |
 
-图标按钮、标签、对话框和下拉菜单留待下一批，主页底栏的路由与 Android 原生外投影仍归应用侧
+## 第二批通用组件
+
+以 [ReveriePaint d2156d5fb859](https://github.com/LanRhyme/ReveriePaint/tree/d2156d5fb859) 为基准，展示应用的 [明信片示例](../showcase/src/commonMain/kotlin/top/lanrhyme/reve/showcase/ComponentGallery.kt) 使用以下接口
+
+| 原实现 | Reve UI 接口 | 迁移要点 |
+|---|---|---|
+| `ReComponents.kt` | `ReveIconButton`、`ReveFab`、`ReveMenuItem` | 图标使用内容插槽，保留按压缩放、触点偏移与高光 |
+| `ReComponents.kt` | `ReveChip`、`ReveColorDot` | 标签描边和扫光，色点保留选中缩放和高亮 |
+| `ReComponents.kt` | `ReveSectionTitle`、`ReveSettingRow`、`ReveTextInput` | 语义文字色、键盘选项、尾部插槽与外部受控输入 |
+| `ReComponents.kt` | `ReveHoldToConfirmButton` | 按住 600 毫秒确认，松手或失焦取消，支持空格与回车，填充前后分别绘制文字 |
+| `ReDialogs.kt`、`ReComponents.kt` | `ReveDialogSurface`、`ReveConfirmDialog`、`RevePanel` | 玻璃细边、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
+| `ReDropdown.kt` | `ReveDropdownMenu`、`ReveDropdownMenuItem`、`ReveChevronIcon` | 保留锚点弹簧、圆角变化、边缘羽化与选中对勾，按窗口空间及文字方向定位 |
+| `ReScrollIndicator.kt`、`model/ScrollIndicatorMath.kt` | `ReveScrollIndicator`、`ReveTopRightScrollIndicator` | 支持 ScrollState、LazyListState、LazyGridState，胶囊辉光通过 Compose 绘制 |
+
+原有 `ReveButton` 增加自定义背景与内容色，供确认对话框复用
+展示图标从原应用的 `res/drawable` 移入 Compose Resources，库内不引用 Android 资源 ID
+主页路由、画笔预设、画布手势与浮窗避让仍归应用侧
 
 ## 配色与圆角
 
