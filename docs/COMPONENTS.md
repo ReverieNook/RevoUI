@@ -1,0 +1,249 @@
+# Revo UI 组件指南
+
+[返回首页](../README.md) · [组件源码](../revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui) · [展示应用的 Kotlin 示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt)
+
+下文示例省略了导入语句，控件来自 `top.reverienook.revo.ui` 包，在 `RevoTheme` 中使用即可继承当前主题
+
+| 主题 | 跳转 |
+| --- | --- |
+| 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [微光边框与滚动条](#微光边框与滚动条) |
+| 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
+| 列表与输入 | [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [快捷滑块与滚动](#快捷滑块与滚动) |
+| 反馈与动画 | [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+
+## 主题与磨砂背景
+
+把要模糊的内容放在 `RevoGlassHost` 的 `background` 中，卡片与开关放在前景，明暗状态由调用方持有
+
+```kotlin
+@Composable
+fun Preview(
+    dark: Boolean,
+    onDarkChange: (Boolean) -> Unit,
+    background: @Composable () -> Unit,
+) {
+    RevoTheme(RevoStyle(dark = dark, palette = RevoPalette.Morandi)) {
+        RevoGlassHost(Modifier.fillMaxSize(), background = { background() }) {
+            RevoGlassCard(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                glass = RevoGlass.Dock,
+            ) {
+                RevoSwitch(dark, onDarkChange, Modifier.padding(16.dp))
+            }
+        }
+    }
+}
+```
+
+- `RevoStyle.accent` 接收种子色，已有解析好的主色可传给 `primary`，Android 12 及以上可通过 `followWallpaper` 启用系统取色
+- `RevoGlassHost` 只采样 `background` 中绘制的内容，表面可选 `Bar`、`Popup`、`Dock`，前景文字与控件保持清晰
+- Android 12 及以上和桌面端支持背景模糊，低版本 Android、关闭模糊或缺少宿主时使用高不透明度面板底色
+- 玻璃表面、导航栏和对话框自带 0.75 dp 渐变微光边缘，关闭模糊后仍然保留
+- 自定义表面可用 `Modifier.clip(shape).background(color).glassBorder(shape)`，玻璃组件无需重复添加
+- `RevoMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
+
+## 磨砂卡片与按压反馈
+
+![导航抬升、卡片跟手与按钮回弹实录](screenshots/elastic.gif)
+
+- `RevoGlassCard` 与「主题 → 预览」使用同一实现，轻点中央会按下再弹回，按住边缘拖动可看到卡片偏移和挤压，默认 `maxOffset = 6.dp`
+- `RevoGlassSurface` 轻微响应触点，使用 `RevoGlassCard(maxOffset = 0.dp)` 可保持静止
+- 按钮、标签、长按确认、菜单和对话框跟随触点偏移并回弹，手势交给列表滚动时收回
+- 滑块轨道只沿垂直于滑动方向的轴偏移，数值始终根据原始触点计算，快捷滑块的数值气泡跟随滑钮
+- `RevoButton` 主按钮按压放大 3%，次按钮缩小 3%，两者高光半径为 40 dp，默认底色的次按钮带微光边缘
+- `RevoTextButton` 默认使用半透明底色和微光边缘，按压缩小 6%，高光半径为 30 dp，主操作、禁用或指定底色时隐藏微光边缘
+- `Modifier.revoBounce(trigger)` 在值变化时短暂缩放，首次显示时保持静止，不影响布局占位
+
+## 微光边框与滚动条
+
+在「组件 → 布局」调整边缘线宽和强度，切换普通容器、列表、网格，拖动右侧滑块或点击轨道跳转
+
+![滚动条与微光边框操作演示](screenshots/scroll.gif)
+
+```kotlin
+val shape = RevoTheme.current.cardShape
+val scroll = rememberScrollState()
+Box(
+    Modifier.fillMaxWidth().height(180.dp)
+        .clip(shape)
+        .background(RevoTheme.colors.panelHi)
+        .glassBorder(shape, width = 0.75.dp, intensity = 1f),
+) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        repeat(24) { Text("Item " + (it + 1), Modifier.padding(10.dp)) }
+    }
+    RevoTopRightScrollIndicator(scroll, alwaysVisible = true)
+}
+```
+
+- `Modifier.glassBorder` 默认跟随主题面板圆角，`intensity` 为 0–2 的强度系数，0 隐藏微光，1 对应原版
+- `Modifier.liquidJelly(6.dp, shape)` 可单独给自定义容器添加跟手、触点高光和弹回，形状同时裁剪内容与高光
+- `RevoScrollIndicator` 和 `RevoTopRightScrollIndicator` 支持 `ScrollState`、`LazyListState` 和 `LazyGridState`
+- 抓住滑块时保留手指的落点，列表和网格每帧只处理最新位置，抬手前的最后一段位移也会生效
+- 默认停止滚动一秒后淡出，`alwaysVisible = true` 在有内容可滚动时保持显示，完整代码见 [滚动示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ScrollSamples.kt)
+
+## 液态分段栏与玻璃导航栏
+
+![拖出控件后松手选择目标项](screenshots/bars.gif)
+
+- 在 `RevoSegmentedBar` 或 `RevoNavigationBar` 上按住横拖，手指离开控件上下边缘后仍可左右滑动选择
+- 分段栏选中胶囊的内缘随按压提亮，松手后跟随回弹恢复至峰值亮度的 40%
+- 松手按最后的横向位置吸附，保留按下时的抓取偏移，拖到禁用项或系统取消手势时保持原选择
+- 从列表中纵向起滑仍可滚动，横向拖动过程中仅在松手后通知宿主切换
+- `RevoNavigationBarItem` 接受 `Boolean` 或 `State<Boolean>`，用 `remember` 和 `derivedStateOf` 保留后者时，切页无需重组图标
+
+## 标签栏
+
+在「组件 → 导航 → 标签栏」切换选中项，指示线前端先伸向目标，后端随后收拢，切换距离越远，拉伸越明显
+
+`RevoTabRow` 通过 `selectedIndex` 读取当前选择，通过 `onSelect` 通知调用方，快速反向时指示线从当前位置继续移动
+
+![标签栏相邻切换、跨项切换和中途反向实录](screenshots/tab-row.gif)
+
+## 轮播与区间选择
+
+[场景示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SceneGallery.kt) 使用双滑钮过滤亮度，点击星标后可通过标签栏只看已收藏的场景
+
+```kotlin
+@Composable
+fun Scenes() {
+    var range by remember { mutableStateOf(0f..100f) }
+    val levels = listOf(28f, 61f, 96f).filter { it in range }
+    val pager = rememberPagerState { levels.size }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        RevoRangeSlider(range, { range = it }, valueRange = 0f..100f)
+        if (levels.isEmpty()) {
+            RevoEmptyState("No results")
+        } else {
+            RevoCarousel(pager, Modifier.height(180.dp), key = { levels[it] }) { page ->
+                RevoMediaCard(levels[page].toString(), Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().background(RevoTheme.colors.accent.copy(alpha = levels[page] / 100f)))
+                }
+            }
+            RevoPageIndicator(pager)
+        }
+    }
+}
+```
+
+`RevoCarousel` 支持触摸、鼠标主键拖动及键盘方向键，动态增删页面时请传入稳定的 `key`，程序切页可使用 `pager.revoScrollToPage(index, motion)`
+
+![场景与亮度选择](screenshots/scenes.png)
+
+## 分段设置列表
+
+<p align="center">
+  <img src="screenshots/settings-compact.png" width="25%" alt="窄屏设置目录" />
+  <img src="screenshots/settings.png" width="70%" alt="宽屏设置目录与详情" />
+</p>
+
+`RevoSettingGroup` 按可见行自动处理圆角，默认外侧 18 dp、内侧 6 dp，行间距 3 dp
+有条件显示的行放在 `if` 内，空组会连同标题一起隐藏，给可能移动的行传入稳定且唯一的 `key`
+
+```kotlin
+@Composable
+fun DisplaySettings(
+    title: String,
+    blurLabel: String,
+    styleLabel: String,
+    blur: Boolean,
+    onBlurChange: (Boolean) -> Unit,
+    styles: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    RevoSettingGroup(title) {
+        item(key = "blur") { RevoSettingSwitch(blurLabel, blur, onBlurChange) }
+        if (blur) {
+            item(key = "style") { RevoSettingDropdown(styleLabel, styles, selected, onSelect) }
+        }
+    }
+}
+```
+
+- 目录用 `RevoSettingNavigation` 展示图标、摘要、角标和选中态，`RevoSettingValue` 可展示只读信息
+- 详情用 `RevoSettingSwitch`、`RevoSettingCheckbox`、`RevoRadioRow`、`RevoSettingDropdown`、`RevoSettingSegment` 和 `RevoSettingSlider`
+- 自定义控件可以放在 `RevoSettingItem` 的 `trailing` 或 `below` 插槽中，`RevoStepper` 支持指定整数范围和步长，到达边界后禁用对应按钮
+- `RevoSettingsLayout` 根据 `twoPane` 和 `showDetail` 排列目录与详情，宿主管理返回操作和滚动状态，详见 [双端设置示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SettingsGallery.kt)
+
+## 光影与通用组件
+
+![玻璃导航与状态反馈](screenshots/light.png)
+
+| 用途 | 组件和约定 |
+|---|---|
+| 光照 | `Modifier.revoGlow` 按需绘制柔光，可在「组件 → 动效 → 局部柔光」单独调节，`center` 使用归一化坐标，`intensity` 取 0 到 1 |
+| 导航 | `RevoNavigationBar` 支持轻点和横向拖动，胶囊抬起并跟随手指，松开后吸附到目标项，`RevoNavigationBarItem` 由外部提供选中状态、图标与标签 |
+| 选择 | `RevoCheckbox`、`RevoTriStateCheckbox`、`RevoRadioButton` 都支持独立点击，行负责交互时将子控件回调设为 `null` |
+| 列表 | `RevoListItem` 提供标题、辅助文字与首尾插槽，`RevoDivider` 作为分隔线，间距由调用方控制 |
+| 进度 | `RevoLinearProgressIndicator` 与 `RevoCircularProgressIndicator` 接收 0 到 1 的进度，省略进度或传 `null` 表示未知 |
+| 加载 | `RevoSkeleton` 支持替换形状与尺寸，设置 `animate = false` 可单独停用扫光 |
+| 反馈 | `RevoSnackbar` 支持自定义操作，`RevoSnackbarHost` 按顺序展示消息，响应读屏超时偏好和调用方协程取消 |
+
+```kotlin
+@Composable
+fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
+    RevoListItem(
+        headline = label,
+        modifier = Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = change),
+        leadingContent = { RevoCheckbox(checked, onCheckedChange = null) },
+    )
+}
+```
+
+消息条使用 `remember { RevoSnackbarHostState() }` 持有队列，宿主与调用方共用同一个实例
+在协程中调用 `state.showSnackbar(message, undoLabel)`，返回 `RevoSnackbarResult.ActionPerformed` 时由业务方执行撤销
+详见 [光影页](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/LightGallery.kt) 与 [宿主位置](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/RevoShowcase.kt)
+
+## 独立动画
+
+这些动画可以单独使用，速度读取当前 `RevoTheme`，关闭动效后直接显示目标状态，加载圆点保持静止
+
+| 组件 | 用法 |
+|---|---|
+| `RevoWaveReveal` | `visible` 控制揭幕或收拢，`origin` 使用相对左上角的归一化坐标，传入 `sourceBounds` 时从指定卡片发出 |
+| `RevoEdgeReveal` | 指定 `RevoEdge` 和 `delayMillis`，从边缘滑入并淡显，极速档将延迟减半 |
+| `Modifier.revoEdgeEntrance` | 让常驻内容在页面激活或 `replayKey` 改变时重新入场，宿主负责隐藏和隔离输入 |
+| `RevoExpand` | 用 `expanded` 控制内容沿纵向展开和收起 |
+| `RevoAnimatedNumber` | 传入整数，变化的数位按增减方向滚动，读屏时作为一个完整数值 |
+| `RevoLoadingDots` | 给加载中的操作显示三点指示，`animate = false` 可暂停循环 |
+
+```kotlin
+@Composable
+fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Composable () -> Unit) {
+    RevoWaveReveal(
+        visible = night,
+        modifier = Modifier.fillMaxWidth().height(220.dp).clip(RevoTheme.current.cardShape),
+        origin = Offset(0.67f, 0.32f),
+        cornerRadius = RevoTheme.corners.card,
+        background = { dayContent() },
+    ) {
+        nightContent()
+    }
+}
+```
+
+光波切换需要两幅铺满容器的不透明画面，默认仅保留当前画面，设置 `retainBackground = true` 可保留背景页的布局和状态，遮挡期间应暂停后台动效
+转场期间只采集组件自身的 Compose 图层，Android 13 及以上的硬件画布和桌面端支持折射、双级模糊和色散，旧版 Android 使用 Canvas 光带与微粒
+
+[动画页源码](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/AnimationGallery.kt) 展示局部昼夜切换，[全屏示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/WavePreview.kt) 用容器内的像素矩形 `sourceBounds` 定位卡片
+
+![动画页实录](screenshots/animations.gif)
+
+## 表单与弹层
+
+- `RevoSearchBar` 支持受控输入和清空，`RevoBadge` 支持图标与文字，收藏夹演示了按标题筛选
+- 使用 `RevoSettingCard` 单独放置卡片，`RevoRadioRow` 提供整行单选，`RevoExpandableCard` 的标题行控制内容展开
+- 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供
+- 将 `RevoDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐，设置 `glass = true` 启用磨砂底色和微光边缘
+- `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
+- `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画
+- [单个组件示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentSamples.kt) 与 [明信片组合示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 展示不同的接入方式
+
+## 快捷滑块与滚动
+
+- `RevoQuickSlider` 接收 0 到 1 的 `fraction`，通过 `orientation` 选择横向或纵向，竖向由下向上递增，横向跟随文字方向
+- `style` 可选 `Classic`、`PillKnob`、`PillFill` 和 `Capy`，Capy 模式下设 `tapered = true` 显示楔形轨道
+- 默认点按直接设值，传入 `onClick` 后点按交给宿主，可配合 `RevoSliderFineTunePopup` 自定义步长和预设，详见 [日月调节示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SunControls.kt)
+- 键盘方向键每次移动 5%，Home 和 End 跳至端点，Enter 和空格触发自定义点按操作
+- `RevoSettingsScrollContainer` 可接收外部 `ScrollState`，也可在自己的垂直列表上单独使用 `Modifier.verticalFeatherEdge`

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" width="1200" height="296" role="img"
+    aria-labelledby="title description">
+  <title id="title">Revo UI</title>
+  <desc id="description">Compose Multiplatform · 展示应用中的湖面、远山和飞鸟</desc>
+  <!-- RevoMark and the landscape palette come from showcase/Artwork.kt -->
+  <style>
+    .zenith { stop-color: #a6bce2 }
+    .sky { stop-color: #ebe0df }
+    .horizon { stop-color: #ffd7b5 }
+    .mist { stop-color: #e2ebfa }
+    .halo { stop-color: #ffedc6 }
+    .sun { fill: #fff9ea }
+    .far { fill: #b7adc1 }
+    .middle { fill: #8598c2 }
+    .near { fill: #5b709e }
+    .shore { fill: #384e7a }
+    .lake { stop-color: #efcabc }
+    .water { stop-color: #93abd2 }
+    .birds { stroke: #495e87 }
+    .stars { opacity: 0 }
+    .mark { fill: #496398 }
+    .name { fill: #213557 }
+    .subtitle { fill: #405779 }
+    @media (prefers-color-scheme: dark) {
+      .zenith { stop-color: #18243f }
+      .sky { stop-color: #566891 }
+      .horizon { stop-color: #bba0a7 }
+      .mist { stop-color: #1c2a49 }
+      .halo { stop-color: #d4dafc }
+      .sun { fill: #fff3d5 }
+      .far { fill: #656991 }
+      .middle { fill: #414e78 }
+      .near { fill: #2e3c61 }
+      .shore { fill: #182542 }
+      .lake { stop-color: #847d9b }
+      .water { stop-color: #34476f }
+      .birds { stroke: #e1e4ed }
+      .stars { opacity: .8 }
+      .mark { fill: #617eb3 }
+      .name { fill: #f3f6ff }
+      .subtitle { fill: #c5d6f2 }
+    }
+  </style>
+  <defs>
+    <clipPath id="card"><rect width="1200" height="296" rx="32"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop class="zenith"/>
+      <stop offset=".64" class="sky"/>
+      <stop offset="1" class="horizon"/>
+    </linearGradient>
+    <linearGradient id="mist">
+      <stop class="mist" stop-opacity=".99"/>
+      <stop offset=".31" class="mist" stop-opacity=".9"/>
+      <stop offset=".68" class="mist" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop class="lake"/>
+      <stop offset="1" class="water"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop class="halo" stop-opacity=".8"/>
+      <stop offset="1" class="halo" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shine" x2=".8" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".52" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".5"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#card)">
+    <path fill="url(#sky)" d="M0 0h1200v227H0z"/>
+    <path fill="url(#mist)" d="M0 0h1200v227H0z"/>
+    <circle cx="924" cy="116" r="176" fill="url(#halo)"/>
+    <g class="stars" fill="#fff">
+      <circle cx="498" cy="27" r="1.4"/><circle cx="680" cy="42" r="1"/>
+      <circle cx="733" cy="18" r="1.6"/><circle cx="866" cy="59" r="1.3"/>
+      <circle cx="806" cy="110" r="1"/><circle cx="1012" cy="27" r="1.4"/>
+      <circle cx="1074" cy="72" r="1.5"/><circle cx="1128" cy="33" r="1"/>
+      <circle cx="565" cy="75" r="1"/><circle cx="590" cy="112" r="1.6"/>
+      <circle cx="1031" cy="83" r="1"/><circle cx="100" cy="27" r="1"/>
+      <circle cx="814" cy="34" r="1"/><circle cx="621" cy="18" r="1.2"/>
+    </g>
+    <circle class="sun" cx="924" cy="116" r="52"/>
+    <g class="birds" stroke-width="3.5" stroke-linecap="round" fill="none">
+      <path d="M669 88q11 0 16 9 5-10 16-11"/>
+      <path d="M719 67q8-1 13 6 4-8 12-9"/>
+      <path d="M760 96q7-1 10 5 4-7 11-8"/>
+    </g>
+    <path class="far" d="M385 226C515 216 572 130 658 146S790 198 906 166 1075 72 1200 117V228H304Z"/>
+    <path class="middle" d="M0 175C145 208 373 248 535 193S693 119 799 171 991 161 1062 146 1160 120 1200 128V228H0Z"/>
+    <path class="near" d="M0 196C186 219 296 240 464 219S657 135 754 178 890 225 1029 170 1159 95 1200 91V229H0Z"/>
+    <path fill="url(#lake)" d="M0 226h1200v70H0z"/>
+    <path class="shore" d="M0 168C121 188 213 219 323 222S494 221 591 219 685 217 727 226C546 240 314 269 201 296H0Z"/>
+    <path class="shore" d="M1001 226C1082 206 1127 161 1200 155V240Z"/>
+    <g fill="none" stroke="#fff3d6" stroke-linecap="round">
+      <path stroke-width="4" opacity=".75" d="M892 231h63m-58 9h33m14 0h17m-85 11h39m9 0h28"/>
+      <path stroke-width="3" opacity=".54" d="M937 235h22m-46 10h32m-59 14h11m10 0h56m-73 7h49m-19 8h32"/>
+      <path stroke-width="2" opacity=".42" d="M884 236h19m-40 9h33m54 18h21m-87 16h52m9 0h17m-60 9h51"/>
+    </g>
+    <g fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round">
+      <path d="M532 245h93m-52 14h32m125-22h63m-130 39h76m-102-10h35m388-19h84m-146 21h79m25 16h33"/>
+    </g>
+    <g transform="translate(78 59) scale(2.5)">
+      <rect width="48" height="48" rx="14" class="mark"/>
+      <rect x=".35" y=".35" width="47.3" height="47.3" rx="13.65" fill="none" stroke="url(#shine)" stroke-width=".7"/>
+      <path fill="#fff" opacity=".72" d="M7 29C12 28 15 11 25 11Q31 11 35 18C23 11 19 37 7 29Z"/>
+      <path fill="#fff" d="M13 34C25 33 28 14 41 21C33 21 26 44 13 34Z"/>
+    </g>
+    <g font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+      <text class="name" x="226" y="128" font-size="88" letter-spacing="-2" font-weight="700">Revo UI</text>
+      <text class="subtitle" x="232" y="172" font-size="24" letter-spacing=".55" font-weight="500">Compose Multiplatform</text>
+    </g>
+  </g>
+</svg>
