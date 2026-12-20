@@ -23,10 +23,10 @@ class RevoAnimationsTest {
     @Test
     fun invalidOriginsFallBackToCenterAndOutOfBoundsOriginsSnapToNearestEdge() {
         val bounds = Size(200f, 50f)
-        assertEquals(Offset(100f, 25f), bounds.waveOrigin(Offset.Unspecified))
-        assertEquals(Offset(100f, 25f), bounds.waveOrigin(Offset(Float.POSITIVE_INFINITY, 0f)))
-        assertEquals(Offset(0f, 50f), bounds.waveOrigin(Offset(-0.2f, 1.4f)))
-        assertEquals(Offset.Zero, Size.Zero.waveOrigin(Offset.Unspecified))
+        assertEquals(Offset(100f, 25f), bounds.fractionalPoint(Offset.Unspecified))
+        assertEquals(Offset(100f, 25f), bounds.fractionalPoint(Offset(Float.POSITIVE_INFINITY, 0f)))
+        assertEquals(Offset(0f, 50f), bounds.fractionalPoint(Offset(-0.2f, 1.4f)))
+        assertEquals(Offset.Zero, Size.Zero.fractionalPoint(Offset.Unspecified))
     }
 
     @Test

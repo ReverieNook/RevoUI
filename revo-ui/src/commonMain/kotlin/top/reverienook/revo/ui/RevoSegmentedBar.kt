@@ -259,9 +259,11 @@ fun RevoSegmentedBar(
                 lens.reset()
                 lens.addRoundRect(RoundRect(Rect(cx - hw, center.y - hh, cx + hw, center.y + hh), corner))
                 drawPath(lens, pillColor)
-                val lift = 0.4f + 0.6f * physics.liftFraction.coerceIn(0f, 1f)
-                val rim = Color.White.copy(alpha = (if (dark) 0.20f else 0.32f) * lift)
-                drawPath(lens, rim, style = Stroke(0.6.dp.toPx()))
+                val lift = physics.liftFraction.coerceIn(0f, 1f)
+                if (lift > 0f) {
+                    val rim = Color.White.copy(alpha = (if (dark) 0.20f else 0.32f) * lift)
+                    drawPath(lens, rim, style = Stroke(0.6.dp.toPx()))
+                }
                 drawContent()
             },
     ) {

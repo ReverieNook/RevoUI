@@ -45,7 +45,8 @@ fun RevoSearchBar(
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     val stroke by animateColorAsState(
-        if (focused) colors.accent else colors.hairline, motion.colorSpec(), label = "searchStroke",
+        if (focused) colors.accent else colors.accent.copy(alpha = 0f),
+        motion.colorSpec(), label = "searchStroke",
     )
     val surface by animateColorAsState(
         if (focused) colors.panelHi else colors.panel, motion.colorSpec(), label = "searchSurface",

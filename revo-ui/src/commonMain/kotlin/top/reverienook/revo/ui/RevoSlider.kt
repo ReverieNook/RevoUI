@@ -57,11 +57,6 @@ fun RevoSlider(
         motion.springSpec(dampingRatio = 0.85f, stiffness = 500f),
         label = "sliderTrackScaleY",
     )
-    val glowAlpha by animateFloatAsState(
-        if ((isHolding || interacting) && interactive) 0.24f else 0f,
-        motion.springSpec(dampingRatio = 0.85f, stiffness = 480f),
-        label = "sliderGlow",
-    )
 
     val density = LocalDensity.current
     val thumbW = with(density) { 4.dp.toPx() }
@@ -181,16 +176,7 @@ fun RevoSlider(
                 )
             }
 
-            // 3. 拖拽时呼吸外光晕
-            if (glowAlpha > 0.01f && interactive) {
-                drawCircle(
-                    color = activeColor.copy(alpha = glowAlpha),
-                    radius = currentThumbH * 0.8f,
-                    center = Offset(thumbX, cy),
-                )
-            }
-
-            // 4. MD3 垂直圆角指示线滑块
+            // 3. MD3 垂直圆角指示线滑块
             drawRoundRect(
                 color = thumbColor,
                 topLeft = Offset(thumbX - currentThumbW / 2f, cy - currentThumbH / 2f),

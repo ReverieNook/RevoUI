@@ -5,7 +5,6 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -69,7 +68,6 @@ fun RevoButton(
             .clip(shape)
             .liquidHighlight(source, color = if (primary) Color.White else Color.Unspecified, radius = 30.dp)
             .background(background)
-            .then(if (!primary && enabled) Modifier.glassBorder(shape) else Modifier)
             .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -147,13 +145,6 @@ fun RevoSwitch(
                 .size(48.dp, 28.dp)
                 .clip(switchShape)
                 .background(trackColor)
-                .then(
-                    if (!effectiveOn) {
-                        Modifier.border(1.dp, colors.hairline, switchShape)
-                    } else {
-                        Modifier
-                    },
-                )
                 .then(
                     if (onCheckedChange == null) Modifier else Modifier.toggleable(
                         value = checked,

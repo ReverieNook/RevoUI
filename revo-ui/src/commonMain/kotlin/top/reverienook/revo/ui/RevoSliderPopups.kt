@@ -67,7 +67,7 @@ internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: S
             Text(
                 valueText,
                 Modifier.padding(8.dp).shadow(8.dp, shape).clip(shape)
-                    .background(colors.panel.copy(alpha = 0.94f)).glassBorder(shape)
+                    .background(colors.panel.copy(alpha = 0.94f))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             )

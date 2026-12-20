@@ -6,11 +6,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -28,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
@@ -36,6 +34,8 @@ import org.jetbrains.compose.resources.painterResource
 import top.lanrhyme.revo.showcase.resources.*
 import top.reverienook.revo.ui.*
 import kotlin.math.roundToInt
+
+private val TwoPaneWidth = 780.dp
 
 internal data class Swatch(val name: StringResource, val color: Color) {
     val hex = "#" + color.toArgb().toUInt().toString(16).takeLast(6).uppercase()
@@ -69,11 +69,14 @@ fun RevoShowcase(
     val galleryScroll = rememberScrollState()
     val appearanceScroll = rememberScrollState()
     val motionScroll = rememberScrollState()
+    val lightScroll = rememberScrollState()
+    val feedback = remember { RevoSnackbarHostState() }
     val pages = rememberSaveableStateHolder()
     val scroll = when (page) {
         0 -> galleryScroll
         1 -> appearanceScroll
-        else -> motionScroll
+        2 -> motionScroll
+        else -> lightScroll
     }
     val current = swatches[selected]
     LaunchedEffect(dark) { onDarkModeChange(dark) }
@@ -92,10 +95,11 @@ fun RevoShowcase(
     previewBackHandler(preview.visible, preview::close)
     RevoTheme(style) {
         WavePreviewHost(preview) {
-            val wide = maxWidth >= 780.dp
+            val width = maxWidth
+            val wide = width >= TwoPaneWidth
             val margin = if (wide) 28.dp else 16.dp
             Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().imePadding()) {
-                Header(wide, page, { page = it }, { dark = !dark }) {
+                Header(width, page, { page = it }, { dark = !dark }) {
                     dark = false
                     selected = 0
                     radius = 18
@@ -106,7 +110,41 @@ fun RevoShowcase(
                     blur = true
                     wallpaper = false
                 }
-                RevoSettingsScrollContainer(
+                val appearance: @Composable () -> Unit = {
+                    AppearancePanel(
+                        selected = selected,
+                        onSelect = { selected = it; wallpaper = false },
+                        onDarkChange = { dark = it },
+                        onRadiusChange = { radius = it },
+                        onMotionChange = { motion = it },
+                        onPaletteChange = { palette = it },
+                        onContrastChange = { contrast = it },
+                        onWallpaperChange = { wallpaper = it },
+                        directory = page == 4,
+                    )
+                }
+                val glassPreview: @Composable () -> Unit = {
+                    PreviewPanel(
+                        swatch = current,
+                        wide = wide,
+                        showTitle = page != 4,
+                        glass = glass,
+                        onGlassChange = { glass = it },
+                        onBlurChange = { blur = it },
+                        onNext = {
+                            selected = (selected + 1) % swatches.size
+                            wallpaper = false
+                        },
+                    )
+                }
+                if (page == 4) {
+                    pages.SaveableStateProvider("settings") {
+                        SettingsGallery(
+                            wide, gallery, previewBackHandler, appearance, glassPreview, { motion = it },
+                            Modifier.fillMaxWidth().weight(1f).padding(horizontal = margin),
+                        )
+                    }
+                } else RevoSettingsScrollContainer(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     scrollState = scroll,
                     horizontalAlignment = Alignment.Start,
@@ -118,44 +156,26 @@ fun RevoShowcase(
                         pages.SaveableStateProvider("animations") {
                             AnimationGallery(wide, preview) { motion = it }
                         }
+                    } else if (page == 3) {
+                        pages.SaveableStateProvider("light") {
+                            LightGallery(wide, feedback) { blur = it }
+                        }
                     } else {
-                        val appearance: @Composable () -> Unit = {
-                            AppearancePanel(
-                                selected = selected,
-                                onSelect = { selected = it; wallpaper = false },
-                                onDarkChange = { dark = it },
-                                onRadiusChange = { radius = it },
-                                onMotionChange = { motion = it },
-                                onPaletteChange = { palette = it },
-                                onContrastChange = { contrast = it },
-                                onWallpaperChange = { wallpaper = it },
-                            )
-                        }
-                        val preview: @Composable () -> Unit = {
-                            PreviewPanel(
-                                swatch = current,
-                                wide = wide,
-                                glass = glass,
-                                onGlassChange = { glass = it },
-                                onBlurChange = { blur = it },
-                                onNext = {
-                                    selected = (selected + 1) % swatches.size
-                                    wallpaper = false
-                                },
-                            )
-                        }
                         if (wide) {
                             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                                 Column(Modifier.weight(1f)) { appearance() }
-                                Column(Modifier.weight(1.12f)) { preview() }
+                                Column(Modifier.weight(1.12f)) { glassPreview() }
                             }
                         } else {
-                            preview()
+                            glassPreview()
                             Spacer(Modifier.height(20.dp))
                             appearance()
                         }
                     }
                 }
+            }
+            if (page == 3) {
+                RevoSnackbarHost(feedback, Modifier.align(Alignment.BottomCenter).padding(16.dp))
             }
         }
     }
@@ -163,13 +183,21 @@ fun RevoShowcase(
 
 @Composable
 private fun Header(
-    wide: Boolean,
+    width: Dp,
     page: Int,
     onPageChange: (Int) -> Unit,
     onToggleDark: () -> Unit,
     onReset: () -> Unit,
 ) {
-    val tabs = listOf(Res.string.components, Res.string.appearance, Res.string.animations).map { stringResource(it) }
+    val wide = width >= TwoPaneWidth
+    val fullLabels = width >= 840.dp
+    val tabs = listOf(
+        if (fullLabels) Res.string.components else Res.string.controls_short,
+        if (fullLabels) Res.string.appearance else Res.string.style_short,
+        if (fullLabels) Res.string.animations else Res.string.motion_short,
+        Res.string.light,
+        Res.string.lists,
+    ).map { stringResource(it) }
     val dark = RevoTheme.current.dark
     Column(
         Modifier.fillMaxWidth().padding(horizontal = if (wide) 28.dp else 16.dp, vertical = if (wide) 22.dp else 14.dp),
@@ -187,7 +215,9 @@ private fun Header(
                     letterSpacing = (-0.8).sp,
                 )
             }
-            if (wide) RevoSegmentedBar(tabs, page, onPageChange, Modifier.width(338.dp))
+            if (wide) {
+                RevoSegmentedBar(tabs, page, onPageChange, Modifier.width(if (fullLabels) 442.dp else 386.dp))
+            }
             Row(
                 if (wide) Modifier.weight(1f) else Modifier,
                 horizontalArrangement = Arrangement.End,
@@ -221,32 +251,6 @@ internal fun Title(label: StringResource) {
 }
 
 @Composable
-private fun SwitchRow(
-    label: StringResource,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 18.dp).heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Label(label)
-            if (!enabled) {
-                Text(stringResource(Res.string.unavailable), fontSize = 12.sp, color = RevoTheme.colors.subText)
-            }
-        }
-        RevoSwitch(
-            checked, onChange,
-            Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {},
-            enabled = enabled,
-        )
-    }
-}
-
-@Composable
 private fun Label(label: StringResource, modifier: Modifier = Modifier) {
     Text(
         stringResource(label), modifier,
@@ -256,11 +260,7 @@ private fun Label(label: StringResource, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Choice(label: StringResource, labels: List<StringResource>, index: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Label(label)
-        Spacer(Modifier.height(8.dp))
-        RevoSegmentedBar(labels.map { stringResource(it) }, index, onSelect)
-    }
+    RevoSettingSegment(stringResource(label), labels.map { stringResource(it) }, index, onSelect)
 }
 
 @Composable
@@ -282,53 +282,52 @@ private fun AppearancePanel(
     onPaletteChange: (RevoPalette) -> Unit,
     onContrastChange: (RevoContrast) -> Unit,
     onWallpaperChange: (Boolean) -> Unit,
+    directory: Boolean,
 ) {
     val style = RevoTheme.current
-    Title(Res.string.appearance)
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        RevoSettingCard(last = false) { SwitchRow(Res.string.dark_mode, style.dark, onDarkChange) }
-        if (RevoTheme.supportsWallpaper) {
-            RevoSettingCard(first = false, last = false) {
-                SwitchRow(Res.string.wallpaper, style.followWallpaper, onWallpaperChange)
+    val wallpaperSupported = RevoTheme.supportsWallpaper
+    val palettes = listOf(Res.string.morandi, Res.string.neutral, Res.string.earth, Res.string.glow)
+    val onStyle = { index: Int -> onPaletteChange(RevoPalette.entries[index]) }
+    if (!directory) Title(Res.string.appearance)
+    RevoSettingGroup(if (directory) stringResource(Res.string.display_group) else null) {
+        item {
+            RevoSettingSwitch(stringResource(Res.string.dark_mode), style.dark, onDarkChange)
+        }
+        if (wallpaperSupported) {
+            item {
+                RevoSettingSwitch(stringResource(Res.string.wallpaper), style.followWallpaper, onWallpaperChange)
             }
         }
-        RevoSettingCard(first = false, last = false) { Swatches(if (style.followWallpaper) -1 else selected, onSelect) }
-        RevoSettingCard(first = false, last = false) {
-            Choice(
-                Res.string.style,
-                listOf(Res.string.morandi, Res.string.neutral, Res.string.earth, Res.string.glow),
-                style.palette.ordinal,
-            ) { onPaletteChange(RevoPalette.entries[it]) }
+        if (!directory) item { Swatches(if (style.followWallpaper) -1 else selected, onSelect) }
+        item {
+            if (directory) {
+                RevoSettingDropdown(
+                    stringResource(Res.string.style), palettes.map { stringResource(it) },
+                    style.palette.ordinal, onStyle,
+                )
+            } else {
+                Choice(Res.string.style, palettes, style.palette.ordinal, onStyle)
+            }
         }
-        RevoSettingCard(first = false, last = false) {
+        item {
             Choice(
                 Res.string.contrast,
                 listOf(Res.string.soft, Res.string.standard, Res.string.high),
                 style.contrast.ordinal,
             ) { onContrastChange(RevoContrast.entries[it]) }
         }
-        RevoSettingCard(first = false, last = false) {
-            Column(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp, bottom = 4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Label(Res.string.radius)
-                    Text(
-                        stringResource(Res.string.dp_value, style.corners.card.value.roundToInt()),
-                        color = RevoTheme.colors.accent,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                    )
-                }
-                val label = stringResource(Res.string.radius)
-                RevoSlider(
-                    value = style.corners.card.value,
-                    onValueChange = { onRadiusChange(it.roundToInt()) },
-                    valueRange = 0f..28.8f,
-                    modifier = Modifier.semantics { contentDescription = label },
-                )
-            }
+        item {
+            RevoSettingSlider(
+                stringResource(Res.string.radius), style.corners.card.value,
+                stringResource(Res.string.dp_value, style.corners.card.value.roundToInt()),
+                onValueChange = { onRadiusChange(it.roundToInt()) }, valueRange = 0f..28.8f,
+            )
         }
-        RevoSettingCard(first = false) {
-            MotionChoice(onMotionChange)
+        if (!directory) item { MotionChoice(onMotionChange) }
+    }
+    if (directory) {
+        RevoSettingGroup(stringResource(Res.string.colors_group)) {
+            item { Swatches(if (style.followWallpaper) -1 else selected, onSelect) }
         }
     }
 }
@@ -366,6 +365,7 @@ private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
 private fun PreviewPanel(
     swatch: Swatch,
     wide: Boolean,
+    showTitle: Boolean,
     glass: RevoGlass,
     onGlassChange: (RevoGlass) -> Unit,
     onBlurChange: (Boolean) -> Unit,
@@ -373,7 +373,7 @@ private fun PreviewPanel(
 ) {
     val style = RevoTheme.current
     val colors = RevoTheme.colors
-    Title(Res.string.preview)
+    if (showTitle) Title(Res.string.preview) else Spacer(Modifier.height(18.dp))
     RevoGlassHost(
         modifier = Modifier.fillMaxWidth().height(if (wide) 326.dp else 225.dp).clip(style.cardShape),
         background = { Landscape(Modifier.fillMaxSize()) },
@@ -403,20 +403,20 @@ private fun PreviewPanel(
         }
     }
     Spacer(Modifier.height(12.dp))
-    RevoSettingCard(last = false) {
-        SwitchRow(
-            Res.string.blur,
-            checked = style.blurEnabled && RevoTheme.supportsBlur,
-            onChange = onBlurChange,
-            enabled = RevoTheme.supportsBlur,
-        )
-    }
-    Spacer(Modifier.height(3.dp))
-    RevoSettingCard(first = false) {
-        Choice(
-            Res.string.glass,
-            listOf(Res.string.bar, Res.string.popup, Res.string.dock),
-            glass.ordinal,
-        ) { onGlassChange(RevoGlass.entries[it]) }
+    RevoSettingGroup {
+        item {
+            val supported = RevoTheme.supportsBlur
+            RevoSettingSwitch(
+                stringResource(Res.string.blur), style.blurEnabled && supported, onBlurChange,
+                enabled = supported, summary = if (supported) "" else stringResource(Res.string.unavailable),
+            )
+        }
+        item {
+            Choice(
+                Res.string.glass,
+                listOf(Res.string.bar, Res.string.popup, Res.string.dock),
+                glass.ordinal,
+            ) { onGlassChange(RevoGlass.entries[it]) }
+        }
     }
 }

@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -245,13 +244,9 @@ fun RevoDropdownMenu(
                     .clip(effectiveShape)
                     .then(
                         if (glass) {
-                            Modifier
-                                .glassBackground(RevoGlass.Popup)
-                                .glassBorder(effectiveShape)
+                            Modifier.glassBackground(RevoGlass.Popup)
                         } else {
-                            Modifier
-                                .background(colors.panelHi)
-                                .border(0.75.dp, colors.hairline, effectiveShape)
+                            Modifier.background(colors.panelHi)
                         },
                     ),
             ) {

@@ -10,10 +10,10 @@
 |---|---|---|
 | `ui/theme/Theme.kt` | `RevoTheme.kt`、`RevoColors.kt` | 保留 14 个通用语义色与 7 档圆角，改用 CompositionLocal 隔离不同界面的主题 |
 | `ui/theme/Motion.kt` | `RevoMotion.kt` | 标准、极速、关闭三档控制按压、回弹、控件过渡与弹层进退场 |
-| `ui/theme/Glass.kt` | `RevoGlass.kt` | 分开背景采样与前景绘制，保留模糊、染色、噪点及 0.75 dp 渐变描边 |
+| `ui/theme/Glass.kt` | `RevoGlass.kt` | 分开背景采样与前景绘制，保留模糊、染色与噪点，使用柔光，可通过 `Modifier.glassBorder` 选配渐变描边 |
 | `ui/components/Liquid.kt` | `Liquid.kt` | 缩放、倾斜、触点高光、容器形变与扫光，默认点击反馈读取局部主题 |
 | `ui/components/LiquidSegmentedBar.kt` | `RevoSegmentedBar.kt`、`SegmentedLensPhysics.kt` | 保留拖拽阻尼、速度形变与回弹，一条圆角路径裁切两层文字，补充键盘选择与失焦归位 |
-| `ui/components/ReComponents.kt` | `RevoControls.kt`、`RevoSlider.kt` | 提取文字按钮、开关与普通滑块，排除画笔预设、精调弹窗与面板避让 |
+| `ui/components/ReComponents.kt` | `RevoControls.kt`、`RevoSlider.kt` | 提取文字按钮、开关与普通滑块，按压时滑钮放大，拖动时轨道轻微增厚，取消圆形光晕 |
 
 ## 第二批通用组件
 
@@ -22,10 +22,10 @@
 | 原实现 | Revo UI 接口 | 迁移要点 |
 |---|---|---|
 | `ReComponents.kt` | `RevoIconButton`、`RevoFab`、`RevoMenuItem` | 图标使用内容插槽，保留按压缩放、触点偏移与高光 |
-| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 标签描边和扫光，色点保留选中缩放和高亮 |
+| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 标签以强调色填充并扫光，色点保留选中缩放和高亮 |
 | `ReComponents.kt` | `RevoSectionTitle`、`RevoSettingRow`、`RevoTextInput` | 语义文字色、键盘选项、尾部插槽与外部受控输入 |
 | `ReComponents.kt` | `RevoHoldToConfirmButton` | 按住 600 毫秒确认，松手或失焦取消，支持空格与回车，填充前后分别绘制文字 |
-| `ReDialogs.kt`、`ReComponents.kt` | `RevoDialogSurface`、`RevoConfirmDialog`、`RevoPanel` | 玻璃细边、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
+| `ReDialogs.kt`、`ReComponents.kt` | `RevoDialogSurface`、`RevoConfirmDialog`、`RevoPanel` | 柔和阴影、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
 | `ReDropdown.kt` | `RevoDropdownMenu`、`RevoDropdownMenuItem`、`RevoChevronIcon` | 保留锚点弹簧、圆角变化、边缘羽化与选中对勾，按窗口空间及文字方向定位 |
 | `ReScrollIndicator.kt`、`model/ScrollIndicatorMath.kt` | `RevoScrollIndicator`、`RevoTopRightScrollIndicator` | 支持 ScrollState、LazyListState、LazyGridState，胶囊辉光通过 Compose 绘制 |
 
@@ -59,7 +59,7 @@
 | `ui/theme/Motion.kt` | `RevoExpand` | 提供可复用的展开和收起容器，周围内容随高度移动 |
 | `ui/home/GalleryHeader.kt` | `RevoBadge`、`RevoLoadingDots` | 提取可带图标的角标，用文件夹提示的呼吸节奏制作三点动画，失焦或关闭动效时停止循环 |
 | `ui/home/SettingsWidgets.kt` | `RevoSettingCard`、`RevoRadioRow`、`RevoExpandableCard` | 提取分组圆角、单选圆环和说明文字，使用折叠箭头和展开容器组合可交互卡片 |
-| `ui/home/SettingsSearch.kt` | `RevoSearchBar` | 聚焦时改变边框和底色，提供清空操作、搜索回调和 Escape 快捷键 |
+| `ui/home/SettingsSearch.kt` | `RevoSearchBar` | 仅聚焦时显示轮廓并改变底色，提供清空操作、搜索回调和 Escape 快捷键 |
 
 新增的 `RevoAnimatedNumber` 从个位向左标识数位，通过动画方向区分增加和减少，支持负数与跨位变化
 
@@ -70,6 +70,32 @@
 - 只在切换时截取组件图层，两级模糊在后台计算，分别采样清晰、近模糊、远模糊三张图，切换结束释放图层与着色器引用
 - Android 13 及以上的硬件画布使用 RuntimeShader，桌面端通过 Skia RuntimeEffect 运行相同的着色器，低版本、软件画布或编译失败时使用原有 Canvas 降级绘制
 - 关闭动效时直接切换内容，未得到旧画面时也直接切换，避免遮挡新画面
+
+## 第五批光影与通用组件
+
+[光影页](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/LightGallery.kt) 在双端使用同一套场景与交互，除单选圆环外，本批为基于现有主题的新组件
+
+- 复用 `RevoGlassHost` 的背景采样与降级逻辑，`RevoNavigationBar` 承载标签与图标，`Modifier.revoGlow` 可独立使用
+- 从 `RevoRadioRow` 抽出 `RevoRadioButton`，保留原环宽、颜色与弹簧参数，复选框和三态复选框采用圆角实底与圆头笔画，半选显示短横线，支持整行接管点击
+- 列表项与分隔线沿用设置分组间距和语义色，进度指示器、骨架屏在关闭动效或窗口失焦时停用循环动画
+- 消息队列支持超时、取消、手动关闭与操作结果，过期操作只作用于原来的消息
+- [状态测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/RevoLightTest.kt) 覆盖归一化数值和坐标，[队列测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/SnackbarQueueTest.kt) 覆盖排队、重复操作与取消
+
+## 第六批分段设置列表
+
+[设置页示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SettingsGallery.kt) 复用外观页和明信片的状态，图标、文案、选择与返回行为留给宿主
+
+| ReveriePaint | Revo UI | 保留与调整 |
+|---|---|---|
+| `SettingGroup`、`settingGroupShape` | `RevoSettingGroup`、`RevoSettingCategoryTitle` | 按实际声明的行自动计算首尾，间隙 3 dp，内外圆角跟随主题缩放 |
+| `SettingNavGroupItem`、`SettingValueGroupItem` | `RevoSettingNavigation`、`RevoSettingValue` | 保留选中色、图标、摘要和尾部角标，方向箭头跟随布局方向 |
+| `SettingSwitchGroupItem`、`SettingRadioGroupItem` | `RevoSettingSwitch`、`RevoRadioRow` | 整行可操作，开关保留拖动，单选组使用 `Modifier.selectableGroup()` |
+| 下拉、分段和滑块设置项 | `RevoSettingDropdown`、`RevoSettingSegment`、`RevoSettingSlider` | 复用原有弹层、液态分段栏和滑块，下拉按索引区分重名选项 |
+| `SettingInfoCard`、`SettingSubPageHeader` | `RevoSettingInfoCard`、`RevoSettingHeader` | 保留强调色短线与分级标题，导航按钮由宿主提供 |
+| 设置目录和子页面 | `RevoSettingsLayout` | 支持双栏与单栏，目录和各详情独立记录滚动位置 |
+
+新增 `RevoSettingCheckbox` 和独立的 `RevoStepper`，通过 `RevoSettingItem` 可继续组合自定义控件
+原有 `RevoSettingCard(first, last)` 仍可独立使用，在 `RevoSettingGroup` 中只需声明 `item { ... }`
 
 ## 配色与圆角
 
@@ -88,7 +114,7 @@
 | `Dock` 悬浮栏 | 26 dp | 0.03 | 浅色 68%，深色 60% |
 
 - 保留 Haze 1.7.2 和 MaterialKolor 的 material-color-utilities 4.1.1，依赖版本见 [版本目录](../gradle/libs.versions.toml)
-- Android API 31 及以上和桌面端由 `RevoGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色与同样的细边
+- Android API 31 及以上和桌面端由 `RevoGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色并保留柔光
 - 仅 Android 提供触觉反馈，API 31 及以上还可读取系统主色，桌面端沿用种子色
 
 ## 迁移核对
@@ -101,8 +127,9 @@
 - [常规测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui) 覆盖颜色对比度、灰阶、圆角边界、玻璃参数、拖动取消、吸附与停止更新
 - [桌面渲染测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/WaveRenderingTest.kt) 使用 Skia 离屏绘制，检查两级模糊宽度、画面切换和余光清除
 - [波前测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/DistortionWaveMathTest.kt) 复用原作的蓄力连续性、波前覆盖、回收贴合、调色与退化尺寸检查
+- [控件渲染测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/ControlRenderingTest.kt) 覆盖复选框状态、禁用点击与普通滑块拖动时的绘制范围
 - [动画测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/RevoAnimationsTest.kt) 覆盖波前边界、动效档位、错峰延迟、整数进位与圆点循环
-- 双端截图见 [Android](screenshots/android.png) 和 [桌面端](screenshots/desktop.png)，实体设备触觉、低版本 Android 降级路径与实际帧耗时仍需补测
+- 设置布局见 [窄屏](screenshots/settings-compact.png) 和 [双栏](screenshots/settings.png)，已在一加平板 2 Pro 验证列表切换、条件行、步进器、全屏光波与返回，低版本 Android 降级路径仍需实机补测
 
 ## 应用侧接入边界
 

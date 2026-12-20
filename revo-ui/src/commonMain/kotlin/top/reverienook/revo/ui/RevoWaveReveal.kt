@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.ImageBitmap
@@ -54,16 +53,11 @@ internal expect fun waveWindowRadius(): Dp
 
 private val WaveCenter = Offset(0.5f, 0.5f)
 
-internal fun Size.waveOrigin(origin: Offset): Offset {
-    val point = if (origin.isSpecified && origin.x.isFinite() && origin.y.isFinite()) origin else WaveCenter
-    return Offset(width * point.x.coerceIn(0f, 1f), height * point.y.coerceIn(0f, 1f))
-}
-
 internal fun WaveSize.sourceRect(origin: Offset, bounds: Rect?, density: Float): WaveRect {
     if (bounds != null && bounds.isFinite && !bounds.isEmpty) {
         return WaveRect(bounds.left, bounds.top, bounds.right, bounds.bottom).scaleBy(1f / density)
     }
-    val center = Size(width, height).waveOrigin(origin)
+    val center = Size(width, height).fractionalPoint(origin)
     val half = defaultWaveSourceRect(this).width / 2f
     return WaveRect(center.x - half, center.y - half, center.x + half, center.y + half)
 }

@@ -11,7 +11,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 fun Modifier.revoDialogSurface(
     shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
     containerColor: Color = RevoTheme.colors.panelHi,
-    useGlassBorder: Boolean = true,
+    useGlassBorder: Boolean = false,
 ): Modifier {
     val colors = RevoTheme.colors
     val isDark = colors.panel.luminance() < 0.5f
@@ -73,13 +72,7 @@ fun Modifier.revoDialogSurface(
         )
         .clip(shape)
         .background(containerColor)
-        .then(
-            if (useGlassBorder) {
-                Modifier.glassBorder(shape)
-            } else {
-                Modifier.border(0.75.dp, colors.hairline, shape)
-            },
-        )
+        .then(if (useGlassBorder) Modifier.glassBorder(shape) else Modifier)
 }
 
 /** A modal window with a separate hit target for the backdrop, outside the card's semantics. */

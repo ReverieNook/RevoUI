@@ -74,7 +74,7 @@ fun RevoHoldToConfirmButton(
     val onFill = remember(color) { foreground(color) }
     Box(
         modifier.alpha(if (enabled) 1f else 0.4f).clip(shape)
-            .background(RevoTheme.colors.panelHi.copy(alpha = 0.55f)).glassBorder(shape)
+            .background(RevoTheme.colors.panelHi.copy(alpha = 0.55f))
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 if (!enabled) disabled()

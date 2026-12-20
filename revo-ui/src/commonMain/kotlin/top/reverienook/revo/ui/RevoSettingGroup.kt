@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Adapted from ReveriePaint ui/home/SettingsWidgets.kt
+package top.reverienook.revo.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal fun RevoCorners.settingShape(first: Boolean, last: Boolean): RoundedCornerShape {
+    val inner = 6.dp * scale
+    val top = if (first) card else inner
+    val bottom = if (last) card else inner
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+class RevoSettingGroupScope internal constructor() {
+    internal class Entry(
+        val key: Any?,
+        val highlighted: Boolean,
+        val content: @Composable ColumnScope.() -> Unit,
+    )
+
+    internal val rows = mutableListOf<Entry>()
+
+    /** Supply a unique, stable key for items that can move when the group changes. */
+    fun item(
+        key: Any? = null,
+        highlighted: Boolean = false,
+        content: @Composable ColumnScope.() -> Unit,
+    ) {
+        rows.add(Entry(key, highlighted, content))
+    }
+}
+
+/**
+ * A short settings section. Declare visible rows with [RevoSettingGroupScope.item].
+ * The first and last visible surfaces get the outer corners. Empty sections take no space.
+ */
+@Composable
+fun RevoSettingGroup(
+    title: String? = null,
+    modifier: Modifier = Modifier,
+    content: RevoSettingGroupScope.() -> Unit,
+) {
+    val rows = RevoSettingGroupScope().apply(content).rows
+    if (rows.isEmpty()) return
+    Column(modifier.fillMaxWidth()) {
+        if (!title.isNullOrBlank()) RevoSettingCategoryTitle(title)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            rows.forEachIndexed { index, row ->
+                key(row.key != null, row.key ?: index) {
+                    RevoSettingCard(
+                        first = index == 0,
+                        last = index == rows.lastIndex,
+                        highlighted = row.highlighted,
+                        content = row.content,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RevoSettingCategoryTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        title, modifier.semantics { heading() }.padding(start = 6.dp, top = 18.dp, bottom = 8.dp),
+        color = RevoTheme.colors.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp,
+    )
+}
+
+/** Row content for [RevoSettingGroup]. The trailing slot can contain an independent control. */
+@Composable
+fun RevoSettingItem(
+    title: String,
+    modifier: Modifier = Modifier,
+    summary: String = "",
+    icon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    below: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = RevoTheme.colors
+    val titleColor by animateColorAsState(
+        if (selected) colors.accent else colors.text, RevoTheme.motion.colorSpec(), label = "settingTitle",
+    )
+    val iconColor by animateColorAsState(
+        if (selected) colors.accent else colors.icon, RevoTheme.motion.colorSpec(), label = "settingIcon",
+    )
+    Column(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                val tint = if (enabled) iconColor else colors.icon.copy(alpha = 0.4f)
+                CompositionLocalProvider(LocalContentColor provides tint) {
+                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { icon() }
+                }
+                Spacer(Modifier.width(14.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title, color = if (enabled) titleColor else colors.subText.copy(alpha = 0.5f),
+                    fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                )
+                if (summary.isNotBlank()) {
+                    Text(
+                        summary, color = if (enabled) colors.subText else colors.subText.copy(alpha = 0.4f),
+                        fontSize = 12.sp, lineHeight = 16.sp,
+                    )
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(12.dp))
+                trailing()
+            }
+        }
+        if (below != null) {
+            Spacer(Modifier.height(10.dp))
+            below()
+        }
+    }
+}
+
+@Composable
+fun RevoSettingNavigation(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String = "",
+    icon: (@Composable () -> Unit)? = null,
+    badge: String? = null,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val colors = RevoTheme.colors
+    val tint by animateColorAsState(
+        colors.accent.copy(alpha = if (selected) 0.15f else 0f), RevoTheme.motion.colorSpec(), label = "settingTint",
+    )
+    RevoSettingItem(
+        title, modifier.background(tint).semantics { if (selected) this.selected = true }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        summary, icon, enabled, selected,
+    ) {
+        if (!badge.isNullOrBlank()) {
+            Text(
+                badge, Modifier.widthIn(max = 96.dp)
+                    .background(colors.accent.copy(alpha = 0.15f), RevoTheme.corners.shape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                color = colors.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        RevoChevronIcon(
+            false, Modifier.rotate(if (rtl) 90f else -90f),
+            tint = if (selected) colors.accent.copy(alpha = 0.8f) else colors.subText.copy(alpha = 0.45f),
+            size = 16.dp,
+        )
+    }
+}
+
+@Composable
+fun RevoSettingValue(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    summary: String = "",
+    icon: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val row = if (onClick == null) modifier else modifier.clickable(role = Role.Button, onClick = onClick)
+    RevoSettingItem(title, row, summary, icon) {
+        Text(
+            value, Modifier.widthIn(max = 160.dp), color = RevoTheme.colors.subText, fontSize = 13.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun RevoSettingSwitch(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String = "",
+    icon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    RevoSettingItem(
+        title, modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        summary, icon, enabled,
+    ) {
+        // Keep drag input on the thumb but expose a single focus target and accessibility action.
+        RevoSwitch(
+            checked, onCheckedChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}, enabled,
+        )
+    }
+}
+
+@Composable
+fun RevoSettingCheckbox(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String = "",
+    icon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    RevoSettingItem(
+        title, modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        summary, icon, enabled,
+    ) {
+        RevoCheckbox(checked, onCheckedChange = null, enabled = enabled)
+    }
+}

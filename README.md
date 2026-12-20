@@ -2,18 +2,20 @@
 
 面向 Android 与桌面端的 Compose Multiplatform 组件库，设计源自 ReveriePaint
 
-在「组件」页编辑山景明信片，到「外观」页调整主题，在「动画」页试用独立动效，三个页面分别保留滚动位置
+在「组件」页编辑山景明信片，到「外观」页调整主题，在「动画」页试用独立动效，到「光影」页组合玻璃导航与状态反馈，在「列表」页体验分组设置
 
 - **组件**　修改标题、点选色块、展开时段菜单，或用标签开关日月、飞鸟和星光
 - **快捷滑块**　横向拖动改变日月大小，纵向拖动调整高度，点按可逐格微调或切换预设，隐藏日月后两个滑块同时禁用
 - **收藏**　点击预览里的加号保存当前组合，打开收藏夹可以按标题搜索和重新载入，按住清空按钮 600 毫秒可移除全部示例收藏
 - **外观**　切换明暗、六种种子色、四种配色风格、三档对比度、圆角与动效，按压磨砂浮条体验形变和回弹
 - **动画**　点击山景切换昼夜，点「全屏」从卡片揭开画面，选择滑入方向并重播，试试从 99 加到 100，切换加载状态观察呼吸圆点
+- **光影**　点选三种时段，打开光晕与萤火，拖动亮度滑块，切换未知进度，点击「显示预览」并尝试撤销
+- **列表**　搜索设置项，在目录中选中「明信片」，点按「日月」收起大小调节行，观察同组卡片圆角如何变化
 
 明信片与收藏只用于演示，应用不写入作品文件，窗口宽度达到 780 dp 时使用双栏布局，支持中英文
 
 <p align="center">
-  <img src="docs/screenshots/android.png" width="24%" alt="Android 浅色模式" />
+  <img src="docs/screenshots/settings-compact.png" width="24%" alt="窄屏分段列表" />
   <img src="docs/screenshots/desktop.png" width="69%" alt="桌面端深色模式" />
 </p>
 
@@ -70,7 +72,70 @@ fun Preview(
 - `RevoStyle.accent` 接收种子色，已有解析好的主色可传给 `primary`，Android 12 及以上可通过 `followWallpaper` 启用系统取色
 - `RevoGlassHost` 只采样 `background` 中绘制的内容，表面可选 `Bar`、`Popup`、`Dock`，前景文字与控件保持清晰
 - Android 12 及以上和桌面端支持背景模糊，低版本 Android、关闭模糊或缺少宿主时使用高不透明度面板底色
+- 卡片、弹层与控件默认用底色、留白和柔光分层，需要额外轮廓时可显式使用 `Modifier.glassBorder(shape)`
 - `RevoMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
+
+### 分段设置列表
+
+![设置目录与双栏详情](docs/screenshots/settings.png)
+
+`RevoSettingGroup` 按可见行自动处理圆角，默认外侧 18 dp、内侧 6 dp，行间距 3 dp
+有条件显示的行放在 `if` 内，空组会连同标题一起隐藏，给可能移动的行传入稳定且唯一的 `key`
+
+```kotlin
+@Composable
+fun DisplaySettings(
+    title: String,
+    blurLabel: String,
+    styleLabel: String,
+    blur: Boolean,
+    onBlurChange: (Boolean) -> Unit,
+    styles: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    RevoSettingGroup(title) {
+        item(key = "blur") { RevoSettingSwitch(blurLabel, blur, onBlurChange) }
+        if (blur) {
+            item(key = "style") { RevoSettingDropdown(styleLabel, styles, selected, onSelect) }
+        }
+    }
+}
+```
+
+- 目录用 `RevoSettingNavigation` 展示图标、摘要、角标和选中态，`RevoSettingValue` 可展示只读信息
+- 详情用 `RevoSettingSwitch`、`RevoSettingCheckbox`、`RevoRadioRow`、`RevoSettingDropdown`、`RevoSettingSegment` 和 `RevoSettingSlider`
+- 自定义控件可以放在 `RevoSettingItem` 的 `trailing` 或 `below` 插槽中，`RevoStepper` 支持指定整数范围和步长，到达边界后禁用对应按钮
+- `RevoSettingsLayout` 根据 `twoPane` 和 `showDetail` 排列目录与详情，宿主管理返回操作和滚动状态，详见 [双端设置示例](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SettingsGallery.kt)
+
+### 光影与通用组件
+
+![玻璃导航与状态反馈](docs/screenshots/light.png)
+
+| 用途 | 组件和约定 |
+|---|---|
+| 光照 | `Modifier.revoGlow` 在内容下方绘制柔光，`center` 使用归一化坐标，`intensity` 取 0 到 1 |
+| 导航 | 在 `RevoGlassHost` 里放置 `RevoNavigationBar`，每个 `RevoNavigationBarItem` 由外部提供选中状态、图标与标签 |
+| 选择 | `RevoCheckbox`、`RevoTriStateCheckbox`、`RevoRadioButton` 都支持独立点击，行负责交互时将子控件回调设为 `null` |
+| 列表 | `RevoListItem` 提供标题、辅助文字与首尾插槽，`RevoDivider` 作为分隔线，间距由调用方控制 |
+| 进度 | `RevoLinearProgressIndicator` 与 `RevoCircularProgressIndicator` 接收 0 到 1 的进度，省略进度或传 `null` 表示未知 |
+| 加载 | `RevoSkeleton` 支持替换形状与尺寸，设置 `animate = false` 可单独停用扫光 |
+| 反馈 | `RevoSnackbar` 支持自定义操作，`RevoSnackbarHost` 按顺序展示消息，响应读屏超时偏好和调用方协程取消 |
+
+```kotlin
+@Composable
+fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
+    RevoListItem(
+        headline = label,
+        modifier = Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = change),
+        leadingContent = { RevoCheckbox(checked, onCheckedChange = null) },
+    )
+}
+```
+
+消息条使用 `remember { RevoSnackbarHostState() }` 持有队列，宿主与调用方共用同一个实例
+在协程中调用 `state.showSnackbar(message, undoLabel)`，返回 `RevoSnackbarResult.ActionPerformed` 时由业务方执行撤销
+详见 [光影页](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/LightGallery.kt) 与 [宿主位置](showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/RevoShowcase.kt)
 
 ### 独立动画
 
@@ -109,7 +174,7 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 ### 表单与弹层
 
 - `RevoSearchBar` 支持受控输入和清空，`RevoBadge` 支持图标与文字，收藏夹演示了按标题筛选
-- 使用 `RevoSettingCard` 拼接分组，`RevoRadioRow` 提供整行单选，`RevoExpandableCard` 的标题行控制内容展开
+- 使用 `RevoSettingCard` 单独放置卡片，`RevoRadioRow` 提供整行单选，`RevoExpandableCard` 的标题行控制内容展开
 - 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供
 - 将 `RevoDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐
 - `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案

@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package top.reverienook.revo.ui
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.state.ToggleableState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalComposeUiApi::class)
+class ControlRenderingTest {
+    @Test
+    fun draggingChangesTheValueWithoutPaintingOutsideTheThumbAndTrack() {
+        var value by mutableFloatStateOf(0.25f)
+        var releases = 0
+        val scene = ImageComposeScene(200, 44) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                RevoSlider(value, { value = it }, onValueChangeFinished = { releases++ })
+            }
+        }
+        try {
+            scene.render().close()
+            scene.sendPointerEvent(PointerEventType.Press, Offset(52f, 22f))
+            scene.sendPointerEvent(PointerEventType.Move, Offset(100f, 22f))
+            scene.render().close()
+            assertEquals(0.5f, value, 0.001f)
+            scene.render().use { image ->
+                val pixels = image.toComposeImageBitmap().toPixelMap()
+                assertNotEquals(pixels[0, 0], pixels[100, 22])
+                // The enlarged thumb ends 11 dp from center. The old halo extended to 18 dp.
+                for (y in listOf(8, 36)) assertEquals(pixels[0, 0], pixels[100, y])
+            }
+            scene.sendPointerEvent(PointerEventType.Release, Offset(100f, 22f))
+            assertEquals(1, releases)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun checkboxStatesRemainDistinctAndDisabledInputIsIgnored() {
+        var clicks = 0
+        val scene = ImageComposeScene(192, 48) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                Row {
+                    RevoCheckbox(false, { clicks++ })
+                    RevoCheckbox(true, { clicks++ })
+                    RevoTriStateCheckbox(ToggleableState.Indeterminate, { clicks++ })
+                    RevoCheckbox(true, { clicks++ }, enabled = false)
+                }
+            }
+        }
+        try {
+            scene.render().use { image ->
+                val pixels = image.toComposeImageBitmap().toPixelMap()
+                val states = (0..3).map { index ->
+                    val center = 24 + index * 48
+                    (16..31).flatMap { y -> (center - 8 until center + 8).map { x -> pixels[x, y] } }
+                }
+                assertEquals(4, states.distinct().size)
+                assertTrue(states.all { state -> state.any { it.alpha > 0f } })
+            }
+            for (x in listOf(24f, 72f, 120f, 168f)) {
+                scene.sendPointerEvent(PointerEventType.Press, Offset(x, 24f))
+                scene.sendPointerEvent(PointerEventType.Release, Offset(x, 24f))
+            }
+            assertEquals(3, clicks)
+        } finally {
+            scene.close()
+        }
+    }
+}

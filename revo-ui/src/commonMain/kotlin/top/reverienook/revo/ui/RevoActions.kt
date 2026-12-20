@@ -5,7 +5,6 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -132,7 +131,6 @@ fun RevoFab(
                 .clip(CircleShape)
                 .liquidHighlight(interaction, Color.White, radius = size * 0.7f)
                 .background(colors.accent)
-                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                 .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -151,6 +149,12 @@ fun RevoChip(
     val colors = RevoTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val shape = RevoTheme.corners.shape(9.dp)
+    val fill by animateColorAsState(
+        if (selected) colors.accent else colors.panelHi, RevoTheme.motion.colorSpec(), label = "chipFill",
+    )
+    val ink by animateColorAsState(
+        if (selected) colors.onAccent else colors.text, RevoTheme.motion.colorSpec(), label = "chipText",
+    )
     Box(
         modifier =
             modifier
@@ -158,9 +162,8 @@ fun RevoChip(
                 .pressScale(interaction, pressedScale = 0.93f)
                 .liquidLean(interaction, maxOffset = 3.dp)
                 .clip(shape)
-                .liquidHighlight(interaction, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
-                .background(colors.panelHi)
-                .then(if (selected) Modifier.border(1.dp, colors.accent.copy(alpha = 0.55f), shape) else Modifier)
+                .liquidHighlight(interaction, if (selected) colors.onAccent else Color.Unspecified, radius = 26.dp)
+                .background(fill)
                 .liquidSheen(selected)
                 .selectable(selected, interaction, indication = null, enabled = enabled, onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -168,7 +171,7 @@ fun RevoChip(
     ) {
         Text(
             text,
-            color = if (selected) colors.accent else colors.text,
+            color = ink,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
