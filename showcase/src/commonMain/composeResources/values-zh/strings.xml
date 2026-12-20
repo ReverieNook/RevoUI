@@ -18,4 +18,20 @@
     <string name="amber">杏橙</string>
     <string name="sage">鼠尾草</string>
     <string name="lagoon">湖青</string>
+    <string name="style">主题风格</string>
+    <string name="morandi">莫兰迪</string>
+    <string name="neutral">中性</string>
+    <string name="earth">暖土</string>
+    <string name="glow">鲜明</string>
+    <string name="contrast">对比度</string>
+    <string name="soft">柔和</string>
+    <string name="standard">标准</string>
+    <string name="high">高</string>
+    <string name="blur">背景模糊</string>
+    <string name="glass">玻璃样式</string>
+    <string name="bar">工具栏</string>
+    <string name="popup">弹层</string>
+    <string name="dock">悬浮栏</string>
+    <string name="wallpaper">壁纸取色</string>
+    <string name="unavailable">此设备不支持</string>
 </resources>

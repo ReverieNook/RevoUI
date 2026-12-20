@@ -8,8 +8,11 @@ minSdk = "23"
 compileSdk = "36"
 
 [libraries]
+haze = { module = "dev.chrisbanes.haze:haze", version = "1.7.2" }
+material-colors = { module = "com.materialkolor:material-color-utilities", version = "4.1.1" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
+compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }

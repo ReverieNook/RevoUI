@@ -18,4 +18,20 @@
     <string name="amber">Apricot</string>
     <string name="sage">Sage</string>
     <string name="lagoon">Lagoon</string>
+    <string name="style">Theme style</string>
+    <string name="morandi">Morandi</string>
+    <string name="neutral">Neutral</string>
+    <string name="earth">Earth</string>
+    <string name="glow">Glow</string>
+    <string name="contrast">Contrast</string>
+    <string name="soft">Soft</string>
+    <string name="standard">Standard</string>
+    <string name="high">High</string>
+    <string name="blur">Background blur</string>
+    <string name="glass">Glass style</string>
+    <string name="bar">Bar</string>
+    <string name="popup">Popup</string>
+    <string name="dock">Dock</string>
+    <string name="wallpaper">Wallpaper colors</string>
+    <string name="unavailable">Unavailable on this device</string>
 </resources>

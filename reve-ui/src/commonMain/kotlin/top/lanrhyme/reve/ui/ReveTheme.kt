@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Corner tokens and theme resolution adapted from ReveriePaint ui/theme/Theme.kt
 package top.lanrhyme.reve.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -10,75 +10,100 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class ReveMotion(val durationMillis: Int) {
-    Smooth(320), Fast(100), Off(0),
-}
-
+/** [accent] is a seed. Supply [primary] for a color already resolved by another theme. */
 @Immutable
 data class ReveStyle(
     val dark: Boolean = false,
     val accent: Color = Color(0xFF879ED1),
     val radius: Dp = 18.dp,
     val motion: ReveMotion = ReveMotion.Smooth,
+    val palette: RevePalette = RevePalette.Morandi,
+    val contrast: ReveContrast = ReveContrast.Standard,
+    val blurEnabled: Boolean = true,
+    val followWallpaper: Boolean = false,
+    val primary: Color = Color.Unspecified,
 ) {
-    val cardShape get() = RoundedCornerShape(radius.coerceIn(0.dp, 32.dp))
+    val corners = ReveCorners(radius.value / 18f)
+    val cardShape get() = RoundedCornerShape(corners.card)
 }
 
-private val LocalStyle = staticCompositionLocalOf { ReveStyle() }
+@Immutable
+class ReveCorners(scale: Float = 1f) {
+    val scale = if (scale.isFinite()) scale.coerceIn(0f, 1.6f) else 1f
+    val xs = 4.dp * this.scale
+    val sm = 8.dp * this.scale
+    val md = 12.dp * this.scale
+    val lg = 16.dp * this.scale
+    val card = 18.dp * this.scale
+    val panel = 20.dp * this.scale
+    val dialog = 24.dp * this.scale
+
+    fun shape(base: Dp) = RoundedCornerShape(base * scale)
+}
+
+internal val LocalReveStyle = compositionLocalOf { ReveStyle() }
+internal val LocalReveColors = compositionLocalOf {
+    buildThemeColors(false, monetPrimary(ReveStyle().accent, false))
+}
 
 object ReveTheme {
-    val current: ReveStyle
-        @Composable get() = LocalStyle.current
+    val current: ReveStyle @Composable get() = LocalReveStyle.current
+    val colors: ReveColors @Composable get() = LocalReveColors.current
+    val corners: ReveCorners @Composable get() = current.corners
+    val motion: ReveMotion @Composable get() = current.motion
+    val supportsBlur get() = platformSupportsBlur
+    val supportsWallpaper get() = platformSupportsWallpaper
 }
 
-internal fun foreground(background: Color): Color =
-    if (background.luminance() > 0.179f) Color.Black else Color.White
-
-/** Theme values stay local to their subtree, including in multiple desktop windows. */
 @Composable
 fun ReveTheme(style: ReveStyle = ReveStyle(), content: @Composable () -> Unit) {
-    val accent by animateColorAsState(
-        targetValue = style.accent,
-        animationSpec = tween(style.motion.durationMillis),
-        label = "Reve accent",
-    )
-    val base = if (style.dark) {
-        darkColorScheme(
-            background = Color(0xFF141416),
-            surface = Color(0xFF1E1E22),
-            surfaceVariant = Color(0xFF2A2A2E),
-            onSurface = Color(0xFFF5F5F7),
-            onSurfaceVariant = Color(0xFFB4B4BF),
-            outlineVariant = Color(0xFF38383F),
-        )
+    val wallpaper = if (style.followWallpaper && style.primary == Color.Unspecified) {
+        systemPrimary(style.dark)
     } else {
-        lightColorScheme(
-            background = Color(0xFFF2F2F7),
-            surface = Color.White,
-            surfaceVariant = Color(0xFFEEEEF3),
-            onSurface = Color(0xFF242426),
-            onSurfaceVariant = Color(0xFF656570),
-            outlineVariant = Color(0xFFE5E5EB),
+        null
+    }
+    // Keep expensive HCT conversion independent of slider, surface and motion changes.
+    val primary = remember(style.primary, wallpaper, style.accent, style.dark) {
+        when {
+            style.primary != Color.Unspecified -> style.primary
+            wallpaper != null -> wallpaper
+            else -> monetPrimary(style.accent, style.dark)
+        }
+    }
+    val colors = remember(primary, style.dark, style.contrast, style.palette) {
+        buildThemeColors(style.dark, primary, style.contrast, style.palette)
+    }
+    val scheme = remember(colors, style.dark) {
+        val base = if (style.dark) darkColorScheme() else lightColorScheme()
+        base.copy(
+            background = colors.bg,
+            onBackground = colors.text,
+            surface = colors.panel,
+            surfaceVariant = colors.panelHi,
+            onSurface = colors.text,
+            onSurfaceVariant = colors.subText,
+            outlineVariant = colors.hairline,
+            primary = colors.accent,
+            onPrimary = colors.onAccent,
+            primaryContainer = colors.panelHi,
+            onPrimaryContainer = colors.text,
+            error = colors.error,
+            scrim = colors.scrim,
         )
     }
-    val primary = if (style.dark) lerp(accent, Color.White, 0.22f) else lerp(accent, Color.Black, 0.34f)
-    val colors = base.copy(
-        primary = primary,
-        onPrimary = foreground(primary),
-        background = lerp(base.background, accent, 0.045f),
-        primaryContainer = lerp(base.surface, accent, if (style.dark) 0.24f else 0.16f),
-        onPrimaryContainer = base.onSurface,
-        onBackground = base.onSurface,
-    )
-    CompositionLocalProvider(LocalStyle provides style.copy(accent = accent)) {
-        MaterialTheme(colorScheme = colors, content = content)
+
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(
+            LocalReveStyle provides style,
+            LocalReveColors provides colors,
+            LocalIndication provides LiquidIndication,
+            content = content,
+        )
     }
 }

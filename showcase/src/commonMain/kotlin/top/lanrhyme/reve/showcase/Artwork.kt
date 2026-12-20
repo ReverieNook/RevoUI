@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.lanrhyme.reve.showcase
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -68,7 +70,8 @@ internal fun ResetGlyph() {
 @Composable
 internal fun Landscape(modifier: Modifier) {
     val style = ReveTheme.current
-    val accent = style.accent
+    val seed = if (style.followWallpaper) ReveTheme.colors.accent else style.accent
+    val accent by animateColorAsState(seed, style.motion.colorSpec(), label = "Landscape")
     val dark = style.dark
     val ink = Color(0xFF11182C)
     val horizon = if (dark) lerp(accent, ink, 0.30f) else Color(0xFFFFE4CC)

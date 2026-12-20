@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package top.lanrhyme.reve.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+internal expect val platformSupportsBlur: Boolean
+internal expect val platformSupportsWallpaper: Boolean
+
+@Composable
+internal expect fun systemPrimary(dark: Boolean): Color?
+
+@Composable
+internal expect fun rememberTick(): () -> Unit

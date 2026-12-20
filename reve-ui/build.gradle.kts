@@ -19,8 +19,11 @@ kotlin {
         commonMain.dependencies {
             api(libs.compose.runtime)
             api(libs.compose.ui)
-            implementation(libs.compose.foundation)
+            api(libs.compose.foundation)
+            api(libs.compose.animation)
             implementation(libs.compose.material3)
+            implementation(libs.haze)
+            implementation(libs.material.colors)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

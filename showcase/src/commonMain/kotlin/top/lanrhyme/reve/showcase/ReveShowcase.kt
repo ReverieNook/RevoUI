@@ -3,22 +3,24 @@ package top.lanrhyme.reve.showcase
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -53,48 +55,79 @@ fun ReveShowcase(onDarkModeChange: (Boolean) -> Unit = {}) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var radius by rememberSaveable { mutableIntStateOf(18) }
     var motion by rememberSaveable { mutableStateOf(ReveMotion.Smooth) }
+    var palette by rememberSaveable { mutableStateOf(RevePalette.Morandi) }
+    var contrast by rememberSaveable { mutableStateOf(ReveContrast.Standard) }
+    var glass by rememberSaveable { mutableStateOf(ReveGlass.Dock) }
+    var blur by rememberSaveable { mutableStateOf(true) }
+    var wallpaper by rememberSaveable { mutableStateOf(false) }
     val current = swatches[selected]
     LaunchedEffect(dark) { onDarkModeChange(dark) }
+    val style = ReveStyle(
+        dark = dark,
+        accent = current.color,
+        radius = radius.dp,
+        motion = motion,
+        palette = palette,
+        contrast = contrast,
+        blurEnabled = blur,
+        followWallpaper = wallpaper,
+    )
 
-    ReveTheme(ReveStyle(dark, current.color, radius.dp, motion)) {
+    ReveTheme(style) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
+            Modifier.fillMaxSize().background(ReveTheme.colors.bg).safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
             val wide = maxWidth >= 780.dp
-            val inset = if (wide) 36.dp else 20.dp
             Column(
                 Modifier.widthIn(max = 1000.dp).fillMaxWidth()
-                    .verticalScroll(rememberScrollState()).padding(inset),
+                    .verticalScroll(rememberScrollState()).padding(if (wide) 28.dp else 16.dp),
             ) {
                 Header {
                     dark = false
                     selected = 0
                     radius = 18
                     motion = ReveMotion.Smooth
+                    palette = RevePalette.Morandi
+                    contrast = ReveContrast.Standard
+                    glass = ReveGlass.Dock
+                    blur = true
+                    wallpaper = false
                 }
-                Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
-
+                Spacer(Modifier.height(if (wide) 24.dp else 16.dp))
                 val appearance: @Composable () -> Unit = {
                     AppearancePanel(
                         selected = selected,
-                        onSelect = { selected = it },
+                        onSelect = { selected = it; wallpaper = false },
                         onDarkChange = { dark = it },
                         onRadiusChange = { radius = it },
                         onMotionChange = { motion = it },
+                        onPaletteChange = { palette = it },
+                        onContrastChange = { contrast = it },
+                        onWallpaperChange = { wallpaper = it },
                     )
                 }
                 val preview: @Composable () -> Unit = {
-                    PreviewPanel(current, wide) { selected = (selected + 1) % swatches.size }
+                    PreviewPanel(
+                        swatch = current,
+                        wide = wide,
+                        glass = glass,
+                        onGlassChange = { glass = it },
+                        onBlurChange = { blur = it },
+                        onNext = {
+                            selected = (selected + 1) % swatches.size
+                            wallpaper = false
+                        },
+                    )
                 }
                 if (wide) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(Modifier.weight(1f)) { appearance() }
                         Column(Modifier.weight(1.12f)) { preview() }
                     }
                 } else {
                     preview()
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(20.dp))
                     appearance()
                 }
             }
@@ -109,31 +142,85 @@ private fun Header(onReset: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(
             stringResource(Res.string.brand),
-            color = MaterialTheme.colorScheme.onBackground,
+            color = ReveTheme.colors.text,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onReset) {
+        ReveButton(onClick = onReset, primary = false) {
             ResetGlyph()
-            Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.reset))
         }
     }
 }
 
 @Composable
-private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun Title(label: StringResource) {
     Text(
-        title,
+        stringResource(label),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+        color = ReveTheme.colors.text,
+        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
     )
-    Surface(shape = ReveTheme.current.cardShape, modifier = Modifier.fillMaxWidth()) {
+}
+
+// Grouped settings follow ReveriePaint's 3 dp gaps and smaller interior corners.
+@Composable
+private fun SettingCard(first: Boolean = false, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val corners = ReveTheme.corners
+    val inside = 6.dp * corners.scale
+    val top = if (first) corners.card else inside
+    val bottom = if (last) corners.card else inside
+    Surface(
+        shape = RoundedCornerShape(top, top, bottom, bottom),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(content = content)
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    label: StringResource,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 18.dp).heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Label(label)
+            if (!enabled) {
+                Text(stringResource(Res.string.unavailable), fontSize = 12.sp, color = ReveTheme.colors.subText)
+            }
+        }
+        ReveSwitch(
+            checked, onChange,
+            Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {},
+            enabled = enabled,
+        )
+    }
+}
+
+@Composable
+private fun Label(label: StringResource, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(label), modifier,
+        color = ReveTheme.colors.text, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+    )
+}
+
+@Composable
+private fun Choice(label: StringResource, labels: List<StringResource>, index: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Label(label)
+        Spacer(Modifier.height(8.dp))
+        ReveSegmentedBar(labels.map { stringResource(it) }, index, onSelect)
     }
 }
 
@@ -144,103 +231,146 @@ private fun AppearancePanel(
     onDarkChange: (Boolean) -> Unit,
     onRadiusChange: (Int) -> Unit,
     onMotionChange: (ReveMotion) -> Unit,
+    onPaletteChange: (RevePalette) -> Unit,
+    onContrastChange: (ReveContrast) -> Unit,
+    onWallpaperChange: (Boolean) -> Unit,
 ) {
     val style = ReveTheme.current
-    val colors = MaterialTheme.colorScheme
-    val inset = Modifier.fillMaxWidth().padding(horizontal = 22.dp)
-    Panel(stringResource(Res.string.appearance)) {
-        Row(
-            Modifier.toggleable(style.dark, role = Role.Switch, onValueChange = onDarkChange)
-                .then(inset).heightIn(min = 72.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(stringResource(Res.string.dark_mode))
-            ReveSwitch(checked = style.dark, onCheckedChange = null)
+    Title(Res.string.appearance)
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        SettingCard(first = true) { SwitchRow(Res.string.dark_mode, style.dark, onDarkChange) }
+        if (ReveTheme.supportsWallpaper) {
+            SettingCard { SwitchRow(Res.string.wallpaper, style.followWallpaper, onWallpaperChange) }
         }
-        HorizontalDivider(inset, color = colors.outlineVariant)
-        Column(inset.padding(vertical = 15.dp)) {
-            Text(stringResource(Res.string.accent))
-            Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                swatches.forEachIndexed { index, swatch ->
-                    val name = stringResource(swatch.name)
-                    val active = index == selected
-                    Box(
-                        Modifier.weight(1f, fill = false).size(48.dp).clip(CircleShape)
-                            .semantics { contentDescription = name }
-                            .selectable(active, role = Role.RadioButton) { onSelect(index) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val outline = if (active) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier
-                        Box(
-                            Modifier.widthIn(max = 42.dp).fillMaxWidth().aspectRatio(1f).then(outline)
-                                .padding(5.dp).background(swatch.color, CircleShape),
-                        )
-                    }
+        SettingCard { Swatches(if (style.followWallpaper) -1 else selected, onSelect) }
+        SettingCard {
+            Choice(
+                Res.string.style,
+                listOf(Res.string.morandi, Res.string.neutral, Res.string.earth, Res.string.glow),
+                style.palette.ordinal,
+            ) { onPaletteChange(RevePalette.entries[it]) }
+        }
+        SettingCard {
+            Choice(
+                Res.string.contrast,
+                listOf(Res.string.soft, Res.string.standard, Res.string.high),
+                style.contrast.ordinal,
+            ) { onContrastChange(ReveContrast.entries[it]) }
+        }
+        SettingCard {
+            Column(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp, bottom = 4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Label(Res.string.radius)
+                    Text(
+                        stringResource(Res.string.dp_value, style.corners.card.value.roundToInt()),
+                        color = ReveTheme.colors.accent,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                    )
                 }
-            }
-        }
-        HorizontalDivider(inset, color = colors.outlineVariant)
-        Column(inset.padding(top = 16.dp, bottom = 6.dp)) {
-            val label = stringResource(Res.string.radius)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label)
-                Text(
-                    stringResource(Res.string.dp_value, style.radius.value.roundToInt()),
-                    color = colors.primary,
-                    fontWeight = FontWeight.Medium,
+                val label = stringResource(Res.string.radius)
+                ReveSlider(
+                    value = style.corners.card.value,
+                    onValueChange = { onRadiusChange(it.roundToInt()) },
+                    valueRange = 0f..28.8f,
+                    modifier = Modifier.semantics { contentDescription = label },
                 )
             }
-            ReveSlider(
-                value = style.radius.value,
-                onValueChange = { onRadiusChange(it.roundToInt()) },
-                valueRange = 0f..32f,
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-            )
         }
-        HorizontalDivider(inset, color = colors.outlineVariant)
-        Column(inset.padding(top = 16.dp, bottom = 22.dp)) {
-            Text(stringResource(Res.string.motion))
-            Spacer(Modifier.height(12.dp))
-            ReveSegmentedBar(
-                labels = listOf(
-                    stringResource(Res.string.smooth),
-                    stringResource(Res.string.fast),
-                    stringResource(Res.string.off),
-                ),
-                selectedIndex = style.motion.ordinal,
-                onSelect = { onMotionChange(ReveMotion.entries[it]) },
-            )
+        SettingCard(last = true) {
+            Choice(
+                Res.string.motion,
+                listOf(Res.string.smooth, Res.string.fast, Res.string.off),
+                style.motion.ordinal,
+            ) { onMotionChange(ReveMotion.entries[it]) }
         }
     }
 }
 
 @Composable
-private fun PreviewPanel(swatch: Swatch, wide: Boolean, onNext: () -> Unit) {
-    Panel(stringResource(Res.string.preview)) {
-        Landscape(Modifier.fillMaxWidth().height(if (wide) 296.dp else 162.dp))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = if (wide) 104.dp else 86.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(swatch.name),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    swatch.hex,
-                    modifier = Modifier.padding(top = 3.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+        Label(Res.string.accent)
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+            swatches.forEachIndexed { index, swatch ->
+                val name = stringResource(swatch.name)
+                val source = remember { MutableInteractionSource() }
+                val active = index == selected
+                Box(
+                    Modifier.weight(1f, fill = false).size(48.dp)
+                        .pressScale(source, 0.90f).liquidLean(source, 2.dp)
+                        .clip(CircleShape).semantics { contentDescription = name }
+                        .selectable(active, source, indication = null, role = Role.RadioButton) { onSelect(index) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val ring = if (active) Modifier.border(2.dp, ReveTheme.colors.accent, CircleShape) else Modifier
+                    Box(
+                        Modifier.widthIn(max = 42.dp).fillMaxWidth().aspectRatio(1f).then(ring)
+                            .padding(5.dp).clip(CircleShape).liquidHighlight(source, Color.White)
+                            .liquidSheen(active).background(swatch.color),
+                    )
+                }
             }
-            ReveButton(onClick = onNext) { Text(stringResource(Res.string.next_color)) }
         }
+    }
+}
+
+@Composable
+private fun PreviewPanel(
+    swatch: Swatch,
+    wide: Boolean,
+    glass: ReveGlass,
+    onGlassChange: (ReveGlass) -> Unit,
+    onBlurChange: (Boolean) -> Unit,
+    onNext: () -> Unit,
+) {
+    val style = ReveTheme.current
+    val colors = ReveTheme.colors
+    Title(Res.string.preview)
+    ReveGlassHost(
+        modifier = Modifier.fillMaxWidth().height(if (wide) 326.dp else 225.dp).clip(style.cardShape),
+        background = { Landscape(Modifier.fillMaxSize()) },
+    ) {
+        ReveGlassSurface(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp).fillMaxWidth().liquidJelly(6.dp),
+            glass = glass,
+            shape = RoundedCornerShape(
+                when (glass) {
+                    ReveGlass.Bar -> style.corners.md
+                    ReveGlass.Popup -> style.corners.dialog
+                    ReveGlass.Dock -> style.corners.panel
+                },
+            ),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 74.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val display = if (style.followWallpaper) Swatch(Res.string.wallpaper, colors.accent) else swatch
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(display.name), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(display.hex, fontSize = 12.sp, color = colors.subText)
+                }
+                ReveButton(onClick = onNext) { Text(stringResource(Res.string.next_color)) }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    SettingCard(first = true) {
+        SwitchRow(
+            Res.string.blur,
+            checked = style.blurEnabled && ReveTheme.supportsBlur,
+            onChange = onBlurChange,
+            enabled = ReveTheme.supportsBlur,
+        )
+    }
+    Spacer(Modifier.height(3.dp))
+    SettingCard(last = true) {
+        Choice(
+            Res.string.glass,
+            listOf(Res.string.bar, Res.string.popup, Res.string.dock),
+            glass.ordinal,
+        ) { onGlassChange(ReveGlass.entries[it]) }
     }
 }
