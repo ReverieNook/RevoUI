@@ -46,7 +46,13 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
     val entries = remember(group) {
         val items = Component.entries
         if (group == ComponentGroup.Layout) {
-            items.sortedBy { if (it == Component.ScrollIndicator || it == Component.GlassBorder) 0 else 1 }
+            items.sortedBy {
+                when (it) {
+                    Component.ScrollIndicator, Component.FloatingPanel -> 0
+                    Component.GlassBorder -> 1
+                    else -> 2
+                }
+            }
         } else items
     }
     val matches = entries.filter { entry ->
@@ -56,6 +62,7 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
         val alias = when (entry) {
             Component.Checkbox, Component.TriStateCheckbox -> stringResource(Res.string.catalog_checkbox_alias)
             Component.ScrollIndicator -> stringResource(Res.string.scroll_alias)
+            Component.FloatingPanel -> stringResource(Res.string.floating_alias)
             Component.GlassBorder -> stringResource(Res.string.rim_alias)
             Component.GlassCard -> stringResource(Res.string.catalog_glass_alias)
             Component.TextButton -> stringResource(Res.string.catalog_light_alias)

@@ -132,16 +132,16 @@ fun Modifier.glassBorder(
 }
 
 @Composable
-internal fun Modifier.glassSurface(glass: RevoGlass, shape: Shape): Modifier =
-    clip(shape).glassBackground(glass).glassBorder(shape)
+internal fun Modifier.glassSurface(glass: RevoGlass, shape: Shape, opacity: Float? = null): Modifier =
+    clip(shape).glassBackground(glass, opacity).glassBorder(shape)
 
 @Composable
-private fun Modifier.glassBackground(glass: RevoGlass): Modifier {
+private fun Modifier.glassBackground(glass: RevoGlass, opacity: Float?): Modifier {
     val colors = RevoTheme.colors
     val source = LocalGlassSource.current
     return if (source != null && RevoTheme.current.blurEnabled) {
-        val style = remember(colors, glass) {
-            val alpha = glass.tintAlpha(colors.panel.luminance() < 0.5f)
+        val style = remember(colors, glass, opacity) {
+            val alpha = opacity ?: glass.tintAlpha(colors.panel.luminance() < 0.5f)
             val tint = colors.panel.copy(alpha = alpha)
             HazeStyle(
                 backgroundColor = if (glass == RevoGlass.Dock) colors.bg else tint,
@@ -152,6 +152,6 @@ private fun Modifier.glassBackground(glass: RevoGlass): Modifier {
         }
         hazeEffect(state = source, style = style)
     } else {
-        background(colors.panel.copy(alpha = 0.94f))
+        background(colors.panel.copy(alpha = opacity ?: 0.94f))
     }
 }

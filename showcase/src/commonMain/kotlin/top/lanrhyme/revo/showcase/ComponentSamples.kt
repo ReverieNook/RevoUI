@@ -91,6 +91,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
             }
         }
         Component.ScrollIndicator -> ScrollIndicatorSample()
+        Component.FloatingPanel -> FloatingPanelSample()
         Component.GlassBorder -> GlassBorderSample()
         Component.MenuItem -> MenuItemSample()
         Component.RadioRow -> RadioRowSample()

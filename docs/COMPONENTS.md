@@ -9,7 +9,7 @@
 | 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
-| 列表与输入 | [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [快捷滑块与滚动](#快捷滑块与滚动) |
+| 列表与输入 | [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
 | 反馈与动画 | [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 操作、筛选与分页
@@ -156,6 +156,33 @@ Box(
 - `RevoScrollIndicator` 和 `RevoTopRightScrollIndicator` 支持 `ScrollState`、`LazyListState` 和 `LazyGridState`
 - 抓住滑块时保留手指的落点，列表和网格每帧只处理最新位置，抬手前的最后一段位移也会生效
 - 鼠标移入可见的滚动条时，轨道稍微加宽并保持显示，鼠标移出且停止滚动一秒后淡出，`alwaysVisible = true` 在有内容可滚动时保持显示，完整代码见 [滚动示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ScrollSamples.kt)
+
+## 浮动面板
+
+在「组件 → 布局 → 浮动面板」里换一组画面配色，拖动横条移动面板，轻点横条收成色球，色球也能拖动
+
+![浮动调色板选色、调透明度、移动、缩放与收起实录](screenshots/floating-panel.gif)
+
+```kotlin
+val panel = rememberRevoFloatingPanelState(216.dp, 120.dp)
+Box(Modifier.fillMaxWidth().height(256.dp)) {
+    RevoFloatingPanel(
+        gripDescription = if (panel.collapsed) "Expand" else "Move or collapse",
+        state = panel,
+        resizeDescription = "Resize",
+        collapsedContent = { Text("Aa") },
+    ) {
+        Text("Typography", Modifier.padding(16.dp))
+    }
+}
+```
+
+- `modifier` 定义可移动的范围，初始宽高指玻璃面板本身，顶部把手单独占位
+- 提供 `collapsedContent` 启用收起，提供 `resizeDescription` 显示右下角手柄，`minWidth` 和 `minHeight` 限制最小尺寸
+- 空白区域的点击交给下层内容，面板显隐和操作按钮由宿主自行实现
+- 放在 `RevoGlassHost` 里可模糊背景，`opacity` 只改变底色透明度，省略时沿用弹层默认值
+- 拖动后记住最近两条边的距离，窗口变窄时临时缩小，恢复空间后回到原尺寸
+- 把收起后仍需保留的数据放在面板外，完整用法见 [调色面板示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/FloatingPanelSample.kt)
 
 ## 液态分段栏与玻璃导航栏
 

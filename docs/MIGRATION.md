@@ -123,6 +123,18 @@
 - 导航增加 `RevoBreadcrumbs` 与 `RevoPagination`，收窄窗口时保留上级目录入口与当前页
 - 布局与反馈增加 `RevoAvatar`、`RevoAvatarGroup` 与 `RevoBanner`
 
+## 浮动面板
+
+对照 [ReveriePaint 94a98d1ec607](https://github.com/LanRhyme/ReveriePaint/tree/94a98d1ec607) 的 `ui/painting/` 和 `model/FloatingWindowClamp.kt`
+
+| 原实现 | Revo UI 实现 | 适配内容 |
+|---|---|---|
+| `FloatingPillHandle.kt`、`FloatingResizeHandle.kt` | `FloatingPanelHandles.kt` | 外置把手宽度为面板的 26%，按下缩放至 92%，右下角双斜线扩大命中范围 |
+| `FloatingPanelTransition.kt`、`MixingPaletteWindow.kt` | `RevoFloatingPanel` | 以顶部中心为缩放原点，收起为可拖动的 46 dp 色球或自定义内容，支持关闭动效 |
+| `FloatingWindowClamp.kt` | `RevoFloatingPanelState` | 保留最近边距，按宿主可用范围约束整个面板，位置与尺寸通过 `rememberSaveable` 保存 |
+
+[展示应用](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/FloatingPanelSample.kt) 在面板内组合色块与滑块，显隐、操作按钮、画布避让和绘画工具状态由宿主处理
+
 ## 配色与圆角
 
 - 以现有预设色 `#879ED1` 作为首个演示种子，保留莫兰迪染色、中性、暖土色和鲜明四种风格对应的原始配色计算
@@ -183,6 +195,7 @@
 - [微光渲染测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/GlassBorderTest.kt) 检查深浅色边缘、按钮例外、关闭模糊时的玻璃底板、对话框开关与分段栏按压亮度
 - [横拖测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/LiquidBarDragTest.kt) 覆盖横拖后上下越界、抬手坐标更新、纵向滚动及拖过槽位时的图标重组和测量次数
 - [渐隐测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/FeatherEdgeTest.kt) 对比纯色背景的边缘渐变与离屏遮罩的渲染结果
+- [浮动面板测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoFloatingPanelTest.kt) 覆盖鼠标与触摸拖动、缩放、收起、贴边展开和父列表滚动冲突
 - [导航栏测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/NavigationBarTest.kt) 逐帧检查轻点当前项时胶囊的抬升与复位，覆盖双向布局的点击、拖动、禁用项和纵向滚动取消
 - [状态回弹测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoBounceTest.kt) 覆盖压缩、越过原尺寸、归位与关闭动效
 - [标签栏测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/TabRowTest.kt) 对比相邻和跨项切换的拉伸幅度，检查中途反向、左右布局、关闭动效与标签数量变化

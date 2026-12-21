@@ -268,6 +268,13 @@
     <string name="switch_on">开启</string>
     <string name="switch_off">关闭</string>
     <string name="demo_scrollindicator">滚动条</string>
+    <string name="demo_floatingpanel">浮动面板</string>
+    <string name="floating_alias">悬浮面板 浮窗 悬浮窗 拖拽 缩放</string>
+    <string name="floating_grip">拖动面板或轻点收起</string>
+    <string name="floating_expand">拖动面板或轻点展开</string>
+    <string name="floating_resize">调整面板大小</string>
+    <string name="floating_opacity">不透明度</string>
+    <string name="floating_hint">拖动顶部横条移动，轻点收起，拖右下角调整大小</string>
     <string name="demo_glassborder">微光边框</string>
     <string name="demo_menuitem">菜单操作项</string>
     <string name="demo_radiorow">单选列表行</string>

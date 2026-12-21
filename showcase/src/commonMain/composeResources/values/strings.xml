@@ -268,6 +268,13 @@
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="demo_scrollindicator">Scroll indicator</string>
+    <string name="demo_floatingpanel">Floating panel</string>
+    <string name="floating_alias">Floating window draggable resize</string>
+    <string name="floating_grip">Move or collapse panel</string>
+    <string name="floating_expand">Move or expand panel</string>
+    <string name="floating_resize">Resize panel</string>
+    <string name="floating_opacity">Opacity</string>
+    <string name="floating_hint">Drag the top handle to move, tap to collapse, or drag the corner to resize</string>
     <string name="demo_glassborder">Glass border</string>
     <string name="demo_menuitem">Menu action</string>
     <string name="demo_radiorow">Radio row</string>

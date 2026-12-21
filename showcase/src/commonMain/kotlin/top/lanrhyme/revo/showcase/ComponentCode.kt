@@ -233,6 +233,19 @@ internal val Component.sample: String
                 Box(Modifier.fillMaxSize().background(RevoTheme.colors.accent))
             }
         """
+        Component.FloatingPanel -> """
+            val panel = rememberRevoFloatingPanelState(216.dp, 120.dp)
+            Box(Modifier.fillMaxWidth().height(256.dp)) {
+                RevoFloatingPanel(
+                    gripDescription = if (panel.collapsed) "Expand" else "Move or collapse",
+                    state = panel,
+                    resizeDescription = "Resize",
+                    collapsedContent = { Text("Aa") },
+                ) {
+                    Text("Typography", Modifier.padding(16.dp))
+                }
+            }
+        """
         Component.GlassSurface -> """
             RevoGlassHost(
                 Modifier.fillMaxWidth().height(140.dp),

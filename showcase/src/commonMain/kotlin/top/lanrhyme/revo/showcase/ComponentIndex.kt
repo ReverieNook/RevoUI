@@ -51,6 +51,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     NavigationBar(ComponentGroup.Navigation, Res.string.demo_navigationbar),
     Carousel(ComponentGroup.Navigation, Res.string.demo_carousel),
     MediaCard(ComponentGroup.Layout, Res.string.demo_mediacard),
+    FloatingPanel(ComponentGroup.Layout, Res.string.demo_floatingpanel),
     GlassSurface(ComponentGroup.Layout, Res.string.demo_glasssurface),
     ListItem(ComponentGroup.Layout, Res.string.demo_listitem),
     SettingGroup(ComponentGroup.Layout, Res.string.demo_settinggroup),
@@ -92,6 +93,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
         GlassCard -> listOf("Modifier.liquidJelly")
+        FloatingPanel -> listOf("RevoFloatingPanelState", "rememberRevoFloatingPanelState")
         GlassSurface -> listOf("RevoGlassHost", "RevoTheme")
         ScrollIndicator -> listOf("RevoTopRightScrollIndicator", "ScrollState", "LazyListState", "LazyGridState")
         Button, TextButton -> listOf("Modifier.liquidHighlight", "Modifier.pressScale", "Modifier.pressGrow")
