@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -53,11 +54,12 @@ class ShowcasePagesTest {
             }
             repeat(12) { opacity() }
             repeat(2) {
-                current.intValue = 1
+                // Apply page changes before the scene advances its synthetic frame clock.
+                Snapshot.withMutableSnapshot { current.intValue = 1 }
                 val frames = List(60) { opacity() }
                 assertTrue(frames.any { it in 0.05f..0.95f })
                 assertEquals(1f, frames.last())
-                current.intValue = 0
+                Snapshot.withMutableSnapshot { current.intValue = 0 }
                 repeat(4) { opacity() }
                 assertEquals(0f, opacity())
             }
@@ -100,12 +102,13 @@ class ShowcasePagesTest {
                 frame().close()
             }
             frame().close()
-            current.intValue = 2 // Select before warm-up has completed.
+            // Select before warm-up has completed.
+            Snapshot.withMutableSnapshot { current.intValue = 2 }
             repeat(15) { frame().close() }
             val initial = measures.toList()
             val order = listOf(0, 1, 3, 2, 0)
             for (index in order) {
-                current.intValue = index
+                Snapshot.withMutableSnapshot { current.intValue = index }
                 repeat(3) { frame().close() }
                 frame().use { assertEquals(colors[index], it.toComposeImageBitmap().toPixelMap()[20, 50]) }
                 if (index == 0) tap(215f) // Empty on this page, covered by buttons on all the others.
