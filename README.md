@@ -58,6 +58,16 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 
 ## 接入组件
 
+Maven Central 坐标为 `top.reverienook.revo:revo-ui`，首版发布前可用下方源码方式接入，或按 [发布指南](docs/PUBLISHING.md#无密钥检查) 生成本地 Maven 仓库
+
+正式发布后，在 `commonMain.dependencies` 中使用 [Central 构件页](https://central.sonatype.com/artifact/top.reverienook.revo/revo-ui) 已列出的版本
+
+```kotlin
+implementation("top.reverienook.revo:revo-ui:<version>")
+```
+
+### 源码接入
+
 将 RevoUI 克隆到与现有 Compose Multiplatform 项目同级的目录，在项目的 `settings.gradle.kts` 中加入以下配置
 
 ```kotlin
@@ -139,7 +149,7 @@ Android 12 及以上和桌面 JVM 支持背景模糊，旧版 Android 会提高�
 ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 ```
 
-[依赖版本](gradle/libs.versions.toml) · [首版规划](docs/PLAN.md) · [迁移清单](docs/MIGRATION.md)
+[依赖版本](gradle/libs.versions.toml) · [首版规划](docs/PLAN.md) · [迁移清单](docs/MIGRATION.md) · [发布到 Maven Central](docs/PUBLISHING.md)
 
 ## 许可
 

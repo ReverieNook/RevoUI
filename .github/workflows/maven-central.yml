@@ -1,0 +1,95 @@
+name: Maven Central
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-central-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Android and desktop publications
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check version and release commit
+        shell: bash
+        run: |
+          version=$(sed -n 's/^revoVersion=//p' gradle.properties)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$ ]]; then
+            echo "::error::Invalid revoVersion in gradle.properties"
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+              echo "::error::Release tag must match v$version"
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor HEAD origin/main; then
+              echo "::error::Release commit is not on main"
+              exit 1
+            fi
+          fi
+          echo "REVO_VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Test library and build showcase
+        run: |
+          ./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest \
+            :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
+
+      - name: Check the local Maven repository without release secrets
+        run: |
+          ./gradlew :revo-ui:publishAllPublicationsToVerificationRepository
+          python3 scripts/check_publication.py "$REVO_VERSION"
+
+  publish:
+    name: Sign and release to Maven Central
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'ReverieNook/RevoUI'
+    environment: maven-central
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      - name: Publish signed artifacts and wait for Central
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_mavenCentralUsername:?Missing MAVEN_CENTRAL_USERNAME}"
+          : "${ORG_GRADLE_PROJECT_mavenCentralPassword:?Missing MAVEN_CENTRAL_PASSWORD}"
+          : "${ORG_GRADLE_PROJECT_signingInMemoryKey:?Missing SIGNING_KEY}"
+          : "${ORG_GRADLE_PROJECT_signingInMemoryKeyPassword:?Missing SIGNING_PASSWORD}"
+          ./gradlew --no-daemon --no-configuration-cache -PrevoCentral=true \
+            -PSONATYPE_CLOSE_TIMEOUT_SECONDS=1800 :revo-ui:publishAndReleaseToMavenCentral

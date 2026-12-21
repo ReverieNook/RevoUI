@@ -4,6 +4,8 @@ kotlin = "2.4.21"
 compose = "1.11.1"
 material3 = "1.9.0"
 activity = "1.12.4"
+dokka = "2.3.1"
+mavenPublish = "0.37.0"
 minSdk = "23"
 compileSdk = "36"
 
@@ -19,6 +21,8 @@ compose-resources = { module = "org.jetbrains.compose.components:components-reso
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 
 [plugins]
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

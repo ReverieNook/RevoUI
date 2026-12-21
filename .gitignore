@@ -6,3 +6,9 @@ local.properties
 **/build/
 *.hprof
 .DS_Store
+
+# Keep exported signing keys and local credentials out of Git
+*.asc
+*.gpg
+*.kbx
+.env
