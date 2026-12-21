@@ -2,14 +2,11 @@
 package top.lanrhyme.revo.showcase
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,9 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -411,25 +405,17 @@ private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
         Label(Res.string.accent)
         Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             swatches.forEachIndexed { index, swatch ->
-                val name = stringResource(swatch.name)
-                val source = remember { MutableInteractionSource() }
-                val active = index == selected
-                Box(
-                    Modifier.weight(1f, fill = false).size(48.dp)
-                        .pressScale(source, 0.90f).liquidLean(source, 2.dp)
-                        .clip(CircleShape).revoHover().semantics { contentDescription = name }
-                        .selectable(active, source, indication = null, role = Role.RadioButton) { onSelect(index) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val ring = if (active) Modifier.border(2.dp, RevoTheme.colors.accent, CircleShape) else Modifier
-                    Box(
-                        Modifier.widthIn(max = 42.dp).fillMaxWidth().aspectRatio(1f).then(ring)
-                            .padding(5.dp).clip(CircleShape).liquidHighlight(source, Color.White)
-                            .liquidSheen(active).background(swatch.color),
-                    )
-                }
+                RevoSettingColorSwatch(
+                    color = swatch.color,
+                    description = stringResource(swatch.name),
+                    selected = selected == index,
+                    onClick = { onSelect(index) },
+                )
             }
         }
     }

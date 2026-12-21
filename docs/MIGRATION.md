@@ -90,6 +90,7 @@
 | `SettingGroup`、`settingGroupShape` | `RevoSettingGroup`、`RevoSettingCategoryTitle` | 按实际声明的行自动计算首尾，间隙 3 dp，内外圆角跟随主题缩放 |
 | `SettingNavGroupItem`、`SettingValueGroupItem` | `RevoSettingNavigation`、`RevoSettingValue` | 保留选中色、图标、摘要和尾部角标，方向箭头跟随布局方向 |
 | `SettingSwitchGroupItem`、`SettingRadioGroupItem` | `RevoSettingSwitch`、`RevoRadioRow` | 整行可操作，开关保留拖动，单选组使用 `Modifier.selectableGroup()` |
+| `ThemeSettingsSubPage.kt` 的调色板 | `RevoSettingColorSwatch` | 38 dp 圆形色块，选中时显示 2.5 dp 主色描边和对勾，自定义入口显示加号，宿主负责取色弹窗 |
 | 下拉、分段和滑块设置项 | `RevoSettingDropdown`、`RevoSettingSegment`、`RevoSettingSlider` | 复用原有弹层、液态分段栏和滑块，下拉按索引区分重名选项 |
 | `SettingInfoCard`、`SettingSubPageHeader` | `RevoSettingInfoCard`、`RevoSettingHeader` | 保留强调色短线与分级标题，导航按钮由宿主提供 |
 | 设置目录和子页面 | `RevoSettingsLayout` | 支持双栏与单栏，目录和各详情独立记录滚动位置 |

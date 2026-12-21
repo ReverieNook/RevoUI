@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,6 +11,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
@@ -44,6 +46,39 @@ class CatalogInteractionTest {
     private fun ImageComposeScene.tap(x: Int, y: Int = 22) {
         pointer(PointerEventType.Press, x, y)
         pointer(PointerEventType.Release, x, y)
+    }
+
+    @Test
+    fun settingSwatchesStayRoundAndDistinguishSelectionFromOpeningThePicker() {
+        val actions = mutableListOf<String>()
+        val scene = scene(152, 38) {
+            Row(Modifier.background(Color.Magenta)) {
+                RevoSettingColorSwatch(Color.Black, "Black", { actions.add("black") })
+                RevoSettingColorSwatch(Color.White, "White", { actions.add("white") }, selected = true)
+                RevoSettingColorSwatch(Color.Red, "Custom", { actions.add("open") }, custom = true)
+                RevoSettingColorSwatch(Color.Black, "Custom", { actions.add("edit") }, selected = true, custom = true)
+            }
+        }
+        try {
+            scene.render().use { image ->
+                val pixels = image.toComposeImageBitmap().toPixelMap()
+                // No inset on the fill, and no selection ring on an unselected dot.
+                assertEquals(Color.Magenta, pixels[3, 3])
+                assertEquals(Color.Black, pixels[1, 19])
+                assertEquals(Color.Black, pixels[19, 19])
+                assertEquals(Color.White, pixels[42, 19])
+                assertEquals(pixels[39, 19], pixels[115, 19])
+                assertTrue(pixels[39, 19] != Color.White)
+                // Opposite ink on light and dark checks, plus at the center of the picker.
+                assertTrue((50..64).any { pixels[it, 20].luminance() < 0.5f })
+                assertTrue((126..140).any { pixels[it, 20].luminance() > 0.5f })
+                assertTrue(pixels[95, 19].luminance() < pixels[87, 19].luminance())
+            }
+            for (i in 0..3) scene.tap(19 + i * 38, 19)
+            assertEquals(listOf("black", "white", "open", "edit"), actions)
+        } finally {
+            scene.close()
+        }
     }
 
     @Test
