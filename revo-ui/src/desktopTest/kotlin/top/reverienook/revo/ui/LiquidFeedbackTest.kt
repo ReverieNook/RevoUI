@@ -52,6 +52,39 @@ class LiquidFeedbackTest {
     }
 
     @Test
+    fun pressedNavigationKeepsTheSelectionFlushWithBothEdges() {
+        for (dark in listOf(false, true)) {
+            var clicks = 0
+            val scene = ImageComposeScene(320, 80) {
+                RevoTheme(RevoStyle(dark = dark)) {
+                    RevoSettingCard {
+                        RevoSettingNavigation("Selected", { clicks++ }, Modifier.fillMaxSize(), selected = true)
+                    }
+                }
+            }
+            try {
+                val point = Offset(150f, 40f)
+                val resting = scene.frame(0)[2, 40]
+                scene.sendPointerEvent(PointerEventType.Press, point, type = PointerType.Touch)
+                for (frame in 1L..36L) {
+                    val pixels = scene.frame(frame * 16)
+                    assertEquals(resting, pixels[2, 40], "Left edge at frame $frame, dark=$dark")
+                    assertEquals(resting, pixels[317, 40], "Right edge at frame $frame, dark=$dark")
+                }
+                scene.sendPointerEvent(PointerEventType.Release, point, type = PointerType.Touch)
+                for (frame in 37L..66L) {
+                    val pixels = scene.frame(frame * 16)
+                    assertEquals(resting, pixels[2, 40])
+                    assertEquals(resting, pixels[317, 40])
+                }
+                assertEquals(1, clicks)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
     fun buttonsHaveDistinctPressedSizesAndReturnToRest() {
         for ((variant, pressedWidth) in listOf("primary" to 206, "secondary" to 194, "text" to 188)) {
             val scene = ImageComposeScene(250, 80) {

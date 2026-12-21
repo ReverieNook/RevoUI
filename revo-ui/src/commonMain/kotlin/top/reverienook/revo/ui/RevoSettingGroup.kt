@@ -168,10 +168,12 @@ fun RevoSettingNavigation(
         colors.accent.copy(alpha = if (selected) 0.15f else 0f), RevoTheme.motion.colorSpec(), label = "settingTint",
     )
     RevoSettingItem(
-        title, modifier.pressScale(source).background(tint)
+        // Keep the selected fill and hit area stationary while the row content springs.
+        title, modifier.background(tint)
             .revoHover(enabled, color = if (selected && !RevoTheme.current.dark) Color.White else Color.Unspecified)
             .semantics { if (selected) this.selected = true }
-            .clickable(enabled = enabled, role = Role.Button, interactionSource = source, onClick = onClick),
+            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .pressScale(source, pressedScale = 0.985f),
         summary, icon, enabled, selected,
     ) {
         if (!badge.isNullOrBlank()) {
