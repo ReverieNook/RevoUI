@@ -8,8 +8,17 @@
 </p>
 
 <p align="center">
-  <a href="#快速启动">运行</a> ·
-  <a href="#接入组件">接入</a> ·
+  <a href="https://central.sonatype.com/artifact/io.github.reverienook/revo-ui">
+    <img src="https://img.shields.io/maven-central/v/io.github.reverienook/revo-ui?label=Maven%20Central&amp;color=496398" alt="Revo UI 在 Maven Central 的最新版本" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-5b709e" alt="GPL-3.0-or-later" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="#接入组件">接入组件</a> ·
+  <a href="#快速启动">运行展示应用</a> ·
   <a href="docs/COMPONENTS.md">组件指南</a> ·
   <a href="docs/MIGRATION.md">迁移记录</a>
 </p>
@@ -19,12 +28,60 @@
   <img src="docs/screenshots/desktop.png" width="70%" alt="桌面端深色组件目录，双栏并排展示按钮、开关、滑块和玻璃卡片" />
 </p>
 
-展示应用提供 **72 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
+## 接入组件
 
-- **浏览示例**　[分裂按钮、评分、筛选标签、面包屑、分页、头像与横幅提示](docs/COMPONENTS.md#操作筛选与分页)
-- **查找组件**　按名称或 API 搜索，例如 `星级评分`、`滚动条` 或 `RevoAvatarGroup`
-- **复制代码**　点卡片右上角的代码图标，复制 Kotlin 示例或重置当前控件
-- **适配窗口**　界面支持中英文，窗口宽度达到 780 dp 时组件目录切换为双栏，放不下的分类收进菜单
+[Revo UI 0.1.0-alpha01](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.0-alpha01) 已发布到 Maven Central，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
+
+在 Compose Multiplatform 项目的 `settings.gradle.kts` 中确认已配置以下仓库
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+```
+
+在共享模块的 `build.gradle.kts` 中添加依赖，Gradle 会根据目标平台选择 Android AAR 或桌面 JAR
+
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("io.github.reverienook:revo-ui:0.1.0-alpha01")
+        }
+    }
+}
+```
+
+从[本地源码](#源码接入)切换到发布版时，移除 RevoUI 的 `includeBuild` 配置，保留 `top.reverienook.revo.ui` 下的所有导入
+
+### 第一个标签栏
+
+把下面的代码放入 `commonMain`，在界面中调用 `TimeTabs()`，试着从白昼直接切到夜晚，指示线会随切换距离拉长，再收回原来的宽度
+
+```kotlin
+import androidx.compose.runtime.*
+import top.reverienook.revo.ui.RevoTabRow
+import top.reverienook.revo.ui.RevoTheme
+
+@Composable
+fun TimeTabs() {
+    var selected by remember { mutableIntStateOf(0) }
+    RevoTheme {
+        RevoTabRow(
+            labels = listOf("白昼", "黄昏", "夜晚"),
+            selectedIndex = selected,
+            onSelect = { selected = it },
+        )
+    }
+}
+```
+
+<p align="center">
+  <img src="docs/screenshots/tab-row.gif" width="488" alt="标签栏在白昼、黄昏和夜晚之间切换，指示线随距离伸展与收拢" />
+</p>
 
 ## 快速启动
 
@@ -56,71 +113,14 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 
 </details>
 
-## 接入组件
-
-Maven Central 坐标为 `io.github.reverienook:revo-ui`，首版发布前可用下方源码方式接入，或按 [发布指南](docs/PUBLISHING.md#无密钥检查) 生成本地 Maven 仓库
-
-Maven 的 Group ID 使用 GitHub 组织名，Kotlin 包名保持 `top.reverienook.revo.ui`，已有的 `import` 无需修改
-
-正式发布后，在 `commonMain.dependencies` 中使用 [Central 构件页](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui) 已列出的版本
-
-```kotlin
-implementation("io.github.reverienook:revo-ui:<version>")
-```
-
-### 源码接入
-
-将 RevoUI 克隆到与现有 Compose Multiplatform 项目同级的目录，在项目的 `settings.gradle.kts` 中加入以下配置
-
-```kotlin
-includeBuild("../RevoUI") {
-    dependencySubstitution {
-        substitute(module("io.github.reverienook:revo-ui")).using(project(":revo-ui"))
-    }
-}
-```
-
-在共享模块的 `build.gradle.kts` 中添加依赖，Gradle 会把这里的模块名解析到本地源码
-
-```kotlin
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            implementation("io.github.reverienook:revo-ui")
-        }
-    }
-}
-```
-
-在 RevoUI 仓库内开发时，直接使用 `implementation(project(":revo-ui"))`，见 [展示模块的构建配置](showcase/build.gradle.kts)
-
-### 第一个标签栏
-
-把下面的代码放入 `commonMain`，在界面中调用 `TimeTabs()`，试着从白昼直接切到夜晚，指示线会随切换距离拉长，再收回原来的宽度
-
-```kotlin
-import androidx.compose.runtime.*
-import top.reverienook.revo.ui.RevoTabRow
-import top.reverienook.revo.ui.RevoTheme
-
-@Composable
-fun TimeTabs() {
-    var selected by remember { mutableIntStateOf(0) }
-    RevoTheme {
-        RevoTabRow(
-            labels = listOf("白昼", "黄昏", "夜晚"),
-            selectedIndex = selected,
-            onSelect = { selected = it },
-        )
-    }
-}
-```
-
-<p align="center">
-  <img src="docs/screenshots/tab-row.gif" width="488" alt="标签栏在白昼、黄昏和夜晚之间切换，指示线随距离伸展与收拢" />
-</p>
-
 ## 组件导览
+
+展示应用提供 **72 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
+
+- **浏览示例**　[分裂按钮、评分、筛选标签、面包屑、分页、头像与横幅提示](docs/COMPONENTS.md#操作筛选与分页)
+- **查找组件**　按名称或 API 搜索，例如 `星级评分`、`滚动条` 或 `RevoAvatarGroup`
+- **复制代码**　点卡片右上角的代码图标，复制 Kotlin 示例或重置当前控件
+- **适配窗口**　界面支持中英文，窗口宽度达到 780 dp 时组件目录切换为双栏，放不下的分类收进菜单
 
 在「主题」页切换明暗、种子色、对比度、圆角、磨砂和动效速度，再回到「组件」或「示例」查看变化
 
@@ -150,6 +150,22 @@ Android 12 及以上和桌面 JVM 支持背景模糊，旧版 Android 会提高�
 ./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest
 ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 ```
+
+### 源码接入
+
+联调本地修改时，保留[上面的依赖声明](#接入组件)，将 RevoUI 克隆到项目的同级目录，在项目的 `settings.gradle.kts` 中加入以下配置
+
+```kotlin
+includeBuild("../RevoUI") {
+    dependencySubstitution {
+        substitute(module("io.github.reverienook:revo-ui")).using(project(":revo-ui"))
+    }
+}
+```
+
+Gradle 会用本地源码替换 Maven Central 的构件，移除这段配置即可切回发布版
+
+在 RevoUI 仓库内开发时，直接使用 `implementation(project(":revo-ui"))`，见 [展示模块的构建配置](showcase/build.gradle.kts)
 
 [依赖版本](gradle/libs.versions.toml) · [首版规划](docs/PLAN.md) · [迁移清单](docs/MIGRATION.md) · [发布到 Maven Central](docs/PUBLISHING.md)
 
