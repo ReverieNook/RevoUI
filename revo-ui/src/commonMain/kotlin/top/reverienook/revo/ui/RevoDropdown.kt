@@ -247,7 +247,7 @@ fun RevoDropdownMenu(
                         if (glass) {
                             Modifier.glassSurface(RevoGlass.Popup, effectiveShape)
                         } else {
-                            Modifier.clip(effectiveShape).background(colors.panelHi)
+                            Modifier.clip(effectiveShape).background(RevoTheme.popupSurface)
                                 .border(0.75.dp, colors.hairline, effectiveShape)
                         },
                     ),
@@ -419,7 +419,7 @@ fun RevoChevronIcon(
 }
 
 @Composable
-private fun MenuMark(isCheck: Boolean, tint: Color, modifier: Modifier) {
+internal fun MenuMark(isCheck: Boolean, tint: Color, modifier: Modifier) {
     Canvas(modifier) {
         val unit = size.minDimension / 24f
         val path = Path().apply {

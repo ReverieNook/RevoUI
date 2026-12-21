@@ -49,10 +49,12 @@ fun RevoSearchBar(
         motion.colorSpec(), label = "searchStroke",
     )
     val surface by animateColorAsState(
-        if (focused) colors.panelHi else colors.panel, motion.colorSpec(), label = "searchSurface",
+        if (enabled) colors.fieldSurface(focused) else colors.panelHi.copy(alpha = 0.5f),
+        motion.colorSpec(), label = "searchSurface",
     )
     val ink = if (enabled) colors.text else colors.subText.copy(alpha = 0.5f)
-    val icon = if (focused) colors.accent else colors.subText
+    val hint = if (enabled) colors.icon else colors.subText
+    val icon by animateColorAsState(if (focused) colors.accent else hint, motion.colorSpec(), label = "searchIcon")
     BasicTextField(
         value = query, onValueChange = onQueryChange, singleLine = true, enabled = enabled,
         textStyle = TextStyle(color = ink, fontSize = 14.sp), cursorBrush = SolidColor(colors.accent),
@@ -70,7 +72,8 @@ fun RevoSearchBar(
                     true
                 } else false
             }
-            .clip(CircleShape).background(surface).border(1.dp, stroke, CircleShape)
+            .clip(CircleShape).background(surface).glassBorder(CircleShape, intensity = 0.6f)
+            .border(1.dp, stroke, CircleShape)
             .padding(start = 14.dp, end = 6.dp),
     ) { field ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,7 +86,7 @@ fun RevoSearchBar(
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
-                        placeholder, color = colors.subText.copy(alpha = 0.72f), fontSize = 14.sp,
+                        placeholder, color = hint, fontSize = 14.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

@@ -4,6 +4,65 @@ package top.lanrhyme.revo.showcase
 /** Short, copyable bodies for a composable inside RevoTheme. */
 internal val Component.sample: String
     get() = when (this) {
+        Component.SplitButton -> """
+            var expanded by remember { mutableStateOf(false) }
+            var format by remember { mutableStateOf("PNG") }
+            var count by remember { mutableIntStateOf(0) }
+            Box {
+                RevoSplitButton(
+                    { count++ }, "Format", expanded, { expanded = !expanded },
+                ) { Text("Export " + format + " (" + count + ")") }
+                RevoDropdownMenu(expanded, { expanded = false }) {
+                    for (item in listOf("PNG", "JPEG", "WebP")) {
+                        RevoDropdownMenuItem(
+                            item, { format = item; expanded = false }, selected = item == format,
+                        )
+                    }
+                }
+            }
+        """
+        Component.RatingBar -> """
+            var rating by remember { mutableIntStateOf(4) }
+            RevoRatingBar(rating, { rating = it })
+        """
+        Component.FilterChip -> """
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (name in listOf("Day", "Dusk", "Night")) {
+                    var selected by remember { mutableStateOf(name != "Dusk") }
+                    RevoFilterChip(name, selected, { selected = it })
+                }
+            }
+        """
+        Component.Breadcrumbs -> """
+            val path = listOf("Gallery", "Landscapes", "Lakes", "Seasons", "Dusk")
+            var depth by remember { mutableIntStateOf(path.size) }
+            RevoBreadcrumbs(path.take(depth), { depth = it + 1 }, "Parent folders")
+        """
+        Component.Pagination -> """
+            var page by remember { mutableIntStateOf(1) }
+            RevoPagination(page, 12, { page = it }, "Previous page", "Next page")
+        """
+        Component.Avatar -> """
+            RevoAvatar("RN", description = "Reverie Nook", size = 48.dp)
+        """
+        Component.AvatarGroup -> """
+            val names = listOf("A", "B", "C", "D", "E", "F")
+            RevoAvatarGroup(count = names.size, maxVisible = 4) { index ->
+                RevoAvatar(names[index])
+            }
+        """
+        Component.Banner -> """
+            var visible by remember { mutableStateOf(true) }
+            RevoExpand(visible) {
+                RevoBanner(
+                    "Draft saved",
+                    message = "Continue editing in your gallery",
+                    trailing = {
+                        RevoTextButton({ visible = false }) { Text("OK") }
+                    },
+                )
+            }
+        """
         Component.Button -> """
             var count by remember { mutableIntStateOf(0) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

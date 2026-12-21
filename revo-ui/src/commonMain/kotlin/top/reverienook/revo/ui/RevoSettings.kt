@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -125,8 +126,8 @@ fun RevoExpandableCard(
 fun RevoBadge(
     text: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = RevoTheme.colors.panelHi,
-    contentColor: Color = RevoTheme.colors.accent,
+    containerColor: Color = lerp(RevoTheme.colors.panelHi, RevoTheme.colors.accent, 0.15f),
+    contentColor: Color = RevoTheme.colors.tintedText(containerColor),
     borderColor: Color = Color.Transparent,
     dense: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
@@ -134,10 +135,12 @@ fun RevoBadge(
     val iconOnly = dense && icon != null
     Row(
         modifier.revoBounce(text, 0.06f).clip(CircleShape).background(containerColor)
+            .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
             .then(if (borderColor.alpha > 0f) Modifier.border(0.5.dp, borderColor, CircleShape) else Modifier)
             .then(if (iconOnly) Modifier.clearAndSetSemantics { contentDescription = text } else Modifier)
             .padding(horizontal = if (iconOnly) 4.5.dp else 7.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) {
             CompositionLocalProvider(LocalContentColor provides contentColor) { Box(Modifier.size(12.dp)) { icon() } }

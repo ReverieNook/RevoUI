@@ -84,7 +84,8 @@ private fun ButtonContent(
     val background = when {
         containerColor != Color.Unspecified -> containerColor
         primary -> colors.accent
-        compact -> colors.panelHi.copy(alpha = if (enabled) 0.55f else 0.3f)
+        compact && enabled -> RevoTheme.compactSurface
+        compact -> colors.panelHi.copy(alpha = 0.3f)
         else -> colors.panelHi
     }
     val foreground = when {

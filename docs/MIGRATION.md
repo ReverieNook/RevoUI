@@ -22,7 +22,7 @@
 | 原实现 | Revo UI 接口 | 迁移要点 |
 |---|---|---|
 | `ReComponents.kt` | `RevoIconButton`、`RevoFab`、`RevoMenuItem` | 图标使用内容插槽，保留按压缩放、触点偏移与高光 |
-| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 选中标签用强调色细边和文字高亮，状态变化时扫光，色点保留选中缩放和高亮 |
+| `ReComponents.kt` | `RevoChip`、`RevoColorDot` | 选中标签用主题色浅底和文字高亮，状态变化时扫光，色点保留选中缩放和高亮 |
 | `ReComponents.kt` | `RevoSectionTitle`、`RevoSettingRow`、`RevoTextInput` | 语义文字色、键盘选项、尾部插槽与外部受控输入 |
 | `ReComponents.kt` | `RevoHoldToConfirmButton` | 按住 600 毫秒确认，松手或失焦取消，支持空格与回车，填充前后分别绘制文字 |
 | `ReDialogs.kt`、`ReComponents.kt` | `RevoDialogSurface`、`RevoConfirmDialog`、`RevoPanel` | 柔和阴影、缩放淡入、危险操作色和底部滑入，文案与关闭行为由调用方提供 |
@@ -115,9 +115,18 @@
 
 [组件目录](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCatalog.kt) 把单控件预览与业务场景分开，演示用画面、收藏状态与 [Kotlin 片段](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt) 都留在展示模块
 
+## 第八批通用控件
+
+这些组件沿用现有主题与触点反馈，在 Revo UI 中独立实现，详见 [组件指南](COMPONENTS.md#操作筛选与分页)
+
+- 操作与选择增加 `RevoSplitButton`、`RevoFilterChip` 和 `RevoRatingBar`
+- 导航增加 `RevoBreadcrumbs` 与 `RevoPagination`，收窄窗口时保留上级目录入口与当前页
+- 布局与反馈增加 `RevoAvatar`、`RevoAvatarGroup` 与 `RevoBanner`
+
 ## 配色与圆角
 
 - 以现有预设色 `#879ED1` 作为首个演示种子，保留莫兰迪染色、中性、暖土色和鲜明四种风格对应的原始配色计算
+- 浅色模式沿用紧凑下拉按钮的混色比例，主题将原始控件色以 55% 不透明度叠加到面板色，结果直接用作 `panelHi`，深色模式保留原值
 - 区分手动种子与已解析主色，Android 壁纸主色直接使用，桌面和手动输入走相同的种子计算，避免重复调整色调
 - 复用 `MonetThemeTest` 的测试思路，覆盖灰色种子、明暗模式及四种风格与三档对比度的组合，检查测试色的强调色前景对比度至少为 4.5∶1
 - 圆角按 4、8、12、16、18、20、24 dp 分级，缩放范围 0–1.6，缩放只计算一次，胶囊类单独处理
@@ -135,7 +144,7 @@
 - Android API 31 及以上和桌面端由 `RevoGlassHost` 采样背景，关闭模糊、缺少宿主或 API 23–30 时使用 94% 不透明度底色
 - 微光沿裁剪后的轮廓绘制，线宽 0.75 dp，最少 1 px，深色面板从 20% 白渐变到 5% 白，浅色从 72% 白渐变到 8% 黑
 - 导航栏只给玻璃底板添加微光，分段栏在选中胶囊内绘制 0.6 dp 白色细边，深浅色峰值不透明度分别为 20% 和 32%，静止时降至峰值的 40%
-- 浮动按钮保留 25% 白色环，玻璃菜单、对话框和滑块提示使用渐变边缘，设置列表和页面背景保持原样
+- 浮动按钮、玻璃菜单、对话框和滑块提示使用渐变微光边缘，设置列表和页面背景保持原样
 - 仅 Android 提供触觉反馈，API 31 及以上还可读取系统主色，桌面端沿用种子色
 
 ## 触点反馈与滚动条

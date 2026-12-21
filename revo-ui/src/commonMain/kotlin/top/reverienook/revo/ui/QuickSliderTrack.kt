@@ -110,7 +110,7 @@ internal fun BoxScope.QuickSliderTrack(
             CapyRail(track.padding(horizontal = 2.dp), fill, tapered)
         } else {
             val shape = if (style == Classic) RevoTheme.corners.shape((thickness / 2f).dp) else CircleShape
-            val background = Color.Black.copy(alpha = if (dark) 0.25f else 0.05f)
+            val background = if (dark) Color.Black.copy(alpha = 0.25f) else colors.panelHi
             val edge = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
             val inner = if (style == PillFill) Modifier.padding(PillPadding.dp).clip(CircleShape) else Modifier
             val fillColor = if (style == PillFill) {
@@ -163,7 +163,7 @@ private fun CapyRail(modifier: Modifier, fill: Float, tapered: Boolean) {
                     arcTo(Rect(Offset(rMin, cy), rMin), 90f, 180f, false)
                     close()
                 }
-                val base = if (dark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.16f)
+                val base = if (dark) Color.White.copy(alpha = 0.24f) else colors.panelHi
                 onDrawBehind {
                     drawPath(path, base)
                     if (fill > 0f) {

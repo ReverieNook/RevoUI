@@ -4,7 +4,7 @@ package top.reverienook.revo.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,9 +36,8 @@ fun RevoStepper(
 ) {
     val current = if (valueRange.isEmpty()) value else value.coerceIn(valueRange)
     val colors = RevoTheme.colors
-    val shape = RoundedCornerShape(RevoTheme.corners.md)
     Row(
-        modifier.background(colors.panelHi, shape),
+        modifier.background(colors.panelHi, CircleShape).glassBorder(CircleShape, intensity = 0.65f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         @Composable
@@ -50,7 +49,8 @@ fun RevoStepper(
                 enabled = enabled && next != current,
                 tint = colors.accent, iconSize = 18.dp,
             ) { tint, size ->
-                Canvas(Modifier.size(size)) {
+                val face = colors.panel.copy(alpha = if (enabled && next != current) 0.95f else 0.3f)
+                Canvas(Modifier.size(32.dp).background(face, CircleShape).padding((32.dp - size) / 2)) {
                     val dx = Offset(this.size.width / 3f, 0f)
                     val dy = Offset(0f, this.size.height / 3f)
                     drawLine(tint, center - dx, center + dx, 1.8.dp.toPx(), StrokeCap.Round)

@@ -6,10 +6,51 @@
 
 | 主题 | 跳转 |
 | --- | --- |
+| 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
 | 列表与输入 | [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [快捷滑块与滚动](#快捷滑块与滚动) |
 | 反馈与动画 | [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+
+## 操作、筛选与分页
+
+![分裂按钮、星级评分、筛选标签、面包屑、分页、头像、头像组和横幅提示](screenshots/catalog-controls.png)
+
+| 组件 | 使用方式 |
+| --- | --- |
+| `RevoSplitButton` | 主按钮执行当前操作，箭头打开菜单，将按钮和 `RevoDropdownMenu` 放在同一个 `Box` 内，两侧有独立的点击区域 |
+| `RevoFilterChip` | 每项独立持有选中状态，勾号出现时标签宽度保持不变 |
+| `RevoRatingBar` | 点按或横向拖动评分，再次点按当前星级清空，方向键逐级调整，Home 清空，End 选满，星数范围为 1 到 10 |
+| `RevoBreadcrumbs` | 最后一项表示当前位置，路径过长时可从省略号菜单访问上级目录，回调返回原列表下标 |
+| `RevoPagination` | `page` 和回调下标从 0 开始，屏幕页码从 1 开始，窗口按可用宽度和字号容纳最多 1、3 或 5 个页码 |
+| `RevoAvatar` | 提供缩写和供读屏使用的 `description`，可通过 `image` 插槽显示图片 |
+| `RevoAvatarGroup` | `maxVisible` 包含末尾计数，空间不足时自动减少可见头像，`overflow` 插槽接收隐藏人数 |
+| `RevoBanner` | 通过 `leading` 和 `trailing` 放置图标与操作，用 `RevoExpand` 控制显隐 |
+
+筛选后将页码归零，列表和分页器共用一份状态
+
+```kotlin
+@Composable
+fun GalleryFilter(totalPages: Int, favoritePages: Int) {
+    var favorites by remember { mutableStateOf(false) }
+    var page by remember { mutableIntStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        RevoFilterChip("Favorites", favorites, {
+            favorites = it
+            page = 0
+        })
+        RevoPagination(
+            page = page,
+            pageCount = if (favorites) favoritePages else totalPages,
+            onPageChange = { page = it },
+            previousDescription = "Previous page",
+            nextDescription = "Next page",
+        )
+    }
+}
+```
+
+更多用法见 [交互示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/CatalogControlSamples.kt)
 
 ## 主题与磨砂背景
 
@@ -38,6 +79,7 @@ fun Preview(
 - `RevoStyle.accent` 接收种子色，已有解析好的主色可传给 `primary`，Android 12 及以上可通过 `followWallpaper` 启用系统取色
 - `RevoGlassHost` 只采样 `background` 中绘制的内容，表面可选 `Bar`、`Popup`、`Dock`，前景文字与控件保持清晰
 - Android 12 及以上和桌面端支持背景模糊，低版本 Android、关闭模糊或缺少宿主时使用高不透明度面板底色
+- 浅色模式下，卡片和弹层使用 `RevoTheme.colors.panel`，内部的输入框、次按钮、标签与滑块底轨使用 `panelHi`，自定义控件可直接使用这个底色
 - 玻璃表面、导航栏和对话框自带 0.75 dp 渐变微光边缘，关闭模糊后仍然保留
 - 自定义表面可用 `Modifier.clip(shape).background(color).glassBorder(shape)`，玻璃组件无需重复添加
 - `RevoMotion.Off` 关闭过渡和回弹，点击、拖动与选中反馈仍可用
@@ -51,7 +93,7 @@ fun Preview(
 - 按钮、标签、长按确认、菜单和对话框跟随触点偏移并回弹，手势交给列表滚动时收回
 - 滑块轨道只沿垂直于滑动方向的轴偏移，数值始终根据原始触点计算，快捷滑块的数值气泡跟随滑钮
 - `RevoButton` 主按钮按压放大 3%，次按钮缩小 3%，两者高光半径为 40 dp，默认底色的次按钮带微光边缘
-- `RevoTextButton` 默认使用半透明底色和微光边缘，按压缩小 6%，高光半径为 30 dp，主操作、禁用或指定底色时隐藏微光边缘
+- `RevoTextButton` 浅色模式使用统一的控件底色，深色模式保留半透明效果，默认带微光边缘，按压缩小 6%，高光半径为 30 dp，主操作、禁用或指定底色时隐藏微光边缘
 - `Modifier.revoBounce(trigger)` 在值变化时短暂缩放，首次显示时保持静止，不影响布局占位
 
 ## 微光边框与滚动条

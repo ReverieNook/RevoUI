@@ -6,7 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -81,6 +83,9 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
                 },
             )
         } else {
+            val heights = remember(matches, wide) {
+                if (wide) List(matches.size) { mutableIntStateOf(0) } else emptyList()
+            }
             Box(Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(if (wide) 2 else 1),
@@ -90,8 +95,10 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(matches, key = { it.name }) { entry ->
-                        SampleCard(entry, feedback)
+                    itemsIndexed(matches, key = { _, entry -> entry.name }) { index, entry ->
+                        val neighbor = heights.getOrNull(index xor 1)
+                        val preview = if (neighbor == null) Modifier else Modifier.pairHeight(heights[index], neighbor)
+                        SampleCard(entry, feedback, preview)
                     }
                 }
                 RevoTopRightScrollIndicator(grid)
@@ -99,6 +106,11 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
         }
     }
 }
+
+// Standalone filters sit directly on the page. Give them the same light backing as the samples.
+@Composable
+internal fun Modifier.toolbarPanel(): Modifier =
+    if (RevoTheme.current.dark) this else background(RevoTheme.colors.panel, RevoTheme.current.cardShape).padding(8.dp)
 
 @Composable
 private fun CatalogToolbar(
@@ -121,7 +133,7 @@ private fun CatalogToolbar(
         val textWidth = labels.sumOf { measurer.measure(it, style).size.width }
         with(density) { textWidth.toDp() } + 34.dp * labels.size
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth().toolbarPanel()) {
         val menu = maxWidth < filtersWidth + 242.dp
         val hint = if (maxWidth < 430.dp) Res.string.catalog_search_short else Res.string.catalog_search
         Row(
@@ -158,8 +170,16 @@ private fun CatalogToolbar(
     }
 }
 
+// Report the natural height inside the extra space so a collapsed preview can shrink its row again.
+private fun Modifier.pairHeight(own: MutableIntState, neighbor: IntState): Modifier =
+    layout { measurable, constraints ->
+        val preview = measurable.measure(constraints)
+        val height = maxOf(preview.height, neighbor.intValue).coerceAtMost(constraints.maxHeight)
+        layout(preview.width, height) { preview.placeRelative(0, (height - preview.height) / 2) }
+    }.onSizeChanged { own.intValue = it.height }
+
 @Composable
-private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState) {
+private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState, preview: Modifier) {
     var code by remember { mutableStateOf(false) }
     var revision by rememberSaveable { mutableIntStateOf(0) }
     val title = stringResource(entry.label)
@@ -172,7 +192,7 @@ private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontSize = 16.sp, color = colors.text, fontWeight = FontWeight.SemiBold)
                 Text(
-                    entry.api, color = colors.subText, fontFamily = FontFamily.Monospace,
+                    entry.api, color = catalogCaptionColor(), fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -181,7 +201,7 @@ private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState) {
             }
         }
         Box(
-            Modifier.fillMaxWidth().heightIn(min = 110.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+            preview.fillMaxWidth().heightIn(min = 110.dp).padding(horizontal = 18.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             key(revision) { ComponentSample(entry, feedback) }
@@ -205,7 +225,7 @@ private fun CodePanel(entry: Component, onReset: () -> Unit) {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(Res.string.catalog_code_hint), fontSize = 13.sp, color = colors.subText)
+        Text(stringResource(Res.string.catalog_code_hint), fontSize = 13.sp, color = catalogCaptionColor())
         SelectionContainer {
             Text(
                 entry.sample,

@@ -299,4 +299,25 @@
     <string name="catalog_tap">Tap to try</string>
     <string name="rim_alias">Glass rim hairline</string>
     <string name="demo_step">Fine tune</string>
+    <string name="demo_splitbutton">Split button</string>
+    <string name="demo_ratingbar">Star rating</string>
+    <string name="demo_filterchip">Filter chip</string>
+    <string name="demo_breadcrumbs">Breadcrumbs</string>
+    <string name="demo_pagination">Pagination</string>
+    <string name="demo_avatar">Avatar</string>
+    <string name="demo_avatargroup">Avatar group</string>
+    <string name="demo_banner">Banner</string>
+    <string name="split_export">Export %1$s</string>
+    <string name="split_format">Choose export format</string>
+    <string name="rating_score">%1$d out of 5</string>
+    <string name="crumb_root">Gallery</string>
+    <string name="crumb_album">Landscapes</string>
+    <string name="crumb_collection">Alpine lakes</string>
+    <string name="crumb_series">Seasons</string>
+    <string name="crumb_more">Show parent folders</string>
+    <string name="page_previous">Previous page</string>
+    <string name="page_next">Next page</string>
+    <string name="banner_title">Draft saved</string>
+    <string name="banner_message">Continue editing in your gallery</string>
+    <string name="banner_show">Show again</string>
 </resources>

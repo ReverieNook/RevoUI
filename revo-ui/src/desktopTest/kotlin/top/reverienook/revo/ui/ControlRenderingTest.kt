@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -19,6 +27,52 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ControlRenderingTest {
+    @Test
+    fun neutralControlsShareTheDropdownFillOnEveryLightPanel() {
+        val styles = RevoPalette.entries.flatMap { palette ->
+            RevoContrast.entries.map { RevoStyle(palette = palette, contrast = it, motion = RevoMotion.Off) }
+        }
+        var style by mutableStateOf(styles.first())
+        val width = 300
+        val row = 64
+        val scene = ImageComposeScene(width, row * 10) {
+            key(style) {
+                RevoTheme(style) {
+                    Column(Modifier.background(RevoTheme.colors.panel)) {
+                        val slot = Modifier.size(width.dp, row.dp)
+                        RevoTextButton({}, slot) {}
+                        RevoTextInput("", {}, "", slot)
+                        RevoSearchBar("", {}, "", "Clear", slot)
+                        RevoButton({}, slot, primary = false) {}
+                        RevoHoldToConfirmButton("", {}, slot)
+                        RevoChip("", {}, slot)
+                        RevoMenuItem("", {}, slot) {}
+                        RevoSegmentedBar(3, 0, {}, slot) { _, _ -> }
+                        RevoSlider(0.1f, {}, slot)
+                        RevoRangeSlider(0.1f..0.3f, {}, slot)
+                    }
+                }
+            }
+        }
+        try {
+            for (variant in styles) {
+                style = variant
+                scene.render().use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    val trigger = pixels[width / 2, row / 2]
+                    if (style.palette == RevoPalette.Morandi && style.contrast == RevoContrast.Standard) {
+                        assertEquals(Color(0xFFECEDEF), trigger)
+                    }
+                    for (index in 1..9) {
+                        assertEquals(trigger, pixels[width / 2, row * index + row / 2], "$style row $index")
+                    }
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun draggingChangesTheValueWithoutPaintingOutsideTheThumbAndTrack() {
         var value by mutableFloatStateOf(0.25f)

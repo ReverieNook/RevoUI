@@ -299,4 +299,25 @@
     <string name="catalog_tap">轻点试试</string>
     <string name="rim_alias">微光描边 玻璃边框</string>
     <string name="demo_step">微调</string>
+    <string name="demo_splitbutton">分裂按钮</string>
+    <string name="demo_ratingbar">星级评分</string>
+    <string name="demo_filterchip">筛选标签</string>
+    <string name="demo_breadcrumbs">面包屑导航</string>
+    <string name="demo_pagination">分页器</string>
+    <string name="demo_avatar">头像</string>
+    <string name="demo_avatargroup">头像组</string>
+    <string name="demo_banner">横幅提示</string>
+    <string name="split_export">导出 %1$s</string>
+    <string name="split_format">选择导出格式</string>
+    <string name="rating_score">%1$d / 5 分</string>
+    <string name="crumb_root">画廊</string>
+    <string name="crumb_album">风景</string>
+    <string name="crumb_collection">山与湖</string>
+    <string name="crumb_series">四季</string>
+    <string name="crumb_more">展开上级目录</string>
+    <string name="page_previous">上一页</string>
+    <string name="page_next">下一页</string>
+    <string name="banner_title">已保存草稿</string>
+    <string name="banner_message">可在画廊中继续编辑</string>
+    <string name="banner_show">再次显示</string>
 </resources>

@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package top.lanrhyme.revo.showcase
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import top.lanrhyme.revo.showcase.resources.*
+import top.reverienook.revo.ui.*
+
+@Composable
+internal fun SplitButtonSample() {
+    val formats = listOf("PNG", "JPEG", "WebP")
+    var format by rememberSaveable { mutableStateOf(formats.first()) }
+    var expanded by remember { mutableStateOf(false) }
+    var count by rememberSaveable { mutableIntStateOf(0) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box {
+            RevoSplitButton(
+                { count++ }, stringResource(Res.string.split_format), expanded, { expanded = !expanded },
+            ) {
+                Text(stringResource(Res.string.split_export, format))
+            }
+            RevoDropdownMenu(expanded, { expanded = false }) {
+                for (item in formats) {
+                    RevoDropdownMenuItem(item, { format = item; expanded = false }, selected = item == format)
+                }
+            }
+        }
+        Caption(stringResource(Res.string.catalog_clicks, count))
+    }
+}
+
+@Composable
+internal fun RatingSample(title: String) {
+    var stars by rememberSaveable { mutableIntStateOf(4) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RevoRatingBar(stars, { stars = it }, Modifier.semantics { contentDescription = title })
+        Caption(stringResource(Res.string.rating_score, stars))
+    }
+}
+
+@Composable
+internal fun FilterChipSample() {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options().forEachIndexed { index, name ->
+            var selected by rememberSaveable { mutableStateOf(index != 1) }
+            RevoFilterChip(name, selected, { selected = it })
+        }
+    }
+}
+
+@Composable
+internal fun BreadcrumbSample() {
+    val path = listOf(
+        Res.string.crumb_root, Res.string.crumb_album, Res.string.crumb_collection, Res.string.crumb_series,
+        Res.string.dusk,
+    ).map { stringResource(it) }
+    var depth by rememberSaveable { mutableIntStateOf(path.size) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RevoBreadcrumbs(
+            path.take(depth), { depth = it + 1 }, stringResource(Res.string.crumb_more),
+            Modifier.weight(1f, fill = false),
+        )
+        if (depth < path.size) {
+            RevoIconButton(stringResource(Res.string.reset), { depth = path.size }) { tint, size ->
+                Icon(painterResource(Res.drawable.ic_rotate_ccw), null, Modifier.size(size), tint)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PaginationSample() {
+    var page by rememberSaveable { mutableIntStateOf(1) }
+    RevoPagination(
+        page, 12, { page = it }, stringResource(Res.string.page_previous), stringResource(Res.string.page_next),
+    )
+}
+
+@Composable
+internal fun AvatarSample() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RevoAvatar("R", size = 36.dp)
+        RevoAvatar("UI", tint = RevoTheme.colors.warning)
+        RevoAvatar("RN", description = stringResource(Res.string.dusk), size = 56.dp) {
+            Landscape(Modifier.fillMaxSize(), sceneCard(1))
+        }
+    }
+}
+
+@Composable
+internal fun AvatarGroupSample() {
+    val names = options()
+    RevoAvatarGroup(count = 8, maxVisible = 5) { index ->
+        when (index) {
+            1 -> RevoAvatar("M", tint = RevoTheme.colors.warning)
+            3 -> RevoAvatar("RN")
+            else -> RevoAvatar(names[index % names.size]) {
+                Landscape(Modifier.fillMaxSize(), sceneCard(index % names.size))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BannerSample() {
+    var visible by rememberSaveable { mutableStateOf(true) }
+    Box(contentAlignment = Alignment.Center) {
+        RevoExpand(visible) {
+            RevoBanner(
+                stringResource(Res.string.banner_title), message = stringResource(Res.string.banner_message),
+                leading = { Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(22.dp)) },
+                trailing = {
+                    RevoIconButton(stringResource(Res.string.close), { visible = false }) { tint, size ->
+                        Icon(painterResource(Res.drawable.ic_x), null, Modifier.size(size), tint)
+                    }
+                },
+            )
+        }
+        RevoExpand(!visible) {
+            RevoTextButton({ visible = true }) { Text(stringResource(Res.string.banner_show)) }
+        }
+    }
+}

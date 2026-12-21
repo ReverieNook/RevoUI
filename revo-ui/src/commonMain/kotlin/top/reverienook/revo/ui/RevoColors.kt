@@ -4,11 +4,16 @@ package top.reverienook.revo.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.hct.Hct
 import com.materialkolor.scheme.SchemeMonochrome
 import com.materialkolor.scheme.SchemeTonalSpot
+
+// The compact dropdown trigger defines the resting tone of controls on a light card.
+internal const val CompactSurfaceAlpha = 0.55f
 
 enum class RevoPalette { Morandi, Neutral, Earth, Glow }
 enum class RevoContrast { Soft, Standard, High }
@@ -17,7 +22,7 @@ enum class RevoContrast { Soft, Standard, High }
 data class RevoColors(
     val bg: Color, // app / page background
     val panel: Color, // panels, rails, top bar
-    val panelHi: Color, // raised surfaces, sliders track
+    val panelHi: Color, // neutral controls inside panels, including fields and tracks
     val accent: Color, // selection, primary actions
     val accentHi: Color = accent, // brighter accent (borders, pressed)
     val onAccent: Color = Color.White, // text/icon on accent (usually white)
@@ -163,6 +168,26 @@ internal fun foreground(accent: Color): Color {
     // Pre-resolved, mid-tone colors are not necessarily Material primary tones.
     if ((maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f) >= 4.5f) return candidate
     return if (a > 0.179f) Color.Black else Color.White
+}
+
+/** Keep small labels readable even when the caller supplies a primary close to the surface color. */
+internal fun RevoColors.tintedText(surface: Color, tint: Color = accent): Color {
+    val fill = when {
+        !surface.isSpecified -> panel
+        surface.alpha < 1f -> surface.compositeOver(panel)
+        else -> surface
+    }
+    val background = fill.luminance()
+    fun readable(ink: Color): Boolean {
+        val value = ink.luminance()
+        return (maxOf(background, value) + 0.05f) >= 4.5f * (minOf(background, value) + 0.05f)
+    }
+    val tinted = blendColors(text, tint, 0.65f)
+    return when {
+        readable(tinted) -> tinted
+        readable(text) -> text
+        else -> foreground(fill)
+    }
 }
 
 /** Apply the selected surface style and contrast to an already resolved Material primary. */
@@ -483,7 +508,12 @@ internal fun buildThemeColors(
     val hairline = baseColors.text.copy(alpha = hairlineAlpha)
     val errorColor = if (isDark) Color(0xFFD46A6A) else Color(0xFFD04444)
     val warningColor = if (isDark) Color(0xFFD97757) else Color(0xFFC25E3C)
+    // Resolve once against a panel. A second alpha pass would wash out buttons and nested controls.
+    val controlFill = if (isDark) baseColors.panelHi else {
+        baseColors.panelHi.copy(alpha = CompactSurfaceAlpha).compositeOver(baseColors.panel)
+    }
     return baseColors.copy(
+        panelHi = controlFill,
         accent = accent,
         accentHi = accentHi,
         onAccent = foreground(accent),

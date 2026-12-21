@@ -44,8 +44,12 @@ private fun Samples(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun Caption(text: String) {
-    Text(text, fontSize = 13.sp, color = RevoTheme.colors.subText)
+internal fun catalogCaptionColor() =
+    if (RevoTheme.current.dark) RevoTheme.colors.subText else RevoTheme.colors.icon
+
+@Composable
+internal fun Caption(text: String) {
+    Text(text, fontSize = 13.sp, color = catalogCaptionColor())
 }
 
 @Composable
@@ -54,6 +58,14 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
     val colors = RevoTheme.colors
     val scope = rememberCoroutineScope()
     when (entry) {
+        Component.SplitButton -> SplitButtonSample()
+        Component.RatingBar -> RatingSample(title)
+        Component.FilterChip -> FilterChipSample()
+        Component.Breadcrumbs -> BreadcrumbSample()
+        Component.Pagination -> PaginationSample()
+        Component.Avatar -> AvatarSample()
+        Component.AvatarGroup -> AvatarGroupSample()
+        Component.Banner -> BannerSample()
         Component.Button -> {
             var count by rememberSaveable { mutableIntStateOf(0) }
             Column(
@@ -286,7 +298,6 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 RevoSearchBar(
                     text, { text = it }, stringResource(Res.string.catalog_search_field),
                     stringResource(Res.string.clear_query),
-                    modifier = Modifier.background(colors.bg, RevoTheme.current.cardShape).padding(8.dp),
                 )
             }
         }

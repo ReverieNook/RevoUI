@@ -41,7 +41,7 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 fun Modifier.revoDialogSurface(
     shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
-    containerColor: Color = RevoTheme.colors.panelHi,
+    containerColor: Color = RevoTheme.popupSurface,
     useGlassBorder: Boolean = true,
 ): Modifier {
     val colors = RevoTheme.colors
@@ -116,7 +116,7 @@ fun RevoDialogSurface(
     minWidth: Dp = 280.dp,
     maxWidth: Dp = 440.dp,
     shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
-    containerColor: Color = RevoTheme.colors.panelHi,
+    containerColor: Color = RevoTheme.popupSurface,
     dismissOnBackdropTap: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {

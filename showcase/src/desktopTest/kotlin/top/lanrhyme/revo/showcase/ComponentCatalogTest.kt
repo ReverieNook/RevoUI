@@ -9,6 +9,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Density
 import top.reverienook.revo.ui.RevoMotion
 import top.reverienook.revo.ui.RevoSnackbarHostState
 import top.reverienook.revo.ui.RevoStyle
@@ -32,11 +33,16 @@ class ComponentCatalogTest {
 
     @Test
     fun everyPreviewFitsInACompactCard() {
+        checkPreviews(dark = false, fontScale = 1f)
+        checkPreviews(dark = true, fontScale = 1.3f)
+    }
+
+    private fun checkPreviews(dark: Boolean, fontScale: Float) {
         val selected = mutableStateOf(Component.Button)
         val host = RevoSnackbarHostState()
         var height = 0
-        val scene = ImageComposeScene(268, 480) {
-            RevoTheme(RevoStyle(blurEnabled = false, motion = RevoMotion.Off)) {
+        val scene = ImageComposeScene(268, 480, density = Density(1f, fontScale)) {
+            RevoTheme(RevoStyle(dark = dark, blurEnabled = false, motion = RevoMotion.Off)) {
                 key(selected.value) {
                     Box(Modifier.fillMaxWidth().onSizeChanged { height = it.height }) {
                         ComponentSample(selected.value, host)
@@ -50,7 +56,7 @@ class ComponentCatalogTest {
                 selected.value = entry
                 height = 0
                 repeat(2) { scene.render(++frame * 16_000_000L).close() }
-                assertTrue(height in 1..479, "${entry.api} height=$height")
+                assertTrue(height in 1..479, "${entry.api} height=$height dark=$dark fontScale=$fontScale")
             }
         } finally {
             scene.close()

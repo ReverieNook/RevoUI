@@ -67,7 +67,7 @@ internal fun SettingsGallery(
                 RevoSettingHeader(stringResource(Res.string.settings))
                 RevoSearchBar(
                     query, { query = it }, stringResource(Res.string.settings_search),
-                    stringResource(Res.string.clear_query), Modifier.padding(top = 8.dp),
+                    stringResource(Res.string.clear_query), Modifier.padding(top = 8.dp).toolbarPanel(),
                 )
                 Directory(query.trim(), gallery.collection.size, if (wide) selected else null) {
                     focus.clearFocus()

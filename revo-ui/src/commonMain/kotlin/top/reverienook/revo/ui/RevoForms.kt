@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,10 @@ fun RevoSettingRow(
     }
 }
 
+// Shared with the search field so both remain distinct on a panel without a permanent outline.
+internal fun RevoColors.fieldSurface(focused: Boolean): Color =
+    if (focused) lerp(panelHi, accent, 0.08f) else panelHi
+
 @Composable
 fun RevoTextInput(
     value: String,
@@ -80,15 +85,19 @@ fun RevoTextInput(
         keyboardOptions = keyboardOptions,
         trailingIcon = trailingIcon,
         shape = RoundedCornerShape(RevoTheme.corners.md),
-        placeholder = { Text(placeholder, color = colors.subText) },
+        placeholder = { Text(placeholder, color = if (enabled) colors.icon else colors.subText) },
         colors =
             OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = colors.accent,
-                unfocusedBorderColor = colors.hairline,
+                unfocusedBorderColor = Color.Transparent,
                 disabledBorderColor = Color.Transparent,
-                focusedContainerColor = colors.panel,
-                unfocusedContainerColor = colors.panel,
-                disabledContainerColor = colors.panel.copy(alpha = 0.5f),
+                focusedContainerColor = colors.fieldSurface(true),
+                unfocusedContainerColor = colors.fieldSurface(false),
+                disabledContainerColor = colors.panelHi.copy(alpha = 0.5f),
+                focusedLabelColor = colors.accent,
+                unfocusedLabelColor = colors.icon,
+                focusedTrailingIconColor = colors.accent,
+                unfocusedTrailingIconColor = colors.icon,
                 cursorColor = colors.accent,
                 focusedTextColor = colors.text,
                 unfocusedTextColor = colors.text,

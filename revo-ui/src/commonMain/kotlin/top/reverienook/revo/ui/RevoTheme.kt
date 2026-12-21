@@ -57,6 +57,10 @@ object RevoTheme {
     val colors: RevoColors @Composable get() = LocalRevoColors.current
     val corners: RevoCorners @Composable get() = current.corners
     val motion: RevoMotion @Composable get() = current.motion
+    internal val compactSurface: Color
+        @Composable get() = if (current.dark) colors.panelHi.copy(alpha = CompactSurfaceAlpha) else colors.panelHi
+    internal val popupSurface: Color
+        @Composable get() = if (current.dark) colors.panelHi else colors.panel
     val supportsBlur get() = platformSupportsBlur
     val supportsWallpaper get() = platformSupportsWallpaper
 }

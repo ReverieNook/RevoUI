@@ -5,13 +5,14 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -33,8 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 @Composable
 fun RevoIconButton(
@@ -133,7 +137,7 @@ fun RevoFab(
                 .clip(CircleShape)
                 .liquidHighlight(interaction, Color.White, radius = size * 0.7f)
                 .background(colors.accent)
-                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                .glassBorder(CircleShape)
                 .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -149,33 +153,86 @@ fun RevoChip(
     selected: Boolean = false,
     enabled: Boolean = true,
 ) {
+    val source = remember { MutableInteractionSource() }
+    ChipContent(text, modifier, selected, enabled, source, filter = false) {
+        selectable(selected, source, indication = null, enabled = enabled, onClick = onClick)
+    }
+}
+
+/** An independent filter. The check uses the label padding so toggling never shifts adjacent chips. */
+@Composable
+fun RevoFilterChip(
+    text: String,
+    selected: Boolean,
+    onSelectedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val source = remember { MutableInteractionSource() }
+    ChipContent(text, modifier, selected, enabled, source, filter = true) {
+        toggleable(selected, source, indication = null, enabled = enabled, role = Role.Checkbox, onSelectedChange)
+    }
+}
+
+@Composable
+private fun ChipContent(
+    text: String,
+    modifier: Modifier,
+    selected: Boolean,
+    enabled: Boolean,
+    source: MutableInteractionSource,
+    filter: Boolean,
+    action: Modifier.() -> Modifier,
+) {
     val colors = RevoTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    val shape = RevoTheme.corners.shape(9.dp)
+    val shape = if (filter) CircleShape else RoundedCornerShape(RevoTheme.corners.md)
+    val motion = RevoTheme.motion
+    val activeFill = lerp(colors.panelHi, colors.accent, 0.22f)
+    val fill by animateColorAsState(
+        if (selected) activeFill else colors.panelHi,
+        motion.colorSpec(), label = "chipFill",
+    )
     val ink by animateColorAsState(
-        if (selected) colors.accent else colors.text, RevoTheme.motion.colorSpec(), label = "chipText",
+        if (selected) colors.tintedText(activeFill) else colors.text,
+        motion.colorSpec(), label = "chipText",
     )
     Box(
-        modifier =
-            modifier
-                .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-                .pressScale(interaction, pressedScale = 0.93f)
-                .followTouch(3.dp, enabled)
-                .clip(shape)
-                .liquidHighlight(interaction, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
-                .background(colors.panelHi)
-                .then(if (selected) Modifier.border(1.dp, colors.accent.copy(alpha = 0.55f), shape) else Modifier)
-                .liquidSheen(selected)
-                .selectable(selected, interaction, indication = null, enabled = enabled, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .pressScale(source, pressedScale = 0.93f)
+            .followTouch(3.dp, enabled)
+            .clip(shape)
+            .liquidHighlight(source, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
+            .background(fill)
+            .glassBorder(shape, intensity = 0.58f)
+            .liquidSheen(selected)
+            .action()
+            .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val check = animateFloatAsState(if (filter && selected) 1f else 0f, motion.springSnap, label = "chipCheck")
+        if (filter) {
+            MenuMark(
+                isCheck = true,
+                tint = ink,
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(16.dp)
+                    .graphicsLayer {
+                        scaleX = check.value
+                        scaleY = check.value
+                        alpha = check.value.coerceIn(0f, 1f)
+                    },
+            )
+        }
         Text(
             text,
+            modifier = if (filter) {
+                Modifier.padding(horizontal = 20.dp).offset { IntOffset((7.dp.toPx() * check.value).roundToInt(), 0) }
+            } else Modifier.padding(horizontal = 14.dp),
             color = ink,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -192,7 +249,10 @@ fun RevoColorDot(
     val colors = RevoTheme.colors
     val dotInteraction = remember { MutableInteractionSource() }
     val selectedScale by animateFloatAsState(if (selected) 1.06f else 1f, RevoTheme.motion.springSnap, label = "dotSel")
-    val innerRadius = (size - 6.dp).coerceAtLeast(0.dp) / 4
+    val innerShape = RevoTheme.corners.shape((size - 6.dp).coerceAtLeast(0.dp) / 4)
+    val ring by animateColorAsState(
+        colors.accentHi.copy(alpha = if (selected) 1f else 0f), RevoTheme.motion.colorSpec(), label = "dotRing",
+    )
     Box(
         modifier =
             modifier
@@ -203,13 +263,13 @@ fun RevoColorDot(
                 .pressScale(dotInteraction, pressedScale = 0.88f)
                 .clip(RevoTheme.corners.shape(size / 4))
                 .liquidHighlight(dotInteraction, Color.White, radius = size * 0.7f)
-                .background(if (selected) colors.accentHi else Color.Transparent)
+                .background(ring)
                 .selectable(selected, dotInteraction, indication = null, role = Role.RadioButton, onClick = onClick)
                 .padding(3.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.fillMaxSize().clip(RevoTheme.corners.shape(innerRadius)).background(color),
+            Modifier.fillMaxSize().clip(innerShape).background(color).glassBorder(innerShape),
         )
     }
 }
@@ -227,7 +287,11 @@ fun RevoMenuItem(
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
     val cardBg by animateColorAsState(
-        targetValue = if (isPressed) colors.panelHi.copy(alpha = 0.95f) else colors.panelHi.copy(alpha = 0.6f),
+        targetValue = when {
+            RevoTheme.current.dark -> colors.panelHi.copy(alpha = if (isPressed) 0.95f else 0.6f)
+            isPressed -> lerp(colors.panelHi, colors.accent, 0.08f)
+            else -> colors.panelHi
+        },
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reMenuItemBg",
     )
