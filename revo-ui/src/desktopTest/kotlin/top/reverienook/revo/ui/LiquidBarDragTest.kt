@@ -63,8 +63,12 @@ class LiquidBarDragTest {
                 }
             }
             try {
-                var frame = 0L
-                fun render() = scene.render(++frame * 16_000_000L).close()
+                // Use the same clock for drawing and velocity tracking, even on a fast test worker.
+                var timeMillis = 0L
+                fun render() {
+                    timeMillis += 16L
+                    scene.render(timeMillis * 1_000_000L).close()
+                }
                 repeat(4) { render() }
                 points.forEachIndexed { index, point ->
                     val type = when (index) {
@@ -73,7 +77,7 @@ class LiquidBarDragTest {
                         else -> PointerEventType.Move
                     }
                     val x = if (direction == LayoutDirection.Ltr) point.x else 306f - point.x
-                    scene.sendPointerEvent(type, Offset(x, point.y), type = PointerType.Touch)
+                    scene.sendPointerEvent(type, Offset(x, point.y), timeMillis = timeMillis, type = PointerType.Touch)
                     render()
                 }
                 repeat(12) { render() }

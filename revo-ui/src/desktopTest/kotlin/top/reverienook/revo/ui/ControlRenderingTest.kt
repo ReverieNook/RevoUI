@@ -13,6 +13,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -89,13 +90,18 @@ class ControlRenderingTest {
             }
         }
         try {
+            var frame = 0L
+            fun render() = scene.render(++frame * 16_000_000L)
             for (dark in listOf(false, true)) {
                 for (palette in RevoPalette.entries) {
                     for (contrast in RevoContrast.entries) {
-                        style = style.copy(dark = dark, palette = palette, contrast = contrast)
+                        // Apply this style synchronously before composing and sampling its pixels.
+                        Snapshot.withMutableSnapshot {
+                            style = style.copy(dark = dark, palette = palette, contrast = contrast)
+                        }
                         val expected = buildThemeColors(dark, monetPrimary(style.accent, dark), contrast, palette)
-                        scene.render().close()
-                        scene.render().use { image ->
+                        render().close()
+                        render().use { image ->
                             val pixels = image.toComposeImageBitmap().toPixelMap()
                             assertEquals(expected.panelHi, pixels[202, 32], "$style")
                             assertEquals(accent, pixels[22, 32])
