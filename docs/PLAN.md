@@ -122,4 +122,4 @@ RevoTheme(RevoStyle(dark = dark, accent = accent, motion = motion)) {
 4. **验证独立引用**　按 [Kotlin 多平台发布指南](https://kotlinlang.org/docs/multiplatform/multiplatform-publish-lib-setup.html) 发布到本地测试仓库，用独立 Android 和 JVM 工程验证同一依赖坐标、资源及平台构件
 5. **试接入**　双端验证通过后，另行安排 ReveriePaint 外观设置页试点，比较切换前后的截图与操作，保留旧接口作为过渡
 
-共享入口为 `top.reverienook.revo:revo-ui`，使用 Maven Central 分发，版本号、无密钥检查与发布步骤见 [发布指南](PUBLISHING.md)
+共享入口为 `io.github.reverienook:revo-ui`，使用 Maven Central 分发，版本号、无密钥检查与发布步骤见 [发布指南](PUBLISHING.md)

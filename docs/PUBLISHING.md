@@ -6,9 +6,9 @@
 
 | Maven 模块 | 用途 |
 | --- | --- |
-| `top.reverienook.revo:revo-ui` | 共享依赖入口和多平台元数据 |
-| `top.reverienook.revo:revo-ui-android` | Android AAR |
-| `top.reverienook.revo:revo-ui-desktop` | 桌面 JVM JAR |
+| `io.github.reverienook:revo-ui` | 共享依赖入口和多平台元数据 |
+| `io.github.reverienook:revo-ui-android` | Android AAR |
+| `io.github.reverienook:revo-ui-desktop` | 桌面 JVM JAR |
 
 应用只依赖共享入口，Gradle 按目标选择平台构件，三个模块都附带源码、Dokka HTML 文档和 POM
 
@@ -16,9 +16,15 @@
 
 ### 1 · 验证命名空间
 
-使用有发布权限的账号登录 [Central Portal](https://central.sonatype.com/)，在 Namespaces 里申请 `top.reverienook`，已验证可跳过
+发布使用 GitHub 组织 [ReverieNook](https://github.com/ReverieNook) 的命名空间，无需购买域名或配置 DNS，Kotlin 包名仍为 `top.reverienook.revo.ui`
 
-按页面提示给 `reverienook.top` 添加 DNS TXT 记录，记录值来自 Portal，确认 DNS 已生效后再点 Verify，等待状态变为 `Verified`，详见 [命名空间验证](https://central.sonatype.org/register/namespace/)
+通过 GitHub 注册时，Central 自动验证的是个人用户名，组织需要单独验证，已有该命名空间发布权限的维护者可直接进入下一步
+
+1. 登录 [Central Portal](https://central.sonatype.com/)，从头像菜单打开 **View Namespaces**，点击 **Add Namespace**，提交 `io.github.reverienook`
+2. 复制该申请的 **Verification Key**，在 GitHub 组织 `ReverieNook` 下创建同名的临时公开空仓库，仓库地址应为 `https://github.com/ReverieNook/<Verification Key>`
+3. 回到 Portal，点击 **Verify Namespace** 并确认，等状态变为 `Verified` 后即可删除临时仓库，详见 [Sonatype 命名空间验证说明](https://central.sonatype.org/register/namespace/)
+
+临时仓库只需要用 Verification Key 命名，切勿在仓库中填写发布令牌、私钥或口令
 
 ### 2 · 设置发布凭据
 
@@ -94,4 +100,4 @@ git push origin "refs/tags/v$version"
 
 若签名或上传失败，先看 [工作流记录](https://github.com/ReverieNook/RevoUI/actions/workflows/maven-central.yml) 和 [Portal 部署状态](https://central.sonatype.com/publishing/deployments)，确认尚未发布再处理，超时期间 Central 可能仍在处理
 
-已发布版本不可覆盖，修复后使用新版本和新标签，首次成功后在 [Central 构件页](https://central.sonatype.com/artifact/top.reverienook.revo/revo-ui) 核对版本
+已发布版本不可覆盖，修复后使用新版本和新标签，首次成功后在 [Central 构件页](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui) 核对版本

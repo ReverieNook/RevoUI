@@ -8,10 +8,10 @@ from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-GROUP = "top.reverienook.revo"
+GROUP = "io.github.reverienook"
 ARTIFACT = "revo-ui"
 PLATFORMS = {"revo-ui-android": "aar", "revo-ui-desktop": "jar"}
-REPOSITORY = Path(__file__).resolve().parents[1] / "revo-ui/build/verification-repo/top/reverienook/revo"
+REPOSITORY = Path(__file__).resolve().parents[1] / "revo-ui/build/verification-repo" / GROUP.replace(".", "/")
 
 
 def check_pom(path, module, version):

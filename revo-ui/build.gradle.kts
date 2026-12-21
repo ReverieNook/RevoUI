@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.maven.publish)
 }
 
-group = "top.reverienook.revo"
+group = "io.github.reverienook"
 version = providers.gradleProperty("revoVersion").get()
 
 kotlin {

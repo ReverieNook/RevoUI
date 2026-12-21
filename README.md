@@ -58,12 +58,14 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 
 ## 接入组件
 
-Maven Central 坐标为 `top.reverienook.revo:revo-ui`，首版发布前可用下方源码方式接入，或按 [发布指南](docs/PUBLISHING.md#无密钥检查) 生成本地 Maven 仓库
+Maven Central 坐标为 `io.github.reverienook:revo-ui`，首版发布前可用下方源码方式接入，或按 [发布指南](docs/PUBLISHING.md#无密钥检查) 生成本地 Maven 仓库
 
-正式发布后，在 `commonMain.dependencies` 中使用 [Central 构件页](https://central.sonatype.com/artifact/top.reverienook.revo/revo-ui) 已列出的版本
+Maven 的 Group ID 使用 GitHub 组织名，Kotlin 包名保持 `top.reverienook.revo.ui`，已有的 `import` 无需修改
+
+正式发布后，在 `commonMain.dependencies` 中使用 [Central 构件页](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui) 已列出的版本
 
 ```kotlin
-implementation("top.reverienook.revo:revo-ui:<version>")
+implementation("io.github.reverienook:revo-ui:<version>")
 ```
 
 ### 源码接入
@@ -73,7 +75,7 @@ implementation("top.reverienook.revo:revo-ui:<version>")
 ```kotlin
 includeBuild("../RevoUI") {
     dependencySubstitution {
-        substitute(module("top.reverienook.revo:revo-ui")).using(project(":revo-ui"))
+        substitute(module("io.github.reverienook:revo-ui")).using(project(":revo-ui"))
     }
 }
 ```
@@ -84,7 +86,7 @@ includeBuild("../RevoUI") {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("top.reverienook.revo:revo-ui")
+            implementation("io.github.reverienook:revo-ui")
         }
     }
 }
