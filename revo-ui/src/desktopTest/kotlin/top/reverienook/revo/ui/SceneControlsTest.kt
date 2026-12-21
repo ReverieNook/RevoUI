@@ -93,11 +93,12 @@ class SceneControlsTest {
                 mouse(PointerEventType.Release, 50f)
                 scene.render().close()
                 assertEquals(1, pager.currentPage, "drag in $direction")
+                // Apply the new page keys, then let the pager remeasure its current page.
                 pages = listOf(3)
-                scene.render().close()
+                repeat(2) { scene.render().close() }
                 assertEquals(0, pager.currentPage)
                 pages = emptyList()
-                scene.render().close()
+                repeat(2) { scene.render().close() }
                 assertEquals(0, pager.pageCount)
             } finally {
                 scene.close()

@@ -45,10 +45,16 @@ fun RevoSlider(
     val fraction = if (valid && value.isFinite()) ((value - start) / span).coerceIn(0f, 1f) else 0f
     val currentOnValue by rememberUpdatedState { f: Float -> onValueChange(start + span * f.coerceIn(0f, 1f)) }
     val currentOnRelease by rememberUpdatedState(onValueChangeFinished)
+    var hovered by remember { mutableStateOf(false) }
     var isHolding by remember { mutableStateOf(false) }
     var interacting by remember { mutableStateOf(false) }
     val thumbScale by animateFloatAsState(
-        if ((isHolding || interacting) && interactive) 1.22f else 1f,
+        when {
+            !interactive -> 1f
+            isHolding || interacting -> 1.22f
+            hovered -> 1.12f
+            else -> 1f
+        },
         motion.springSpec(dampingRatio = 0.82f, stiffness = 520f),
         label = "sliderThumbScale",
     )
@@ -98,6 +104,7 @@ fun RevoSlider(
                 true
             }
             .focusable(interactive)
+            .observeMouseHover(interactive) { point, _ -> hovered = point != null }
             .pointerInput(interactive, pad, rtl, focused) {
                 if (!interactive || !focused) return@pointerInput
                 awaitEachGesture {

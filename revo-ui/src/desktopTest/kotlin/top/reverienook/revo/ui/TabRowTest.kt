@@ -8,8 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
@@ -32,10 +35,19 @@ class TabRowTest {
             }
         }
 
-        fun frame(): IntRange = scene.render(++tick * 16_000_000L).use { image ->
-            val pixels = image.toComposeImageBitmap().toPixelMap()
-            val ink = (0 until pixels.width).filter { pixels[it, 46].alpha > 0.5f }
-            ink.first()..ink.last()
+        fun frame(): IntRange {
+            val time = ++tick * 16_000_000L
+            // Flush draw invalidations from the springs before sampling at the same frame time.
+            scene.render(time).close()
+            return scene.render(time).use { image ->
+                val pixels = image.toComposeImageBitmap().toPixelMap()
+                val ink = (0 until pixels.width).filter { pixels[it, 46].alpha > 0.5f }
+                ink.first()..ink.last()
+            }
+        }
+
+        fun hover(x: Float) {
+            scene.sendPointerEvent(PointerEventType.Move, Offset(x, 24f), type = PointerType.Mouse)
         }
 
         fun moveTo(index: Int, frames: Int = 42): List<IntRange> {
@@ -44,6 +56,18 @@ class TabRowTest {
         }
 
         override fun close() = scene.close()
+    }
+
+    @Test
+    fun movingAcrossTabsDoesNotMoveTheUnderlineOrSelectATab() {
+        Tabs().use { tabs ->
+            val rest = tabs.frame()
+            for (x in listOf(150f, 350f, 250f, 50f)) {
+                tabs.hover(x)
+                repeat(12) { assertEquals(rest, tabs.frame()) }
+                assertEquals(0, tabs.selected)
+            }
+        }
     }
 
     @Test

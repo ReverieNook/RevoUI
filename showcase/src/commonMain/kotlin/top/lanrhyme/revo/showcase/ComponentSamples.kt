@@ -106,6 +106,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.SettingsLayout -> SettingsLayoutSample()
         Component.SettingsScrollContainer -> ScrollContainerSample()
         Component.DialogSurface -> DialogSample()
+        Component.Hover -> HoverSample()
         Component.Glow -> GlowSample()
         Component.Jelly -> JellySample()
         Component.Highlight -> HighlightSample()
@@ -175,7 +176,8 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                         Modifier.toggleable(active, role = Role.Checkbox, interactionSource = source) { select() }
                     }
                     Column(
-                        Modifier.weight(1f).pressScale(source, 0.93f).then(target).padding(vertical = 6.dp),
+                        Modifier.weight(1f).pressScale(source, 0.93f)
+                            .revoHover(shape = RevoTheme.current.cardShape).then(target).padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(9.dp),
                     ) {

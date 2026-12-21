@@ -96,7 +96,7 @@ private fun LightLayers(
     RevoSettingCard {
         RevoListItem(
             stringResource(Res.string.all_layers),
-            Modifier.triStateToggleable(state, role = Role.Checkbox) {
+            Modifier.revoHover().triStateToggleable(state, role = Role.Checkbox) {
                 val next = state != ToggleableState.On
                 update(next, next)
             },
@@ -105,12 +105,12 @@ private fun LightLayers(
         RevoDivider(Modifier.padding(horizontal = 18.dp))
         RevoListItem(
             stringResource(Res.string.halo),
-            Modifier.toggleable(halo, role = Role.Checkbox) { update(it, dust) },
+            Modifier.revoHover().toggleable(halo, role = Role.Checkbox) { update(it, dust) },
             leadingContent = { RevoCheckbox(halo, onCheckedChange = null) },
         )
         RevoListItem(
             stringResource(Res.string.dust),
-            Modifier.toggleable(dust, role = Role.Checkbox) { update(halo, it) },
+            Modifier.revoHover().toggleable(dust, role = Role.Checkbox) { update(halo, it) },
             leadingContent = { RevoCheckbox(dust, onCheckedChange = null) },
         )
         RevoDivider(Modifier.padding(horizontal = 18.dp))

@@ -253,7 +253,7 @@ fun RevoSegmentedBar(
                         current = safeSelected,
                         rtl = rtl,
                         onSelect = onSelect,
-                    )
+                    ).revoHover(shape = RoundedCornerShape(pillCornerRadius))
                     Box(
                         Modifier.weight(1f).fillMaxHeight().then(input),
                         contentAlignment = Alignment.Center,

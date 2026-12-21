@@ -2,9 +2,12 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +68,39 @@ class ControlRenderingTest {
                     }
                     for (index in 1..9) {
                         assertEquals(trigger, pixels[width / 2, row * index + row / 2], "$style row $index")
+                    }
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun bannerUsesTheNeutralSurfaceAndReservesTheAccentForItsSlots() {
+        var style by mutableStateOf(RevoStyle(motion = RevoMotion.Off))
+        val accent = Color.Magenta
+        val scene = ImageComposeScene(300, 64) {
+            RevoTheme(style) {
+                val mark: @Composable () -> Unit = {
+                    Box(Modifier.size(12.dp).background(LocalContentColor.current))
+                }
+                RevoBanner("Title", Modifier.size(300.dp, 64.dp), "Body", accent, mark, mark)
+            }
+        }
+        try {
+            for (dark in listOf(false, true)) {
+                for (palette in RevoPalette.entries) {
+                    for (contrast in RevoContrast.entries) {
+                        style = style.copy(dark = dark, palette = palette, contrast = contrast)
+                        val expected = buildThemeColors(dark, monetPrimary(style.accent, dark), contrast, palette)
+                        scene.render().close()
+                        scene.render().use { image ->
+                            val pixels = image.toComposeImageBitmap().toPixelMap()
+                            assertEquals(expected.panelHi, pixels[202, 32], "$style")
+                            assertEquals(accent, pixels[22, 32])
+                            assertEquals(accent, pixels[290, 32])
+                        }
                     }
                 }
             }

@@ -198,6 +198,7 @@ fun RevoTabRow(
                     Modifier.weight(1f).heightIn(min = 48.dp).pressScale(source, 0.93f)
                         .clip(RoundedCornerShape(RevoTheme.corners.md))
                         .background(colors.accent.copy(alpha = if (focused) 0.09f else 0f))
+                        .tabHover()
                         .liquidHighlight(source)
                         .selectable(current, source, indication = null, role = Role.Tab) { onSelect(index) }
                         .padding(horizontal = 6.dp, vertical = 10.dp),

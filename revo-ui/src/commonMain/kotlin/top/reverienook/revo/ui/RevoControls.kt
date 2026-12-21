@@ -111,6 +111,7 @@ private fun ButtonContent(
             .clip(shape)
             .liquidHighlight(source, highlight, radius = if (compact) 30.dp else 40.dp)
             .background(background)
+            .revoHover(enabled, color = highlight)
             .then(if (showRim) Modifier.glassBorder(shape) else Modifier)
             .padding(horizontal = if (compact) 16.dp else 18.dp, vertical = if (compact) 9.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -242,6 +243,9 @@ fun RevoSwitch(
                 .followLayer(touch)
                 .clip(switchShape)
                 .background(trackColor)
+                .revoHover(
+                    enabled && onCheckedChange != null, color = if (effectiveOn) Color.White else Color.Unspecified,
+                )
                 .then(if (effectiveOn) Modifier else Modifier.border(1.dp, colors.hairline, switchShape))
                 .padding(3.dp),
         contentAlignment = Alignment.CenterStart,

@@ -58,7 +58,9 @@ fun RevoSettingDropdown(
     )
     val tint = if (active) colors.accent else colors.subText.copy(alpha = 0.5f)
     RevoSettingItem(
-        title, modifier.clickable(enabled = active, role = Role.DropdownList, interactionSource = source) {
+        title, modifier.revoHover(active).clickable(
+            enabled = active, role = Role.DropdownList, interactionSource = source,
+        ) {
             expanded = true
         },
         summary, icon, active,

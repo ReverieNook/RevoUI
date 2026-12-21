@@ -96,6 +96,7 @@ fun RevoPagination(
                         Modifier.weight(1f).heightIn(min = 44.dp)
                             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
                             .pressScale(source, 0.90f).followTouch(2.dp, enabled)
+                            .revoHover(enabled, shape = CircleShape)
                             .selectable(selected, source, indication = null, enabled = enabled, role = Role.Tab) {
                                 if (!selected) onPageChange(index)
                             },

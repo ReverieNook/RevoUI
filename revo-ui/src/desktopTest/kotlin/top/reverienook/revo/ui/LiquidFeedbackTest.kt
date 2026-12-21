@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -92,8 +93,9 @@ class LiquidFeedbackTest {
         try {
             val point = Offset(100f, 40f)
             val initial = scene.frame(0)[100, 40]
-            scene.sendPointerEvent(PointerEventType.Press, point)
-            scene.sendPointerEvent(PointerEventType.Release, point)
+            // A touch ends on release. A mouse remaining over the button returns to hover.
+            scene.sendPointerEvent(PointerEventType.Press, point, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Release, point, type = PointerType.Touch)
             val glow = (1L..32L).map { scene.frame(it * 16)[100, 40].red }
             assertEquals(1, clicks)
             assertTrue(glow.max() > initial.red + 0.09f)

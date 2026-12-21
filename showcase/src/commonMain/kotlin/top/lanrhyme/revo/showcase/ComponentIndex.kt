@@ -79,6 +79,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     SettingsLayout(ComponentGroup.Layout, Res.string.demo_settingslayout),
     SettingsScrollContainer(ComponentGroup.Layout, Res.string.demo_settingsscrollcontainer),
     DialogSurface(ComponentGroup.Feedback, Res.string.demo_dialogsurface),
+    Hover(ComponentGroup.Motion, Res.string.demo_hover),
     Glow(ComponentGroup.Motion, Res.string.demo_glow),
     Jelly(ComponentGroup.Motion, Res.string.demo_jelly),
     Highlight(ComponentGroup.Motion, Res.string.demo_highlight),
@@ -109,6 +110,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     val api: String get() = when (this) {
         Bounce -> "Modifier.revoBounce"
         GlassBorder -> "Modifier.glassBorder"
+        Hover -> "Modifier.revoHover"
         Glow -> "Modifier.revoGlow"
         Jelly -> "Modifier.liquidJelly"
         Highlight -> "Modifier.liquidHighlight"

@@ -7,7 +7,7 @@
 | 主题 | 跳转 |
 | --- | --- |
 | 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
-| 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [微光边框与滚动条](#微光边框与滚动条) |
+| 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
 | 列表与输入 | [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [快捷滑块与滚动](#快捷滑块与滚动) |
 | 反馈与动画 | [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
@@ -20,12 +20,12 @@
 | --- | --- |
 | `RevoSplitButton` | 主按钮执行当前操作，箭头打开菜单，将按钮和 `RevoDropdownMenu` 放在同一个 `Box` 内，两侧有独立的点击区域 |
 | `RevoFilterChip` | 每项独立持有选中状态，勾号出现时标签宽度保持不变 |
-| `RevoRatingBar` | 点按或横向拖动评分，再次点按当前星级清空，方向键逐级调整，Home 清空，End 选满，星数范围为 1 到 10 |
+| `RevoRatingBar` | 鼠标悬停预览星级，点按或横向拖动评分，再次点按当前星级清空，方向键逐级调整，Home 清空，End 选满，星数范围为 1 到 10 |
 | `RevoBreadcrumbs` | 最后一项表示当前位置，路径过长时可从省略号菜单访问上级目录，回调返回原列表下标 |
 | `RevoPagination` | `page` 和回调下标从 0 开始，屏幕页码从 1 开始，窗口按可用宽度和字号容纳最多 1、3 或 5 个页码 |
 | `RevoAvatar` | 提供缩写和供读屏使用的 `description`，可通过 `image` 插槽显示图片 |
 | `RevoAvatarGroup` | `maxVisible` 包含末尾计数，空间不足时自动减少可见头像，`overflow` 插槽接收隐藏人数 |
-| `RevoBanner` | 通过 `leading` 和 `trailing` 放置图标与操作，用 `RevoExpand` 控制显隐 |
+| `RevoBanner` | 底色使用 `panelHi`，`accent` 提供首尾插槽的默认内容色，用 `RevoExpand` 控制显隐 |
 
 筛选后将页码归零，列表和分页器共用一份状态
 
@@ -96,6 +96,39 @@ fun Preview(
 - `RevoTextButton` 浅色模式使用统一的控件底色，深色模式保留半透明效果，默认带微光边缘，按压缩小 6%，高光半径为 30 dp，主操作、禁用或指定底色时隐藏微光边缘
 - `Modifier.revoBounce(trigger)` 在值变化时短暂缩放，首次显示时保持静止，不影响布局占位
 
+## 鼠标悬停
+
+在「组件 → 动效 → 鼠标悬停」调节光照强度，移动鼠标查看跟随高光，按下时切换为按压反馈
+
+<p align="center">
+  <img src="screenshots/hover.gif" width="48%" alt="浅色卡片上的白色高光跟随指针移动，按下后回弹" />
+  <img src="screenshots/hover-dark.gif" width="48%" alt="深色卡片上的主题色光晕跟随指针移动，移出后淡去" />
+</p>
+
+按钮、菜单项和可点击的设置行已内置悬停反馈，分段栏和导航栏只提示鼠标位置，悬停不会切换选中项
+给自定义控件添加 `Modifier.revoHover` 时，将它放在背景之后，点击行为和无障碍语义仍由 `clickable` 等修饰符提供
+
+```kotlin
+val shape = RevoTheme.current.cardShape
+Box(
+    Modifier.clip(shape)
+        .background(RevoTheme.colors.panelHi)
+        .revoHover(enabled = enabled, intensity = 1f)
+        .clickable(enabled = enabled, onClick = onClick)
+        .padding(16.dp),
+) {
+    Text(label)
+}
+```
+
+- 数字步进器仅放大指针所在的圆形加减键，点击区域保持 44 dp，到达上下限后对应按键停止响应
+- 滑块悬停时轻微放大滑钮，区间滑块只放大离鼠标更近的一端，快捷滑块轻微加粗轨道
+- 浅色控件在指针附近泛起白光，纯白面板上的透明行会衬一层浅底色
+- 深色控件保留原有底色，主题色光晕从指针向外渐隐，导航栏和标签栏的悬停亮度低于选中项
+- 实色按钮可用 `color = Color.White` 降低高光强度，也可指定自定义色，`shape` 可以单独限制高光范围
+- `intensity` 取 0 到 2，设为 0 或 `enabled = false` 时同时关闭高光和手形指针
+- 光效只响应鼠标，移出后淡出，窗口失焦时清除，`RevoMotion.Off` 下即时切换
+
 ## 微光边框与滚动条
 
 在「组件 → 布局」调整边缘线宽和强度，切换普通容器、列表、网格，拖动右侧滑块或点击轨道跳转
@@ -122,7 +155,7 @@ Box(
 - `Modifier.liquidJelly(6.dp, shape)` 可单独给自定义容器添加跟手、触点高光和弹回，形状同时裁剪内容与高光
 - `RevoScrollIndicator` 和 `RevoTopRightScrollIndicator` 支持 `ScrollState`、`LazyListState` 和 `LazyGridState`
 - 抓住滑块时保留手指的落点，列表和网格每帧只处理最新位置，抬手前的最后一段位移也会生效
-- 默认停止滚动一秒后淡出，`alwaysVisible = true` 在有内容可滚动时保持显示，完整代码见 [滚动示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ScrollSamples.kt)
+- 鼠标移入可见的滚动条时，轨道稍微加宽并保持显示，鼠标移出且停止滚动一秒后淡出，`alwaysVisible = true` 在有内容可滚动时保持显示，完整代码见 [滚动示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ScrollSamples.kt)
 
 ## 液态分段栏与玻璃导航栏
 
@@ -227,7 +260,7 @@ fun DisplaySettings(
 fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
     RevoListItem(
         headline = label,
-        modifier = Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = change),
+        modifier = Modifier.revoHover().toggleable(checked, role = Role.Checkbox, onValueChange = change),
         leadingContent = { RevoCheckbox(checked, onCheckedChange = null) },
     )
 }

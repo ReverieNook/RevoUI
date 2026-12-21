@@ -594,16 +594,17 @@ private fun RevoScrollIndicatorCore(
         }
     }
 
+    var hovered by remember(adapter, alwaysVisible, canScroll) { mutableStateOf(false) }
     var isVisible by remember(adapter, alwaysVisible) { mutableStateOf(alwaysVisible) }
     var activeDrag by remember(adapter) { mutableStateOf<IndicatorDrag?>(null) }
     val isInteracting = activeDrag != null
 
-    LaunchedEffect(adapter.isScrollInProgress, canScroll, isInteracting, alwaysVisible) {
+    LaunchedEffect(adapter.isScrollInProgress, canScroll, isInteracting, alwaysVisible, hovered) {
         if (!canScroll) {
             isVisible = false
             return@LaunchedEffect
         }
-        if (alwaysVisible || adapter.isScrollInProgress || isInteracting) {
+        if (alwaysVisible || adapter.isScrollInProgress || isInteracting || hovered) {
             isVisible = true
         } else if (isVisible) {
             delay(1000L)
@@ -635,7 +636,11 @@ private fun RevoScrollIndicatorCore(
     if (!canScroll || (alpha <= 0.01f && !isVisible && !isInteracting)) return
 
     val scale by animateFloatAsState(
-        targetValue = if (isInteracting) 1.2f else 1f,
+        targetValue = when {
+            isInteracting -> 1.2f
+            hovered -> 1.12f
+            else -> 1f
+        },
         animationSpec = motion.springSpec(dampingRatio = 0.9f, stiffness = 600f),
         label = "ScrollExpand",
     )
@@ -655,6 +660,7 @@ private fun RevoScrollIndicatorCore(
             // 使用 requiredSize 锁死热区尺寸，杜绝父级约束或动画容器把它撑成全屏遮罩
             .requiredSize(width = 24.dp, height = resolvedTrackLength + verticalTouchPad * 2)
             .graphicsLayer { this.alpha = if (motionOff) if (isVisible) 1f else 0f else alpha }
+            .observeMouseHover(hitEnabled) { point, _ -> hovered = point != null }
             // 手势期间固定抓取几何，进度变化不重启 pointerInput，失焦时取消手势
             .then(
                 if (hitEnabled) {

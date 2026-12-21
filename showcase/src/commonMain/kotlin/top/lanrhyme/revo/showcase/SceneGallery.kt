@@ -176,7 +176,7 @@ internal fun SceneGallery(wide: Boolean, glass: RevoGlass, selectedColor: Int?, 
                 item(key = scene.swatch, highlighted = i == index) {
                     RevoListItem(
                         stringResource(scene.title),
-                        modifier = Modifier.selectable(i == index, role = Role.RadioButton) { navigate(i) },
+                        modifier = Modifier.revoHover().selectable(i == index, role = Role.RadioButton) { navigate(i) },
                         leadingContent = {
                             Box(Modifier.size(66.dp, 42.dp).clip(RoundedCornerShape(RevoTheme.corners.sm))) {
                                 SceneArt(scene)

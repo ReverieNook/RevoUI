@@ -64,6 +64,7 @@ fun RevoBreadcrumbs(
                     Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                         .pressScale(source, 0.94f).followTouch(2.dp)
                         .clip(RoundedCornerShape(RevoTheme.corners.sm))
+                        .revoHover()
                         .liquidHighlight(source, colors.accent, radius = 24.dp)
                         .clickable(source, indication = null, role = Role.Button) { onNavigate(index) }
                         .padding(horizontal = 8.dp),

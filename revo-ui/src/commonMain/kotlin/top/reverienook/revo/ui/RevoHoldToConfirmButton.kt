@@ -101,6 +101,7 @@ fun RevoHoldToConfirmButton(
             .followTouch(4.dp, active, pressedScale = 0.96f)
             .clip(shape)
             .background(RevoTheme.compactSurface)
+            .revoHover(enabled, color = if (RevoTheme.current.dark) color else Color.Unspecified)
             .glassBorder(shape),
         contentAlignment = Alignment.Center,
     ) {

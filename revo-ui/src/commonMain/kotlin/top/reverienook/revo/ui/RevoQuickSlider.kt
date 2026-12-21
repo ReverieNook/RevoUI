@@ -57,6 +57,7 @@ fun RevoQuickSlider(
     val currentChange by rememberUpdatedState(onFractionChange)
     val currentFinish by rememberUpdatedState(onValueChangeFinished)
     val currentValue by rememberUpdatedState(value)
+    var hovered by remember { mutableStateOf(false) }
     var hasFocus by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var speed by remember { mutableFloatStateOf(0f) }
@@ -116,6 +117,7 @@ fun RevoQuickSlider(
                 true
             }
             .focusable(enabled)
+            .observeMouseHover(enabled) { point, _ -> hovered = point != null }
             .pointerInput(enabled, focused, vertical, reversed, style, cross) {
                 if (!enabled || !focused) return@pointerInput
                 awaitEachGesture {
@@ -178,7 +180,7 @@ fun RevoQuickSlider(
             },
     ) {
         Box(Modifier.matchParentSize().followLayer(touch, lockX = !vertical, lockY = vertical)) {
-            QuickSliderTrack(value, style, vertical, cross, tapered, dragging, speed)
+            QuickSliderTrack(value, style, vertical, cross, tapered, dragging, speed, hovered)
         }
         SliderDragTooltip(dragging && enabled && focused, vertical, valueText, value)
     }

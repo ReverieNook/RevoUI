@@ -56,6 +56,7 @@ fun RevoSplitButton(
     ) {
         Box(
             Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                .revoHover(enabled, color = Color.White)
                 .liquidHighlight(main, Color.White, radius = 40.dp)
                 .clickable(main, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
@@ -68,6 +69,7 @@ fun RevoSplitButton(
         Box(
             Modifier.width(48.dp).fillMaxHeight().background(shade)
                 .semantics { contentDescription = menuDescription }
+                .revoHover(enabled, color = Color.White)
                 .liquidHighlight(menu, Color.White, radius = 28.dp)
                 .clickable(menu, indication = null, enabled = enabled, role = Role.Button, onClick = onMenuClick),
         ) {

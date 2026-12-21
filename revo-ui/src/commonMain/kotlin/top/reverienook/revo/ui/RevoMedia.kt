@@ -98,6 +98,7 @@ fun RevoIconToggleButton(
         Box(
             Modifier.size(if (focused) 46.dp else 42.dp).revoBounce(checked, 0.10f, enabled).clip(CircleShape)
                 .background(if (enabled) fill else fill.copy(alpha = 0.42f))
+                .revoHover(enabled, color = if (checked) Color.White else Color.Unspecified)
                 .liquidHighlight(source, Color.White).liquidSheen(checked),
             contentAlignment = Alignment.Center,
         ) {

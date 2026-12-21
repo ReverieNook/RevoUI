@@ -41,6 +41,7 @@ internal fun ratingAt(x: Float, width: Int, stars: Int, rtl: Boolean): Int {
 
 /**
  * Tap or scrub to rate, tap the selected star again to clear. [stars] is bounded to 1..10.
+ * Mouse hover previews a rating without changing the value.
  * A vertical gesture is left to the surrounding scroll container.
  */
 @Composable
@@ -60,6 +61,7 @@ fun RevoRatingBar(
     val latest by rememberUpdatedState(current)
     val change by rememberUpdatedState(onValueChange)
     var pressed by remember { mutableIntStateOf(0) }
+    var preview by remember(enabled, focused, count, rtl) { mutableIntStateOf(0) }
     Row(
         modifier.width(44.dp * count).heightIn(min = 44.dp)
             .progressSemantics(current.toFloat(), 0f..count.toFloat(), steps = count - 1)
@@ -89,6 +91,9 @@ fun RevoRatingBar(
                 true
             }
             .focusable(enabled)
+            .observeMouseHover(enabled) { point, size ->
+                preview = if (point == null) 0 else ratingAt(point.x, size.width, count, rtl)
+            }
             .pointerInput(enabled, count, rtl, focused) {
                 if (!enabled || !focused) return@pointerInput
                 awaitEachGesture {
@@ -130,10 +135,16 @@ fun RevoRatingBar(
         val idle = lerp(colors.panelHi, colors.subText, 0.32f)
         for (index in 1..count) {
             val active = index <= current
-            val tint = animateColorAsState(if (active) color else idle, RevoTheme.motion.colorSpec(), label = "star")
+            val target = when {
+                preview != 0 && active != (index <= preview) -> lerp(idle, color, if (active) 0.38f else 0.72f)
+                active -> color
+                else -> idle
+            }
+            val tint = animateColorAsState(target, RevoTheme.motion.colorSpec(), label = "star")
             val scale = animateFloatAsState(
                 when {
                     index == pressed -> 1.18f
+                    index == preview -> 1.10f
                     active -> 1f
                     else -> 0.89f
                 }, RevoTheme.motion.snapBouncy, label = "starLift",

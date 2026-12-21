@@ -55,6 +55,7 @@ internal fun BoxScope.QuickSliderTrack(
     tapered: Boolean,
     dragging: Boolean,
     speed: Float,
+    hovered: Boolean,
 ) {
     val motion = RevoTheme.motion
     val colors = RevoTheme.colors
@@ -63,7 +64,12 @@ internal fun BoxScope.QuickSliderTrack(
         fraction, if (dragging) snap() else motion.springSpec(0.88f, 620f), label = "quickPosition",
     )
     val grow by animateFloatAsState(
-        if (dragging) 1.06f else 1f, motion.springSpec(0.68f, 480f), label = "quickGrow",
+        when {
+            dragging -> 1.06f
+            hovered -> 1.035f
+            else -> 1f
+        },
+        motion.springSpec(0.68f, 480f), label = "quickGrow",
     )
     val stretch by animateFloatAsState(
         if (dragging) (speed * 0.9f).coerceIn(0f, 14f) else 0f,

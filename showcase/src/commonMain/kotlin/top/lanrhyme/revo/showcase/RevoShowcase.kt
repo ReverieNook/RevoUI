@@ -419,7 +419,7 @@ private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
                 Box(
                     Modifier.weight(1f, fill = false).size(48.dp)
                         .pressScale(source, 0.90f).liquidLean(source, 2.dp)
-                        .clip(CircleShape).semantics { contentDescription = name }
+                        .clip(CircleShape).revoHover().semantics { contentDescription = name }
                         .selectable(active, source, indication = null, role = Role.RadioButton) { onSelect(index) },
                     contentAlignment = Alignment.Center,
                 ) {

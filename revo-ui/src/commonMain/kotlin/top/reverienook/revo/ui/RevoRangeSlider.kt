@@ -16,7 +16,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -64,6 +66,7 @@ fun RevoRangeSlider(
     val ink = if (active) colors.accent else colors.subText.copy(alpha = 0.45f)
     val rail = if (active) colors.panelHi else colors.panelHi.copy(alpha = 0.5f)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var hoverStart by remember { mutableStateOf<Boolean?>(null) }
     val startDrag by startSource.collectIsDraggedAsState()
     val endDrag by endSource.collectIsDraggedAsState()
     val thickness by animateFloatAsState(
@@ -75,15 +78,23 @@ fun RevoRangeSlider(
     RangeSlider(
         value = selection,
         onValueChange = { if (active) onValueChange(it) },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().observeMouseHover(active) { point, size ->
+            hoverStart = if (point == null) null else {
+                val fraction = point.x / size.width
+                val span = bounds.endInclusive - bounds.start
+                val middle = ((selection.start - bounds.start) / span +
+                    (selection.endInclusive - bounds.start) / span) * 0.5f
+                (if (rtl) 1f - fraction else fraction) <= middle
+            }
+        },
         enabled = active,
         valueRange = bounds,
         steps = steps.coerceAtLeast(0),
         onValueChangeFinished = onValueChangeFinished,
         startInteractionSource = startSource,
         endInteractionSource = endSource,
-        startThumb = { RangeThumb(ink, active && startDrag, startSource) },
-        endThumb = { RangeThumb(ink, active && endDrag, endSource) },
+        startThumb = { RangeThumb(ink, active && startDrag, startSource, hoverStart == true) },
+        endThumb = { RangeThumb(ink, active && endDrag, endSource, hoverStart == false) },
         track = { state ->
             Canvas(Modifier.fillMaxWidth().height(22.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f }) {
                 val h = thickness.dp.toPx().coerceAtMost(size.height)
@@ -100,10 +111,14 @@ fun RevoRangeSlider(
 }
 
 @Composable
-private fun RangeThumb(color: Color, dragging: Boolean, source: MutableInteractionSource) {
+private fun RangeThumb(color: Color, dragging: Boolean, source: MutableInteractionSource, hovered: Boolean) {
     val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(
-        if (dragging || focused) 1.22f else 1f,
+        when {
+            dragging || focused -> 1.22f
+            hovered -> 1.12f
+            else -> 1f
+        },
         RevoTheme.motion.springSpec(0.56f, 520f), label = "rangeThumbScale",
     )
     Box(Modifier.size(12.dp, 44.dp), contentAlignment = Alignment.Center) {

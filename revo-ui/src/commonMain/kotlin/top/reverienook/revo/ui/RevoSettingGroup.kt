@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -167,7 +168,9 @@ fun RevoSettingNavigation(
         colors.accent.copy(alpha = if (selected) 0.15f else 0f), RevoTheme.motion.colorSpec(), label = "settingTint",
     )
     RevoSettingItem(
-        title, modifier.pressScale(source).background(tint).semantics { if (selected) this.selected = true }
+        title, modifier.pressScale(source).background(tint)
+            .revoHover(enabled, color = if (selected && !RevoTheme.current.dark) Color.White else Color.Unspecified)
+            .semantics { if (selected) this.selected = true }
             .clickable(enabled = enabled, role = Role.Button, interactionSource = source, onClick = onClick),
         summary, icon, enabled, selected,
     ) {
@@ -201,7 +204,8 @@ fun RevoSettingValue(
 ) {
     val row = if (onClick == null) modifier else {
         val source = remember { MutableInteractionSource() }
-        modifier.pressScale(source).clickable(role = Role.Button, interactionSource = source, onClick = onClick)
+        modifier.pressScale(source).revoHover()
+            .clickable(role = Role.Button, interactionSource = source, onClick = onClick)
     }
     RevoSettingItem(title, row, summary, icon) {
         Text(
@@ -223,7 +227,7 @@ fun RevoSettingSwitch(
 ) {
     val source = remember { MutableInteractionSource() }
     RevoSettingItem(
-        title, modifier.pressScale(source).toggleable(
+        title, modifier.pressScale(source).revoHover(enabled).toggleable(
             checked, enabled = enabled, role = Role.Switch, interactionSource = source, onValueChange = onCheckedChange,
         ),
         summary, icon, enabled,
@@ -247,7 +251,7 @@ fun RevoSettingCheckbox(
 ) {
     val source = remember { MutableInteractionSource() }
     RevoSettingItem(
-        title, modifier.pressScale(source).toggleable(
+        title, modifier.pressScale(source).revoHover(enabled).toggleable(
             checked, enabled = enabled, role = Role.Checkbox,
             interactionSource = source, onValueChange = onCheckedChange,
         ),

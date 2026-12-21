@@ -93,6 +93,7 @@ fun RevoIconButton(
             .pressScale(interaction, pressedScale = 0.90f)
             .followTouch(2.dp, enabled)
             .clip(shape)
+            .revoHover(enabled)
             .liquidHighlight(
                 interaction,
                 color = if (selected == true) colors.accent else Color.Unspecified,
@@ -137,6 +138,7 @@ fun RevoFab(
                 .clip(CircleShape)
                 .liquidHighlight(interaction, Color.White, radius = size * 0.7f)
                 .background(colors.accent)
+                .revoHover(color = Color.White)
                 .glassBorder(CircleShape)
                 .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -203,6 +205,7 @@ private fun ChipContent(
             .clip(shape)
             .liquidHighlight(source, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
             .background(fill)
+            .revoHover(enabled, color = if (selected && !RevoTheme.current.dark) Color.White else Color.Unspecified)
             .glassBorder(shape, intensity = 0.58f)
             .liquidSheen(selected)
             .action()
@@ -264,6 +267,7 @@ fun RevoColorDot(
                 .clip(RevoTheme.corners.shape(size / 4))
                 .liquidHighlight(dotInteraction, Color.White, radius = size * 0.7f)
                 .background(ring)
+                .revoHover()
                 .selectable(selected, dotInteraction, indication = null, role = Role.RadioButton, onClick = onClick)
                 .padding(3.dp),
         contentAlignment = Alignment.Center,
@@ -313,6 +317,7 @@ fun RevoMenuItem(
             .clip(RevoTheme.corners.shape(10.dp))
             .liquidHighlight(interaction, Color.Unspecified, radius = 30.dp)
             .background(cardBg)
+            .revoHover()
             .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

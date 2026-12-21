@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -53,6 +54,38 @@ internal fun JellySample() {
         contentAlignment = Alignment.Center,
     ) {
         Text(stringResource(Res.string.glass_drag))
+    }
+}
+
+@Composable
+internal fun HoverSample() {
+    val source = remember { MutableInteractionSource() }
+    val shape = RevoTheme.current.cardShape
+    val dark = RevoTheme.current.dark
+    val colors = RevoTheme.colors
+    var strength by rememberSaveable { mutableFloatStateOf(1f) }
+    var taps by rememberSaveable { mutableIntStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(76.dp)
+                .clickable(source, indication = null) { taps++ }
+                .pressScale(source).clip(shape).background(colors.panelHi)
+                .revoHover(intensity = strength)
+                .liquidHighlight(source, Color.White, maxAlpha = if (dark) 0.13f else 0.75f, drawBehindContent = !dark)
+                .glassBorder(shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (taps == 0) stringResource(Res.string.hover_hint)
+                else stringResource(Res.string.catalog_clicks, taps),
+                fontSize = 14.sp, color = colors.text,
+            )
+        }
+        RevoSettingSlider(
+            stringResource(Res.string.light_intensity), strength,
+            stringResource(Res.string.progress_value, (strength * 100).roundToInt()),
+            { strength = it }, valueRange = 0f..2f,
+        )
     }
 }
 

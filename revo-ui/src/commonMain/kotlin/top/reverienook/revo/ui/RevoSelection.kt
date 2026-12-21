@@ -74,9 +74,10 @@ fun RevoTriStateCheckbox(
     val mark = remember { Path() }
     val input = if (onClick == null) Modifier else {
         val source = remember { MutableInteractionSource() }
-        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressScale(source).triStateToggleable(
-            state, source, indication = null, enabled = enabled, role = Role.Checkbox, onClick = onClick,
-        )
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressScale(source)
+            .revoHover(enabled, shape = CircleShape).triStateToggleable(
+                state, source, indication = null, enabled = enabled, role = Role.Checkbox, onClick = onClick,
+            )
     }
     Box(modifier.then(input).alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) {
         Canvas(
@@ -131,9 +132,10 @@ fun RevoRadioButton(
     )
     val input = if (onClick == null) Modifier else {
         val source = remember { MutableInteractionSource() }
-        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressScale(source).selectable(
-            selected, source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick,
-        )
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressScale(source)
+            .revoHover(enabled, shape = CircleShape).selectable(
+                selected, source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick,
+            )
     }
     Box(modifier.then(input), contentAlignment = Alignment.Center) {
         Box(

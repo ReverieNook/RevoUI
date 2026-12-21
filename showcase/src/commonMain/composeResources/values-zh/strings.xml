@@ -320,4 +320,6 @@
     <string name="banner_title">已保存草稿</string>
     <string name="banner_message">可在画廊中继续编辑</string>
     <string name="banner_show">再次显示</string>
+    <string name="demo_hover">鼠标悬停</string>
+    <string name="hover_hint">移入鼠标或轻点试试</string>
 </resources>

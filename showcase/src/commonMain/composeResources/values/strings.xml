@@ -320,4 +320,6 @@
     <string name="banner_title">Draft saved</string>
     <string name="banner_message">Continue editing in your gallery</string>
     <string name="banner_show">Show again</string>
+    <string name="demo_hover">Mouse hover</string>
+    <string name="hover_hint">Move the mouse here or tap</string>
 </resources>

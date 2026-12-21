@@ -361,6 +361,11 @@ fun RevoDropdownMenuItem(
     )
 
     val itemShape = RevoTheme.corners.shape(10.dp)
+    val hover = when {
+        RevoTheme.current.dark && isDestructive -> colors.error
+        !RevoTheme.current.dark && selected -> Color.White
+        else -> Color.Unspecified
+    }
 
     Row(
         modifier = modifier
@@ -370,6 +375,7 @@ fun RevoDropdownMenuItem(
             .graphicsLayer { if (!enabled) alpha = 0.4f }
             .clip(itemShape)
             .background(animatedBg)
+            .revoHover(enabled, color = hover)
             .semantics { this.selected = selected }
             .clickable(
                 role = Role.Button,

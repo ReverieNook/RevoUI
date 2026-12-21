@@ -453,6 +453,18 @@ internal val Component.sample: String
                 }
             }
         """
+        Component.Hover -> """
+            val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            var count by remember { mutableIntStateOf(0) }
+            val shape = RevoTheme.current.cardShape
+            Box(
+                Modifier.fillMaxWidth().height(76.dp)
+                    .clickable(source, indication = null) { count++ }
+                    .pressScale(source).background(RevoTheme.colors.panelHi, shape)
+                    .revoHover(shape = shape),
+                contentAlignment = Alignment.Center,
+            ) { Text("Hover or tap · " + count) }
+        """
         Component.Glow -> """
             var strength by remember { mutableFloatStateOf(0.45f) }
             Column {

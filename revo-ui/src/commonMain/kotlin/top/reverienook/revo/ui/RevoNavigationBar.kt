@@ -309,6 +309,7 @@ fun RowScope.RevoNavigationBarItem(
     DockLabel(
         modifier.weight(1f).fillMaxHeight()
             .onPlaced { coordinates -> dock?.positions?.set(item, coordinates.positionInParent().x.roundToInt()) }
+            .tabHover(enabled, shape = CircleShape)
             .clickable(source, indication = null, enabled = enabled, role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected.value }
             .background(

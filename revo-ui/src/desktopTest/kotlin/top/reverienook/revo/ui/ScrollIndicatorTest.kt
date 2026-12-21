@@ -133,6 +133,34 @@ class ScrollIndicatorTest {
     }
 
     @Test
+    fun hoveringTheTrackWidensItWithoutScrolling() {
+        val state = ScrollState(0)
+        val scene = ImageComposeScene(200, 180) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().verticalScroll(state)) { Box(Modifier.height(800.dp)) }
+                    RevoTopRightScrollIndicator(state, trackLength = 128.dp, alwaysVisible = true)
+                }
+            }
+        }
+        try {
+            var index = 0L
+            fun frame() = scene.render(++index * 16_000_000L).use { it.toComposeImageBitmap().toPixelMap() }
+            repeat(5) { frame() }
+            val rest = frame()[186, 30]
+            scene.sendPointerEvent(PointerEventType.Move, Offset(190f, 95f), type = PointerType.Mouse)
+            repeat(6) { frame() }
+            assertTrue(frame()[186, 30].alpha > rest.alpha)
+            assertEquals(0, state.value)
+            scene.sendPointerEvent(PointerEventType.Move, Offset(50f, 95f), type = PointerType.Mouse)
+            repeat(6) { frame() }
+            assertEquals(rest, frame()[186, 30])
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun pinnedThumbGlowsOutsideItsTrackAndSupportsTapAndDrag() {
         lateinit var state: ScrollState
         var pinned by mutableStateOf(true)

@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** An inline notice that stays visible until the caller removes it. Use [trailing] for a short action. */
+/** Inline notice on the neutral control surface. [accent] colors the leading and trailing slots. */
 @Composable
 fun RevoBanner(
     title: String,
@@ -31,15 +31,16 @@ fun RevoBanner(
 ) {
     val colors = RevoTheme.colors
     val shape = RoundedCornerShape(RevoTheme.corners.lg)
+    val ink = if (accent == Color.Unspecified) colors.accent else accent
     Row(
         modifier.fillMaxWidth()
-            .background(lerp(colors.panelHi, accent, 0.11f), shape)
+            .background(colors.panelHi, shape)
             .glassBorder(shape, intensity = 0.7f)
             .padding(start = 16.dp, end = if (trailing == null) 16.dp else 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (leading != null) CompositionLocalProvider(LocalContentColor provides accent, content = leading)
+        if (leading != null) CompositionLocalProvider(LocalContentColor provides ink, content = leading)
         Column(
             Modifier.weight(1f).padding(vertical = 6.dp)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
@@ -50,6 +51,6 @@ fun RevoBanner(
                 Text(message, color = lerp(colors.text, colors.subText, 0.54f), fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
-        if (trailing != null) CompositionLocalProvider(LocalContentColor provides accent, content = trailing)
+        if (trailing != null) CompositionLocalProvider(LocalContentColor provides ink, content = trailing)
     }
 }
