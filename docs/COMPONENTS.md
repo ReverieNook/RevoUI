@@ -159,7 +159,7 @@ Box(
 
 ## 曲线调节
 
-在「组件 → 输入 → 曲线调节」试用两种模式，组件位于当前源码中，`0.1.0-alpha01` 尚未包含它
+在「组件 → 输入 → 曲线调节」试用两种模式
 
 ```kotlin
 var points by remember {
@@ -198,13 +198,12 @@ RevoHsvPicker(
 - 拖动期间保持起手区域，双击外环吸附到相邻的 60° 刻度，双击内区靠近白色、黑色或纯色的位置可吸附
 - 传入 `previousColor` 后，拖动内区显示新旧色对比，松手或手势取消后触发 `onInteractionEnd`
 - 聚焦后用左右键调饱和度，上下键调明度，按住 Shift 再按左右键调色相
-- 当前需使用本地源码，`0.1.0-alpha01` 尚未提供此组件
 
 ## 面板缩放过渡
 
 在「组件 → 动效 → 面板缩放过渡」点击预览图或旁边的按钮，试试在收拢途中再次展开
 
-`RevoPanelTransition` 与 `RevoFloatingPanel` 共用缩放过渡，当前需使用本地源码，`0.1.0-alpha01` 尚未提供独立的过渡组件
+`RevoPanelTransition` 与 `RevoFloatingPanel` 共用缩放过渡
 
 ```kotlin
 var compact by remember { mutableStateOf(false) }
@@ -262,7 +261,7 @@ Box(Modifier.fillMaxWidth().height(256.dp)) {
 
 ### 图标分段栏
 
-在「组件 → 导航 → 图标分段栏」试用与 ReveriePaint 快捷颜色面板相同的四项底栏，当前需使用本地源码，Maven 版 `0.1.0-alpha01` 尚未包含此组件
+在「组件 → 导航 → 图标分段栏」试用与 ReveriePaint 快捷颜色面板相同的四项底栏
 
 `labels` 为每项提供无障碍名称，图标按传入的 `tint` 绘制，选中块经过时沿边缘逐渐着色，图标无需单独处理点击
 
@@ -433,6 +432,7 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 
 - `RevoQuickSlider` 接收 0 到 1 的 `fraction`，通过 `orientation` 选择横向或纵向，竖向由下向上递增，横向跟随文字方向
 - `style` 可选 `Classic`、`PillKnob`、`PillFill` 和 `Capy`，Capy 模式下设 `tapered = true` 显示楔形轨道
+- 传入 `tooltip` 和 `onInteractionEnd` 可在轨道旁显示自定义预览，结束回调提供最后一次输入的归一化值和取消状态，点按打开菜单时不会提交数值
 - 默认点按直接设值，传入 `onClick` 后点按交给宿主，可配合 `RevoSliderFineTunePopup` 自定义步长和预设，详见 [日月调节示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SunControls.kt)
 - 键盘方向键每次移动 5%，Home 和 End 跳至端点，Enter 和空格触发自定义点按操作
 - `RevoSettingsScrollContainer` 可接收外部 `ScrollState`，也可在自己的垂直列表上单独使用 `Modifier.verticalFeatherEdge`

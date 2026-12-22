@@ -45,7 +45,7 @@
 |---|---|---|
 | `ReHorizontalSlider`、`ReVerticalSlider` | `RevoQuickSlider` | 用同一套归一化数值、速度拉伸和阻尼处理两条轴，拖动命中按静止滑钮尺寸计算 |
 | `QuickSliderStyleSelector` | `RevoQuickSliderStyle`、`RevoSegmentedBar` | 保留经典线条、胶囊圆钮、填充胶囊和 Capy，后者可选渐变或楔形轨道 |
-| `SliderDragTooltipPopup` | `RevoQuickSlider` 内置气泡 | 用宿主的 `valueText` 显示数值，跟随水平或垂直滑钮，靠近窗口边缘时换侧，不接管输入焦点 |
+| `SliderDragTooltipPopup` | `RevoQuickSlider` 内置气泡 | 用宿主的 `valueText` 显示数值，跟随水平或垂直滑钮，靠近窗口边缘时换侧，不接管输入焦点，绘画应用通过 `tooltip` 插槽保留左右手布局和笔刷半径预览 |
 | `SliderFineTunePopup` | `RevoSliderFineTunePopup` | 复用锚点菜单定位、玻璃背景和普通滑块，宿主通过回调控制步长和预设插槽 |
 | `verticalFeatherEdge`、`ReSettingsScrollContainer` | `Modifier.verticalFeatherEdge`、`RevoSettingsScrollContainer` | 渐隐只作用于可滚动内容，背景和指示器独立绘制，支持外部滚动状态 |
 

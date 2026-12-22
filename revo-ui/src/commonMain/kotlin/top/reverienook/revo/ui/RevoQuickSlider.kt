@@ -45,6 +45,41 @@ fun RevoQuickSlider(
     onClick: (() -> Unit)? = null,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
+    RevoQuickSlider(
+        fraction, onFractionChange, label, valueText,
+        onInteractionEnd = { _, cancelled -> if (!cancelled) onValueChangeFinished?.invoke() },
+        tooltip = { visible -> SliderDragTooltip(visible, orientation == Orientation.Vertical, valueText, fraction) },
+        modifier = modifier,
+        orientation = orientation,
+        style = style,
+        thickness = thickness,
+        tapered = tapered,
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+/**
+ * Controlled slider with a custom [tooltip] anchored to the track. The slot stays composed on
+ * release for exit animations. [onInteractionEnd] receives the last emitted value even if the
+ * host has not recomposed yet. A tap handled by [onClick] does not commit a value.
+ */
+@Composable
+fun RevoQuickSlider(
+    fraction: Float,
+    onFractionChange: (Float) -> Unit,
+    label: String,
+    valueText: String,
+    onInteractionEnd: (value: Float, cancelled: Boolean) -> Unit,
+    tooltip: @Composable (visible: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    orientation: Orientation = Orientation.Horizontal,
+    style: RevoQuickSliderStyle = RevoQuickSliderStyle.Classic,
+    thickness: Dp = 26.dp,
+    tapered: Boolean = false,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+) {
     val vertical = orientation == Orientation.Vertical
     val reversed = vertical || LocalLayoutDirection.current == LayoutDirection.Rtl
     val focused = LocalWindowInfo.current.isWindowFocused
@@ -55,7 +90,7 @@ fun RevoQuickSlider(
     val target = maxOf(44f, cross + 6f).dp
     val currentTap by rememberUpdatedState(onClick)
     val currentChange by rememberUpdatedState(onFractionChange)
-    val currentFinish by rememberUpdatedState(onValueChangeFinished)
+    val currentFinish by rememberUpdatedState(onInteractionEnd)
     val currentValue by rememberUpdatedState(value)
     var hovered by remember { mutableStateOf(false) }
     var hasFocus by remember { mutableStateOf(false) }
@@ -75,7 +110,7 @@ fun RevoQuickSlider(
         val result = targetValue.unitFraction()
         if (result == currentValue) return false
         currentChange(result)
-        currentFinish?.invoke()
+        currentFinish(result, false)
         return true
     }
 
@@ -128,6 +163,8 @@ fun RevoQuickSlider(
                     touch?.track(down.position, size)
                     var lastTime = down.uptimeMillis
                     var lastStep = (currentValue * 50f).toInt()
+                    var lastValue: Float? = null
+                    var cancelled = true
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -159,6 +196,7 @@ fun RevoQuickSlider(
                                     speed = quickDragSpeed(speed, distance / density, change.uptimeMillis - lastTime)
                                 }
                                 lastTime = change.uptimeMillis
+                                lastValue = next
                                 currentChange(next)
                                 val step = (next * 50f).toInt()
                                 if (step != lastStep) {
@@ -167,7 +205,7 @@ fun RevoQuickSlider(
                                 }
                             }
                             if (!change.pressed) {
-                                currentFinish?.invoke()
+                                cancelled = false
                                 break
                             }
                         }
@@ -175,6 +213,7 @@ fun RevoQuickSlider(
                         touch?.release()
                         dragging = false
                         speed = 0f
+                        lastValue?.let { currentFinish(it, cancelled) }
                     }
                 }
             },
@@ -182,6 +221,6 @@ fun RevoQuickSlider(
         Box(Modifier.matchParentSize().followLayer(touch, lockX = !vertical, lockY = vertical)) {
             QuickSliderTrack(value, style, vertical, cross, tapered, dragging, speed, hovered)
         }
-        SliderDragTooltip(dragging && enabled && focused, vertical, valueText, value)
+        tooltip(dragging && enabled && focused)
     }
 }

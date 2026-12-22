@@ -30,7 +30,7 @@
 
 ## 接入组件
 
-[Revo UI 0.1.0-alpha01](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.0-alpha01) 已发布到 Maven Central，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
+[Revo UI 0.1.0-alpha02](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.0-alpha02) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
 
 在 Compose Multiplatform 项目的 `settings.gradle.kts` 中确认已配置以下仓库
 
@@ -49,7 +49,7 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.reverienook:revo-ui:0.1.0-alpha01")
+            implementation("io.github.reverienook:revo-ui:0.1.0-alpha02")
         }
     }
 }

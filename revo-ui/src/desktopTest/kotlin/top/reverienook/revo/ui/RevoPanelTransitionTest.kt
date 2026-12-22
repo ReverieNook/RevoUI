@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -68,19 +69,22 @@ class RevoPanelTransitionTest {
                 val full = IntSize(212, 180)
                 val small = IntSize(46, 46)
                 assertEquals(full, frame)
-                collapsed = true
+                // Publish the write synchronously before sampling the very first frame. A global
+                // snapshot write can otherwise race the desktop apply observer under load.
+                Snapshot.withMutableSnapshot { collapsed = true }
                 val shrink = List(50) { render() }
                 assertEquals(small, frame)
                 assertFalse(fullPresent)
                 assertTrue(compactPresent)
-                collapsed = false
+                Snapshot.withMutableSnapshot { collapsed = false }
                 val grow = List(50) { render() }
                 assertEquals(full, frame)
                 assertTrue(fullPresent)
                 assertFalse(compactPresent)
                 assertEquals(setOf(full), measured)
                 if (motion == RevoMotion.Off) {
-                    assertTrue(shrink.all { it == small } && grow.all { it == full })
+                    assertTrue(shrink.all { it == small }, "Off: shrink $shrink")
+                    assertTrue(grow.all { it == full }, "Off: grow $grow")
                 } else {
                     assertTrue(shrink.any { it.width in 47..211 })
                     assertTrue(grow.any { it.width in 47..211 })
