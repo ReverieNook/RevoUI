@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal expect fun ImageBitmap.readableWaveImage(): ImageBitmap
-internal expect fun waveImage(pixels: IntArray, width: Int, height: Int): ImageBitmap
+internal expect fun argbImage(pixels: IntArray, width: Int, height: Int): ImageBitmap
 
 internal class WaveSnapshot(
     val sharp: ImageBitmap,
@@ -47,7 +47,7 @@ internal object SnapshotBlurHelper {
         val near = base.copyOf()
         boxBlur3Pass(near, scratch, bw, bh, sigmaToBoxRadius(style.nearBlur * scale))
         boxBlur3Pass(base, scratch, bw, bh, sigmaToBoxRadius(style.blur * scale))
-        return WaveSnapshot(src, waveImage(near, bw, bh), waveImage(base, bw, bh))
+        return WaveSnapshot(src, argbImage(near, bw, bh), argbImage(base, bw, bh))
     }
 
     private fun sigmaToBoxRadius(sigmaPx: Float): Int {

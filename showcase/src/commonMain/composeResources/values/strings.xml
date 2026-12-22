@@ -229,7 +229,16 @@
     <string name="demo_switch">Switch</string>
     <string name="demo_checkbox">Checkbox</string>
     <string name="demo_slider">Slider</string>
+    <string name="demo_hsvpicker">HSV color picker</string>
+    <string name="hsv_square">Square</string>
+    <string name="hsv_triangle">Triangle</string>
+    <string name="hsv_circle">Circle</string>
     <string name="demo_segmentedbar">Segmented control</string>
+    <string name="demo_iconsegmentedbar">Icon segmented bar</string>
+    <string name="color_wheel">Color wheel</string>
+    <string name="color_square">Color square</string>
+    <string name="color_palettes">Palettes</string>
+    <string name="color_sliders">Sliders</string>
     <string name="demo_chip">Chip</string>
     <string name="demo_rangeslider">Range slider</string>
     <string name="demo_stepper">Stepper</string>
@@ -293,6 +302,9 @@
     <string name="demo_highlight">Touch highlight</string>
     <string name="demo_sheen">Light sweep</string>
     <string name="demo_expand">Expand and collapse</string>
+    <string name="demo_paneltransition">Panel transition</string>
+    <string name="panel_collapse">Collapse</string>
+    <string name="panel_expand">Expand</string>
     <string name="demo_edgeentrance">Edge entrance</string>
     <string name="scroll_column">Column</string>
     <string name="scroll_grid">Grid</string>

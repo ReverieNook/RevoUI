@@ -25,7 +25,7 @@ internal actual fun waveWindowRadius(): Dp = 32.dp
 
 internal actual fun ImageBitmap.readableWaveImage(): ImageBitmap = this
 
-internal actual fun waveImage(pixels: IntArray, width: Int, height: Int): ImageBitmap {
+internal actual fun argbImage(pixels: IntArray, width: Int, height: Int): ImageBitmap {
     val bytes = ByteBuffer.allocate(pixels.size * 4).order(ByteOrder.LITTLE_ENDIAN)
     bytes.asIntBuffer().put(pixels)
     val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)

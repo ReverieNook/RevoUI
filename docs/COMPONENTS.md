@@ -9,8 +9,8 @@
 | 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
-| 列表与输入 | [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
-| 反馈与动画 | [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+| 列表与输入 | [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
+| 反馈与动画 | [面板缩放过渡](#面板缩放过渡) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 操作、筛选与分页
 
@@ -157,6 +157,52 @@ Box(
 - 抓住滑块时保留手指的落点，列表和网格每帧只处理最新位置，抬手前的最后一段位移也会生效
 - 鼠标移入可见的滚动条时，轨道稍微加宽并保持显示，鼠标移出且停止滚动一秒后淡出，`alwaysVisible = true` 在有内容可滚动时保持显示，完整代码见 [滚动示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ScrollSamples.kt)
 
+## HSV 取色器
+
+在「组件 → 输入 → HSV 取色器」切换方形、三角形和圆形内区，外环控制色相，内区控制饱和度与明度
+
+```kotlin
+var hsv by remember { mutableStateOf(RevoHsv.fromColor(Color(0xFF5085E6))) }
+var previous by remember { mutableStateOf(hsv.toColor()) }
+RevoHsvPicker(
+    value = hsv,
+    onValueChange = { hsv = it },
+    shape = RevoHsvShape.Triangle,
+    previousColor = previous,
+    onInteractionStart = { previous = hsv.toColor() },
+)
+```
+
+- `RevoHsv` 使用角度表示色相，饱和度与明度范围为 0 到 1，调用 `toColor()` 得到不透明颜色
+- 导入灰色时用 `RevoHsv.fromColor(color, fallbackHue = hsv.hue)` 保留上次色相，透明度由宿主单独管理
+- 拖动期间保持起手区域，双击外环吸附到相邻的 60° 刻度，双击内区靠近白色、黑色或纯色的位置可吸附
+- 传入 `previousColor` 后，拖动内区显示新旧色对比，松手或手势取消后触发 `onInteractionEnd`
+- 聚焦后用左右键调饱和度，上下键调明度，按住 Shift 再按左右键调色相
+- 当前需使用本地源码，`0.1.0-alpha01` 尚未提供此组件
+
+## 面板缩放过渡
+
+在「组件 → 动效 → 面板缩放过渡」点击预览图或旁边的按钮，试试在收拢途中再次展开
+
+`RevoPanelTransition` 与 `RevoFloatingPanel` 共用缩放过渡，当前需使用本地源码，`0.1.0-alpha01` 尚未提供独立的过渡组件
+
+```kotlin
+var compact by remember { mutableStateOf(false) }
+Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.TopCenter) {
+    RevoPanelTransition(
+        collapsed = compact,
+        modifier = Modifier.clickable { compact = !compact },
+        collapsedContent = { Text("Aa", Modifier.padding(12.dp)) },
+    ) {
+        Text("Typography", Modifier.padding(24.dp))
+    }
+}
+```
+
+- 在父容器选择对齐位置，给两个内容插槽各自的自然尺寸，公共背景和裁剪传给 `modifier`
+- 展开内容按原尺寸布局，绘制时跟随容器等比缩放，过渡结束后移除旧内容
+- 将需保留的选项和输入状态放在组件外部，点击、拖动和位置记忆由调用方决定
+
 ## 浮动面板
 
 在「组件 → 布局 → 浮动面板」里换一组画面配色，拖动横条移动面板，轻点横条收成色球，色球也能拖动
@@ -188,11 +234,31 @@ Box(Modifier.fillMaxWidth().height(256.dp)) {
 
 ![拖出控件后松手选择目标项](screenshots/bars.gif)
 
-- 在 `RevoSegmentedBar` 或 `RevoNavigationBar` 上按住横拖，手指离开控件上下边缘后仍可左右滑动选择
+- 在 `RevoSegmentedBar`、`RevoIconSegmentedBar` 或 `RevoNavigationBar` 上按住横拖，手指离开控件上下边缘后仍可左右滑动选择
 - 分段栏选中胶囊的内缘随按压提亮，松手后跟随回弹恢复至峰值亮度的 40%
 - 松手按最后的横向位置吸附，保留按下时的抓取偏移，拖到禁用项或系统取消手势时保持原选择
 - 从列表中纵向起滑仍可滚动，横向拖动过程中仅在松手后通知宿主切换
 - `RevoNavigationBarItem` 接受 `Boolean` 或 `State<Boolean>`，用 `remember` 和 `derivedStateOf` 保留后者时，切页无需重组图标
+
+### 图标分段栏
+
+在「组件 → 导航 → 图标分段栏」试用与 ReveriePaint 快捷颜色面板相同的四项底栏，当前需使用本地源码，Maven 版 `0.1.0-alpha01` 尚未包含此组件
+
+`labels` 为每项提供无障碍名称，图标按传入的 `tint` 绘制，选中块经过时沿边缘逐渐着色，图标无需单独处理点击
+
+```kotlin
+var tab by remember { mutableIntStateOf(0) }
+val icons = listOf(Res.drawable.ic_sun, Res.drawable.ic_sunset, Res.drawable.ic_moon)
+RevoIconSegmentedBar(
+    labels = listOf("Day", "Dusk", "Night"),
+    selectedIndex = tab,
+    onSelect = { tab = it },
+    modifier = Modifier.height(32.dp),
+    iconSize = 17.dp,
+) { index, tint ->
+    Icon(painterResource(icons[index]), contentDescription = null, tint = tint)
+}
+```
 
 ## 标签栏
 
@@ -307,6 +373,7 @@ fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
 | `RevoEdgeReveal` | 指定 `RevoEdge` 和 `delayMillis`，从边缘滑入并淡显，极速档将延迟减半 |
 | `Modifier.revoEdgeEntrance` | 让常驻内容在页面激活或 `replayKey` 改变时重新入场，宿主负责隐藏和隔离输入 |
 | `RevoExpand` | 用 `expanded` 控制内容沿纵向展开和收起 |
+| `RevoPanelTransition` | 在完整面板和紧凑内容间等比缩放，支持中途反向，关闭动效后直接切换 |
 | `RevoAnimatedNumber` | 传入整数，变化的数位按增减方向滚动，读屏时作为一个完整数值 |
 | `RevoLoadingDots` | 给加载中的操作显示三点指示，`animate = false` 可暂停循环 |
 

@@ -115,7 +115,7 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 
 ## 组件导览
 
-展示应用提供 **72 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
+展示应用提供 **75 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
 
 - **浏览示例**　[分裂按钮、评分、筛选标签、面包屑、分页、头像与横幅提示](docs/COMPONENTS.md#操作筛选与分页)
 - **查找组件**　按名称或 API 搜索，例如 `星级评分`、`滚动条` 或 `RevoAvatarGroup`

@@ -101,12 +101,38 @@ internal val Component.sample: String
             var level by remember { mutableFloatStateOf(0.62f) }
             RevoSlider(level, { level = it })
         """
+        Component.HsvPicker -> """
+            var hsv by remember { mutableStateOf(RevoHsv(218f, 0.65f, 0.9f)) }
+            var previous by remember { mutableStateOf(hsv.toColor()) }
+            RevoHsvPicker(
+                value = hsv,
+                onValueChange = { hsv = it },
+                shape = RevoHsvShape.Square,
+                previousColor = previous,
+                onInteractionStart = { previous = hsv.toColor() },
+            )
+        """
         Component.SegmentedBar -> """
             var index by remember { mutableIntStateOf(0) }
             RevoSegmentedBar(
                 listOf("Day", "Dusk", "Night"),
                 index, { index = it },
             )
+        """
+        Component.IconSegmentedBar -> """
+            var tab by remember { mutableIntStateOf(0) }
+            val icons = listOf(
+                Res.drawable.ic_tabler_color_wheel,
+                Res.drawable.ic_tabler_color_square,
+                Res.drawable.ic_grid,
+                Res.drawable.ic_sliders,
+            )
+            RevoIconSegmentedBar(
+                listOf("Wheel", "Square", "Palettes", "Sliders"),
+                tab, { tab = it },
+            ) { i, tint ->
+                Icon(painterResource(icons[i]), null, tint = tint)
+            }
         """
         Component.Chip -> """
             var active by remember { mutableStateOf(true) }
@@ -520,6 +546,18 @@ internal val Component.sample: String
             Column {
                 RevoTextButton({ expanded = !expanded }) { Text("Toggle") }
                 RevoExpand(expanded) { Text("Details") }
+            }
+        """
+        Component.PanelTransition -> """
+            var compact by remember { mutableStateOf(false) }
+            Box(Modifier.height(100.dp), contentAlignment = Alignment.TopCenter) {
+                RevoPanelTransition(
+                    collapsed = compact,
+                    modifier = Modifier.clickable { compact = !compact },
+                    collapsedContent = { Text("Aa", Modifier.padding(12.dp)) },
+                ) {
+                    Text("Typography", Modifier.padding(24.dp))
+                }
             }
         """
         Component.EdgeEntrance -> """

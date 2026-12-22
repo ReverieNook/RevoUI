@@ -20,7 +20,7 @@ class WaveRenderingTest {
     @Test
     fun twoBlurLevelsPreserveTheSharpSourceAndSoftenAnEdge() {
         val pixels = IntArray(width * height) { if (it % width < width / 2) Black else White }
-        val snapshot = SnapshotBlurHelper.prepare(waveImage(pixels, width, height), 1f, style)
+        val snapshot = SnapshotBlurHelper.prepare(argbImage(pixels, width, height), 1f, style)
         fun transitionWidth(image: ImageBitmap): Int {
             val row = IntArray(image.width)
             image.readPixels(row, height = 1)
@@ -36,7 +36,7 @@ class WaveRenderingTest {
     fun skiaPipelineShowsOldSceneThenRevealsNewSceneAndClearsTheRim() {
         val pipeline = assertNotNull(createWavePipeline(opening = true))
         fun solid(color: Int) = SnapshotBlurHelper.prepare(
-            waveImage(IntArray(width * height) { color }, width, height), 1f, style,
+            argbImage(IntArray(width * height) { color }, width, height), 1f, style,
         )
         val outgoing = solid(Black)
         val incoming = solid(White)

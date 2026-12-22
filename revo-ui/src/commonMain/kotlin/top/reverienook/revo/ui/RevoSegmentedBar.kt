@@ -67,6 +67,37 @@ fun RevoSegmentedBar(
     }
 }
 
+/**
+ * A compact, icon-only segmented control. [labels] supplies one accessible name per tab.
+ * The lens previews a drag without changing [selectedIndex] until release. Draw only the
+ * glyph in [icon], using the supplied tint and no separate click handler or description.
+ */
+@Composable
+fun RevoIconSegmentedBar(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 18.dp,
+    icon: @Composable (index: Int, tint: Color) -> Unit,
+) {
+    val colors = RevoTheme.colors
+    RevoSegmentedBar(
+        count = labels.size,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        modifier = modifier.fillMaxWidth().height(36.dp),
+        pillColor = colors.accent.copy(alpha = 0.25f),
+    ) { index, active ->
+        Box(
+            Modifier.size(iconSize).clearAndSetSemantics { contentDescription = labels[index] },
+            contentAlignment = Alignment.Center,
+        ) {
+            icon(index, if (active) colors.accent else colors.icon)
+        }
+    }
+}
+
 /** Give the slot version a bounded height. The active and inactive layers share the same lens path. */
 @Composable
 fun RevoSegmentedBar(

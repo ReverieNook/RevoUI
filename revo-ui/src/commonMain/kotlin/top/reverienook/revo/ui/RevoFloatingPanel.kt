@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/painting/{FloatingPillHandle,FloatingPanelTransition,MixingPaletteWindow}.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.*
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -14,7 +13,6 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -40,7 +38,6 @@ fun RevoFloatingPanel(
     collapsedContent: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val motion = RevoTheme.motion
     val colors = RevoTheme.colors
     val alpha = opacity?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
@@ -57,7 +54,7 @@ fun RevoFloatingPanel(
             SideEffect { state.settleExpanded(bounds) }
         }
         CompositionLocalProvider(LocalContentColor provides colors.text) {
-            transition.AnimatedContent(
+            transition.PanelTransitionContent(
                 modifier = Modifier.layout { measurable, constraints ->
                     val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                     val measured = DpSize(child.width.toDp(), child.height.toDp())
@@ -67,27 +64,24 @@ fun RevoFloatingPanel(
                         child.place(at.x.roundToPx(), at.y.roundToPx())
                     }
                 },
-                transitionSpec = { floatingTransition(motion) },
-                contentAlignment = Alignment.TopCenter,
-            ) { compact ->
-                if (compact) {
+                collapsedContent = {
                     Box(
                         Modifier.size(bounds.bubble).glassSurface(RevoGlass.Popup, CircleShape, alpha)
                             .panelGrip(gripDescription, { state.collapsed = false }) { state.move(bounds, true, it) },
                         contentAlignment = Alignment.Center,
                     ) { collapsedContent?.invoke(this) }
-                } else {
-                    Column(Modifier.size(expanded), horizontalAlignment = Alignment.CenterHorizontally) {
-                        PanelHandle(bounds, expanded.width, gripDescription, state)
-                        Box(
-                            Modifier.fillMaxSize().glassSurface(RevoGlass.Popup, shape, alpha)
-                                .pointerInput(Unit) { detectTapGestures {} },
-                        ) {
-                            content()
-                            if (resizeDescription != null) {
-                                PanelResizeHandle(resizeDescription, Modifier.align(AbsoluteAlignment.BottomRight)) {
-                                    state.resize(bounds, it)
-                                }
+                },
+            ) {
+                Column(Modifier.size(expanded), horizontalAlignment = Alignment.CenterHorizontally) {
+                    PanelHandle(bounds, expanded.width, gripDescription, state)
+                    Box(
+                        Modifier.fillMaxSize().glassSurface(RevoGlass.Popup, shape, alpha)
+                            .pointerInput(Unit) { detectTapGestures {} },
+                    ) {
+                        content()
+                        if (resizeDescription != null) {
+                            PanelResizeHandle(resizeDescription, Modifier.align(AbsoluteAlignment.BottomRight)) {
+                                state.resize(bounds, it)
                             }
                         }
                     }
@@ -95,14 +89,4 @@ fun RevoFloatingPanel(
             }
         }
     }
-}
-
-private fun AnimatedContentTransitionScope<Boolean>.floatingTransition(motion: RevoMotion): ContentTransform {
-    if (motion == RevoMotion.Off) return (EnterTransition.None togetherWith ExitTransition.None).using(null)
-    val pivot = TransformOrigin(0.5f, 0f)
-    val enter = fadeIn(motion.enterSpring()) +
-        scaleIn(motion.enterSpring(), initialScale = 0.86f, transformOrigin = pivot)
-    val exit = fadeOut(motion.exitTween(120)) +
-        scaleOut(motion.exitTween(120), targetScale = 0.86f, transformOrigin = pivot)
-    return (enter togetherWith exit).using(SizeTransform(clip = false))
 }

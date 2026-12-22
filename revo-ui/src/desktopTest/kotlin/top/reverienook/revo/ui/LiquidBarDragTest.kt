@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.layout.layout
@@ -31,8 +35,10 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class LiquidBarDragTest {
+    private enum class Bar(val lastIndex: Int) { Text(2), Icons(3), Dock(2) }
+
     private fun checkGesture(
-        dock: Boolean,
+        bar: Bar,
         expected: List<Int>,
         points: List<Offset>,
         expectScroll: Boolean = false,
@@ -48,14 +54,17 @@ class LiquidBarDragTest {
                         scroll = rememberScrollState()
                         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                             Spacer(Modifier.height(130.dp))
-                            if (dock) {
-                                RevoNavigationBar {
+                            when (bar) {
+                                Bar.Dock -> RevoNavigationBar {
                                     repeat(3) { i ->
                                         RevoNavigationBarItem(selected == i, { select(i) }, i.toString()) {}
                                     }
                                 }
-                            } else {
-                                RevoSegmentedBar(listOf("One", "Two", "Three"), selected, select)
+                                Bar.Text -> RevoSegmentedBar(listOf("One", "Two", "Three"), selected, select)
+                                Bar.Icons -> RevoIconSegmentedBar(
+                                    listOf("Wheel", "Square", "Palettes", "Sliders"), selected, select,
+                                    modifier = Modifier.height(32.dp), iconSize = 17.dp,
+                                ) { _, _ -> }
                             }
                             Spacer(Modifier.height(600.dp))
                         }
@@ -70,6 +79,7 @@ class LiquidBarDragTest {
                     scene.render(timeMillis * 1_000_000L).close()
                 }
                 repeat(4) { render() }
+                val message = "$bar $direction $motion"
                 points.forEachIndexed { index, point ->
                     val type = when (index) {
                         0 -> PointerEventType.Press
@@ -79,11 +89,61 @@ class LiquidBarDragTest {
                     val x = if (direction == LayoutDirection.Ltr) point.x else 306f - point.x
                     scene.sendPointerEvent(type, Offset(x, point.y), timeMillis = timeMillis, type = PointerType.Touch)
                     render()
+                    if (index < points.lastIndex) assertTrue(commits.isEmpty(), message)
                 }
                 repeat(12) { render() }
-                val message = "dock=$dock $direction $motion"
                 assertEquals(expected, commits, message)
                 if (expectScroll) assertTrue(scroll.value > 0, message) else assertEquals(0, scroll.value, message)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
+    fun fiveIconsLiftPreviewAndSettleWithoutSelectingDuringDrag() {
+        for (motion in RevoMotion.entries) {
+            var selected by mutableIntStateOf(2)
+            val scene = ImageComposeScene(306, 36) {
+                RevoTheme(RevoStyle(motion = motion, primary = Color.Red)) {
+                    RevoIconSegmentedBar(List(5) { it.toString() }, selected, { selected = it }) { _, tint ->
+                        Box(Modifier.fillMaxSize().background(tint))
+                    }
+                }
+            }
+            try {
+                var frames = 0L
+                fun frame() = scene.render(++frames * 16_000_000L)
+                fun height() = frame().use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    (0 until pixels.height).count { y ->
+                        val c = pixels[153, y]
+                        c.red - c.green > 0.08f
+                    }
+                }
+                fun touch(type: PointerEventType, x: Float) {
+                    scene.sendPointerEvent(type, Offset(x, 18f), timeMillis = frames * 16, type = PointerType.Touch)
+                }
+                repeat(4) { frame().close() }
+                val rest = height()
+                touch(PointerEventType.Press, 153f)
+                val held = List(20) { height() }
+                if (motion == RevoMotion.Off) assertTrue(held.all { it == rest })
+                else assertTrue(held.max() > rest, "$motion $held")
+                touch(PointerEventType.Move, 273f)
+                repeat(35) { frame().close() }
+                assertEquals(2, selected)
+                frame().use {
+                    val pixels = it.toComposeImageBitmap().toPixelMap()
+                    assertEquals(Color.Red, pixels[273, 18])
+                    assertTrue(pixels[153, 18] != Color.Red)
+                }
+                touch(PointerEventType.Release, 273f)
+                repeat(60) { frame().close() }
+                assertEquals(4, selected)
+                selected = 2
+                repeat(60) { frame().close() }
+                assertEquals(rest, height())
             } finally {
                 scene.close()
             }
@@ -131,14 +191,17 @@ class LiquidBarDragTest {
     }
 
     @Test
-    fun segmentCommitsAboveTrack() = acrossAndUp(dock = false)
+    fun segmentCommitsAboveTrack() = acrossAndUp(Bar.Text)
 
     @Test
-    fun dockCommitsAboveTrack() = acrossAndUp(dock = true)
+    fun dockCommitsAboveTrack() = acrossAndUp(Bar.Dock)
 
-    private fun acrossAndUp(dock: Boolean) {
+    @Test
+    fun iconsCommitAboveTrack() = acrossAndUp(Bar.Icons)
+
+    private fun acrossAndUp(bar: Bar) {
         checkGesture(
-            dock, listOf(2),
+            bar, listOf(bar.lastIndex),
             listOf(
                 Offset(53f, 150f), Offset(90f, 150f), Offset(154f, 50f), Offset(253f, 40f), Offset(253f, 40f),
             ),
@@ -147,9 +210,9 @@ class LiquidBarDragTest {
 
     @Test
     fun releaseSamplesTheLastHorizontalPositionEvenIfNoMoveArrivedThere() {
-        for (dock in listOf(false, true)) {
+        for (bar in Bar.entries) {
             checkGesture(
-                dock, listOf(2),
+                bar, listOf(bar.lastIndex),
                 listOf(Offset(53f, 150f), Offset(100f, 150f), Offset(150f, 256f), Offset(253f, 150f)),
             )
         }
@@ -157,19 +220,39 @@ class LiquidBarDragTest {
 
     @Test
     fun releaseBelowTrackUsesTheGrabOffsetAndClampsToLastSlot() {
-        for (dock in listOf(false, true)) {
+        for (bar in Bar.entries) {
             checkGesture(
-                dock, listOf(2),
+                bar, listOf(bar.lastIndex),
                 listOf(Offset(85f, 150f), Offset(130f, 150f), Offset(182f, 245f), Offset(350f, 258f)),
             )
         }
     }
 
     @Test
+    fun iconDragCanStartOnAnotherTabReverseOutsideAndReturn() {
+        checkGesture(
+            Bar.Icons, listOf(1),
+            listOf(
+                Offset(190f, 146f), Offset(265f, 146f), Offset(330f, 48f),
+                Offset(116f, 48f), Offset(116f, 146f),
+            ),
+        )
+    }
+
+    @Test
+    fun iconTapSelectsOnceAndDraggingBackToOriginDoesNotReselect() {
+        checkGesture(Bar.Icons, listOf(2), listOf(Offset(190f, 146f), Offset(190f, 146f)))
+        checkGesture(
+            Bar.Icons, emptyList(),
+            listOf(Offset(40f, 146f), Offset(212f, 146f), Offset(40f, 146f)),
+        )
+    }
+
+    @Test
     fun scrollStartingOnBarStillBelongsToTheList() {
-        for (dock in listOf(false, true)) {
+        for (bar in Bar.entries) {
             checkGesture(
-                dock, emptyList(),
+                bar, emptyList(),
                 listOf(
                     Offset(53f, 150f), Offset(54f, 102f), Offset(55f, 60f), Offset(200f, 24f), Offset(253f, 12f),
                 ),

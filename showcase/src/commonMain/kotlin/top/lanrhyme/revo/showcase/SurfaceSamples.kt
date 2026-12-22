@@ -150,6 +150,26 @@ internal fun ExpandSample() {
 }
 
 @Composable
+internal fun PanelTransitionSample() {
+    var compact by rememberSaveable { mutableStateOf(false) }
+    val action = stringResource(if (compact) Res.string.panel_expand else Res.string.panel_collapse)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f).height(88.dp), contentAlignment = Alignment.TopCenter) {
+            RevoPanelTransition(
+                collapsed = compact,
+                modifier = Modifier.clip(RevoTheme.current.cardShape).clickable(onClickLabel = action) {
+                    compact = !compact
+                },
+                collapsedContent = { RevoMark() },
+            ) {
+                Landscape(Modifier.size(172.dp, 84.dp))
+            }
+        }
+        RevoTextButton({ compact = !compact }) { Text(action) }
+    }
+}
+
+@Composable
 internal fun EntranceSample() {
     var replay by rememberSaveable { mutableIntStateOf(0) }
     Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {

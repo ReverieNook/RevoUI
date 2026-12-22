@@ -229,7 +229,16 @@
     <string name="demo_switch">开关</string>
     <string name="demo_checkbox">勾选框</string>
     <string name="demo_slider">滑块</string>
+    <string name="demo_hsvpicker">HSV 取色器</string>
+    <string name="hsv_square">方形</string>
+    <string name="hsv_triangle">三角形</string>
+    <string name="hsv_circle">圆形</string>
     <string name="demo_segmentedbar">液态分段栏</string>
+    <string name="demo_iconsegmentedbar">图标分段栏</string>
+    <string name="color_wheel">色轮</string>
+    <string name="color_square">方块</string>
+    <string name="color_palettes">色卡</string>
+    <string name="color_sliders">滑块</string>
     <string name="demo_chip">标签</string>
     <string name="demo_rangeslider">范围滑块</string>
     <string name="demo_stepper">数字步进器</string>
@@ -293,6 +302,9 @@
     <string name="demo_highlight">触点高光</string>
     <string name="demo_sheen">扫光</string>
     <string name="demo_expand">展开与收起</string>
+    <string name="demo_paneltransition">面板缩放过渡</string>
+    <string name="panel_collapse">收起</string>
+    <string name="panel_expand">展开</string>
     <string name="demo_edgeentrance">边缘入场</string>
     <string name="scroll_column">普通</string>
     <string name="scroll_grid">网格</string>

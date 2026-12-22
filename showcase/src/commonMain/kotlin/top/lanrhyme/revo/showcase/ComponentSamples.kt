@@ -113,6 +113,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.Highlight -> HighlightSample()
         Component.Sheen -> SheenSample()
         Component.Expand -> ExpandSample()
+        Component.PanelTransition -> PanelTransitionSample()
         Component.EdgeEntrance -> EntranceSample()
         Component.GlassCard -> {
             val hint = if (RevoTheme.motion == RevoMotion.Off) Res.string.settings_glass else Res.string.glass_drag
@@ -318,6 +319,19 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                         RevoDropdownMenuItem(text, { selected = i; open = false }, selected = i == selected)
                     }
                 }
+            }
+        }
+        Component.HsvPicker -> HsvPickerSample()
+        Component.IconSegmentedBar -> {
+            var selected by rememberSaveable { mutableIntStateOf(0) }
+            val tabs = listOf(
+                Res.string.color_wheel to Res.drawable.ic_tabler_color_wheel,
+                Res.string.color_square to Res.drawable.ic_tabler_color_square,
+                Res.string.color_palettes to Res.drawable.ic_grid,
+                Res.string.color_sliders to Res.drawable.ic_sliders,
+            )
+            RevoIconSegmentedBar(tabs.map { stringResource(it.first) }, selected, { selected = it }) { i, tint ->
+                Icon(painterResource(tabs[i].second), contentDescription = null, tint = tint)
             }
         }
         Component.SegmentedBar, Component.TabRow, Component.NavigationBar -> {

@@ -41,7 +41,7 @@ internal actual fun ImageBitmap.readableWaveImage(): ImageBitmap {
     return this
 }
 
-internal actual fun waveImage(pixels: IntArray, width: Int, height: Int): ImageBitmap =
+internal actual fun argbImage(pixels: IntArray, width: Int, height: Int): ImageBitmap =
     Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
 
 internal actual fun Canvas.supportsWaveShaders(): Boolean = Build.VERSION.SDK_INT >= 33 &&

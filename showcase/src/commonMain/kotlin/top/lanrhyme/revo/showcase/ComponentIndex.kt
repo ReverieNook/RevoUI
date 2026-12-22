@@ -20,7 +20,9 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Switch(ComponentGroup.Choice, Res.string.demo_switch),
     Checkbox(ComponentGroup.Choice, Res.string.demo_checkbox),
     Slider(ComponentGroup.Input, Res.string.demo_slider),
+    HsvPicker(ComponentGroup.Input, Res.string.demo_hsvpicker),
     SegmentedBar(ComponentGroup.Navigation, Res.string.demo_segmentedbar),
+    IconSegmentedBar(ComponentGroup.Navigation, Res.string.demo_iconsegmentedbar),
     GlassCard(ComponentGroup.Layout, Res.string.demo_glasscard),
     SplitButton(ComponentGroup.Action, Res.string.demo_splitbutton),
     RatingBar(ComponentGroup.Input, Res.string.demo_ratingbar),
@@ -86,14 +88,16 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Highlight(ComponentGroup.Motion, Res.string.demo_highlight),
     Sheen(ComponentGroup.Motion, Res.string.demo_sheen),
     Expand(ComponentGroup.Motion, Res.string.demo_expand),
+    PanelTransition(ComponentGroup.Motion, Res.string.demo_paneltransition),
     EdgeEntrance(ComponentGroup.Motion, Res.string.demo_edgeentrance),
     Bounce(ComponentGroup.Motion, Res.string.demo_bounce);
 
     val relatedApis: List<String> get() = when (this) {
+        HsvPicker -> listOf("RevoHsv", "RevoHsvShape")
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
         GlassCard -> listOf("Modifier.liquidJelly")
-        FloatingPanel -> listOf("RevoFloatingPanelState", "rememberRevoFloatingPanelState")
+        FloatingPanel -> listOf("RevoFloatingPanelState", "rememberRevoFloatingPanelState", "RevoPanelTransition")
         GlassSurface -> listOf("RevoGlassHost", "RevoTheme")
         ScrollIndicator -> listOf("RevoTopRightScrollIndicator", "ScrollState", "LazyListState", "LazyGridState")
         Button, TextButton -> listOf("Modifier.liquidHighlight", "Modifier.pressScale", "Modifier.pressGrow")
