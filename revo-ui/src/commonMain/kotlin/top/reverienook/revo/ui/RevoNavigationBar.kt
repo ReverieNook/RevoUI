@@ -273,6 +273,7 @@ private fun FloatingPill(lens: SegmentedLensPhysics, count: Int) {
     )
 }
 
+/** One tab in [RevoNavigationBar]. Update [selected] from the same state that drives the destination. */
 @Composable
 fun RowScope.RevoNavigationBarItem(
     selected: Boolean,

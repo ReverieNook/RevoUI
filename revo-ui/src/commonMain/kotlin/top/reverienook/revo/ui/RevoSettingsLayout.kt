@@ -35,6 +35,7 @@ fun RevoSettingsLayout(
     }
 }
 
+/** Settings page heading with optional subtitle and navigation slot. */
 @Composable
 fun RevoSettingHeader(
     title: String,

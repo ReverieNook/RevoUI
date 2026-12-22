@@ -44,6 +44,7 @@ fun RevoListItem(
     }
 }
 
+/** A subtle separator for adjacent rows. */
 @Composable
 fun RevoDivider(modifier: Modifier = Modifier, color: Color = RevoTheme.colors.hairline) {
     Spacer(modifier.fillMaxWidth().height(1.dp).background(color))

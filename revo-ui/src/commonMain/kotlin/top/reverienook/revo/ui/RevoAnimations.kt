@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
+/** The edge used by entrance and reveal effects. Start and End are relative to the layout direction. */
 enum class RevoEdge { Top, Bottom, Start, End }
 
 internal fun RevoMotion.staggerDelay(millis: Int): Int = when (this) {

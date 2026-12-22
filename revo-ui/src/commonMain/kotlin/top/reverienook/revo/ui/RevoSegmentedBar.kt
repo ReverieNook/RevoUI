@@ -47,6 +47,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** Text segments with a zero-based [selectedIndex]. Update the selection in [onSelect]. */
 @Composable
 fun RevoSegmentedBar(
     labels: List<String>,

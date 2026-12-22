@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Section label styled with the current theme. */
 @Composable
 fun RevoSectionTitle(
     text: String,
@@ -33,6 +34,7 @@ fun RevoSectionTitle(
     )
 }
 
+/** A label and a trailing control. The caller supplies any row interaction through [modifier]. */
 @Composable
 fun RevoSettingRow(
     label: String,
@@ -58,6 +60,7 @@ fun RevoSettingRow(
 internal fun RevoColors.fieldSurface(focused: Boolean): Color =
     if (focused) lerp(panelHi, accent, 0.08f) else panelHi
 
+/** Controlled text field. Values of [maxLines] below two select single-line input. */
 @Composable
 fun RevoTextInput(
     value: String,

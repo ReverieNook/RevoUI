@@ -53,6 +53,7 @@ fun RevoSettingCard(
     }
 }
 
+/** Single-choice row. The caller owns selection across the group. */
 @Composable
 fun RevoRadioRow(
     title: String,
@@ -122,6 +123,7 @@ fun RevoExpandableCard(
     }
 }
 
+/** Short status label with an optional icon. Set [dense] for compact layouts. */
 @Composable
 fun RevoBadge(
     text: String,

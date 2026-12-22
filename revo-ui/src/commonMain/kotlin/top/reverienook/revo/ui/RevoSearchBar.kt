@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Controlled query field. Clearing emits an empty string and the keyboard search action invokes [onSearch]. */
 @Composable
 fun RevoSearchBar(
     query: String,

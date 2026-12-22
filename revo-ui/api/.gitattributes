@@ -1,0 +1,2 @@
+# Kotlin writes a blank separator after every class, including the last one.
+*/*.api whitespace=-blank-at-eof

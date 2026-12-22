@@ -69,12 +69,14 @@ gh secret set SIGNING_PASSWORD --env maven-central --repo ReverieNook/RevoUI
 
 ## 无密钥检查
 
+发布工作流先用 `:revo-ui:checkKotlinAbi` 核对双端公开签名，遇到差异时按 [API 变更流程](API.md#维护公开接口) 审查，发布任务不会更新基线
+
 在 [Actions → Maven Central](https://github.com/ReverieNook/RevoUI/actions/workflows/maven-central.yml) 点 Run workflow，仅运行测试、构建和本地发布检查，手动选择标签也不会上传
 
 本地可用 JDK 17 和 Android SDK 36 执行
 
 ```sh
-./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest
+./gradlew :revo-ui:checkKotlinAbi :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest
 ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 ./gradlew :revo-ui:publishAllPublicationsToVerificationRepository
 python3 scripts/check_publication.py "$(sed -n 's/^revoVersion=//p' gradle.properties)"
@@ -84,7 +86,7 @@ python3 scripts/check_publication.py "$(sed -n 's/^revoVersion=//p' gradle.prope
 
 ## 正式发布
 
-1. 更新 `revoVersion`，例如 `0.1.0-alpha01`，合并到 `main` 后先运行无密钥检查
+1. 更新 `revoVersion`，例如 `0.1.0`，合并到 `main` 后先运行无密钥检查
 2. 核对提交和版本，标签须符合 `vX.Y.Z` 或带数字的 `-alpha`、`-beta`、`-rc` 预发布格式
 3. 确认要对外发布时，才在对应提交上创建并推送标签
 

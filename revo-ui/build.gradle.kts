@@ -15,6 +15,14 @@ version = providers.gradleProperty("revoVersion").get()
 
 kotlin {
     jvmToolchain(17)
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation {
+        // Compose-generated lambda holders change with implementation details.
+        filters {
+            exclude { byNames.add("top.reverienook.revo.ui.ComposableSingletons**") }
+        }
+    }
+
     android {
         namespace = "top.reverienook.revo.ui"
         compileSdk = libs.versions.compileSdk.get().toInt()

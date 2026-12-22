@@ -52,7 +52,7 @@ jobs:
 
       - name: Test library and build showcase
         run: |
-          ./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest \
+          ./gradlew :revo-ui:checkKotlinAbi :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest \
             :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 
       - name: Check the local Maven repository without release secrets

@@ -1,6 +1,6 @@
 # Revo UI 组件指南
 
-[返回首页](../README.md) · [组件源码](../revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui) · [展示应用的 Kotlin 示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt)
+[返回首页](../README.md) · [API 约定与接入示例](API.md) · [组件源码](../revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui) · [展示应用的 Kotlin 示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt)
 
 下文示例省略了导入语句，控件来自 `top.reverienook.revo.ui` 包，在 `RevoTheme` 中使用即可继承当前主题
 
@@ -9,7 +9,7 @@
 | 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
-| 列表与输入 | [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
+| 列表与输入 | [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
 | 反馈与动画 | [面板缩放过渡](#面板缩放过渡) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 操作、筛选与分页

@@ -29,6 +29,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
+/** Blur, tint and noise presets for a toolbar, popup or floating dock. */
 enum class RevoGlass(val radius: Dp, val noise: Float) {
     Bar(24.dp, 0.02f),
     Popup(24.dp, 0.02f),
@@ -60,6 +61,7 @@ fun RevoGlassHost(
     }
 }
 
+/** Samples the background of [RevoGlassHost] when available and uses a tinted surface otherwise. */
 @Composable
 fun RevoGlassSurface(
     modifier: Modifier = Modifier,

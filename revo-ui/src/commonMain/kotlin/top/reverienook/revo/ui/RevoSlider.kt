@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
+/** Controlled slider in [valueRange]. Empty, reversed or non-finite ranges disable interaction. */
 @Composable
 fun RevoSlider(
     value: Float,

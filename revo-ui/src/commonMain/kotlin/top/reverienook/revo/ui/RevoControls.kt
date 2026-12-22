@@ -124,6 +124,7 @@ private fun ButtonContent(
     }
 }
 
+/** Controlled switch. Pass null for [onCheckedChange] when a parent handles all interaction. */
 @Composable
 fun RevoSwitch(
     checked: Boolean,

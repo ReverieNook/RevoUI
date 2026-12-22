@@ -1,0 +1,99 @@
+# Revo UI 公共 API
+
+[接入依赖](../README.md#接入组件) · [组件指南](COMPONENTS.md) · [发布检查](PUBLISHING.md#无密钥检查)
+
+## 从 0.1.0-alpha02 升级
+
+将共享依赖改为 `io.github.reverienook:revo-ui:0.1.0`，保留 `top.reverienook.revo.ui` 下的导入
+本次沿用 Android 和桌面端的公开签名、参数名、默认值与组件行为
+
+`0.1.x` 优先提供兼容修复，后续需要调用方调整的变化会在升级说明中列出，1.0 前请固定依赖版本
+
+## 选择参数与回调
+
+| 需要 | 调用方式 |
+| --- | --- |
+| 跟随应用配色 | `RevoStyle(accent = seed)` 传种子色，已有主色用 `primary`，显式主色优先于壁纸取色 |
+| 接管状态 | 将当前值传给 `value`、`checked` 或 `selectedIndex`，在对应回调中更新同一份状态 |
+| 连续调节 | `RevoSlider` 用 `valueRange` 表达业务范围，`onValueChange` 更新预览，结束后通过 `onValueChangeFinished` 提交 |
+| 自定义滑块预览 | `RevoQuickSlider` 用 0 到 1 的 `fraction`，提供 `tooltip` 和 `onInteractionEnd` 时检查 `cancelled`，取回调中的最终值 |
+| 切换页面 | `RevoTabRow` 和 `RevoSegmentedBar` 使用从 0 开始的 `selectedIndex` 和 `onSelect`，导航项用 `selected` 与 `onClick` |
+| 搜索 | `RevoSearchBar` 用 `onQueryChange` 处理输入与清空，用 `onSearch` 处理键盘提交 |
+| 拖动浮窗 | 在条件显示块外创建 `rememberRevoFloatingPanelState()`，让面板隐藏后仍保留位置和大小 |
+| 展示提示 | 每个 `RevoSnackbarHostState` 绑定一个 `RevoSnackbarHost`，在协程中调用 `showSnackbar` 并检查返回的 `RevoSnackbarResult` |
+
+## 用一份状态控制设置组
+
+关闭自定义大小时隐藏滑块，重新打开时保留上次的数值
+把状态放在设置组外，动态增减的行使用稳定的 `key`，整行开关只绑定一次事件
+
+```kotlin
+import androidx.compose.runtime.*
+import top.reverienook.revo.ui.*
+
+@Composable
+fun BrushPreferences() {
+    var custom by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(12f) }
+
+    RevoTheme {
+        BrushSettings(
+            enabled = custom,
+            onEnabledChange = { custom = it },
+            size = size,
+            onSizeChange = { size = it },
+        )
+    }
+}
+
+@Composable
+private fun BrushSettings(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+    size: Float,
+    onSizeChange: (Float) -> Unit,
+) {
+    RevoSettingGroup(title = "Brush") {
+        item(key = "custom") {
+            RevoSettingSwitch(title = "Custom size", checked = enabled, onCheckedChange = onEnabledChange)
+        }
+        if (enabled) {
+            item(key = "size") {
+                RevoSettingSlider(
+                    title = "Size",
+                    value = size,
+                    valueText = "${size.toInt()} px",
+                    onValueChange = onSizeChange,
+                    valueRange = 1f..64f,
+                )
+            }
+        }
+    }
+}
+```
+
+[展示模块中的示例测试](../showcase/src/desktopTest/kotlin/top/lanrhyme/revo/showcase/PublicApiExampleTest.kt) 从组件库外部调用这组接口，检查展开后高度增加、收起后恢复
+
+## 维护公开接口
+
+- 组件用 `Revo` 前缀，可组合函数用 PascalCase，修饰符用 lowerCamelCase，工具函数和平台实现保持 `internal` 或 `private`
+- 新组件按同类控件选择参数名，必填参数在前，`modifier: Modifier = Modifier` 放在可选参数开头，主内容插槽放在末尾
+- 保留既有修饰符和已发布的命名参数，调整重载时保留原调用路径，核对省略参数、尾随 lambda 和命名调用
+- 行为变更同时检查交互、视觉和无障碍语义，在 [组件指南](COMPONENTS.md) 给出示例，在公开声明补充 KDoc
+
+[Kotlin ABI 检查](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) 分别比较 [Android](../revo-ui/api/android/revo-ui.api) 与 [桌面 JVM](../revo-ui/api/desktop/revo-ui.api) 的公开二进制签名，排除 Compose 编译器生成的 ComposableSingletons 类
+
+```sh
+./gradlew :revo-ui:checkKotlinAbi :showcase:desktopTest
+```
+
+如果检查报告差异，先确认是否误删方法、改变参数类型或移动顶层函数所在文件
+参数改名、默认值语义和交互变化需要另行审查源码和调用示例
+
+仅在确认有意变更并处理兼容性后执行以下命令，一并提交源码、两端基线、测试与迁移说明
+
+```sh
+./gradlew :revo-ui:updateKotlinAbi
+git diff -- revo-ui/api
+./gradlew :revo-ui:checkKotlinAbi
+```

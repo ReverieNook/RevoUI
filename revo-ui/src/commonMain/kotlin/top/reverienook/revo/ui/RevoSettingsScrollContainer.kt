@@ -46,6 +46,7 @@ fun Modifier.verticalFeatherEdge(
     edgeHeight = edgeHeight,
 )
 
+/** Fades the specified edges independently. Prefer the background color overload on opaque surfaces. */
 @Composable
 fun Modifier.verticalFeatherEdge(
     showTop: Boolean,
@@ -93,6 +94,7 @@ private fun Modifier.feather(
     }
 }
 
+/** Vertically scrollable settings content with edge fades and an optional indicator sharing [scrollState]. */
 @Composable
 fun RevoSettingsScrollContainer(
     modifier: Modifier = Modifier,

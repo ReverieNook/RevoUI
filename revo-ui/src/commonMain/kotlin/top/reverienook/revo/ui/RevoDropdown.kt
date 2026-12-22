@@ -409,6 +409,7 @@ fun RevoDropdownMenuItem(
     }
 }
 
+/** Disclosure arrow driven by [expanded]. The surrounding control owns the click action. */
 @Composable
 fun RevoChevronIcon(
     expanded: Boolean,

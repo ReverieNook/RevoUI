@@ -33,6 +33,7 @@ data class RevoStyle(
     val cardShape get() = RoundedCornerShape(corners.card)
 }
 
+/** Semantic corner sizes scaled from the theme radius. Finite scale values are clamped to 0 through 1.6. */
 @Immutable
 class RevoCorners(scale: Float = 1f) {
     val scale = if (scale.isFinite()) scale.coerceIn(0f, 1.6f) else 1f
@@ -52,6 +53,7 @@ internal val LocalRevoColors = compositionLocalOf {
     buildThemeColors(false, monetPrimary(RevoStyle().accent, false))
 }
 
+/** Theme values for the current composition and platform capabilities for blur and wallpaper colors. */
 object RevoTheme {
     val current: RevoStyle @Composable get() = LocalRevoStyle.current
     val colors: RevoColors @Composable get() = LocalRevoColors.current
@@ -65,6 +67,7 @@ object RevoTheme {
     val supportsWallpaper get() = platformSupportsWallpaper
 }
 
+/** Provides colors, shape and motion to [content]. An explicit primary color takes precedence over wallpaper. */
 @Composable
 fun RevoTheme(style: RevoStyle = RevoStyle(), content: @Composable () -> Unit) {
     val wallpaper = if (style.followWallpaper && style.primary == Color.Unspecified) {

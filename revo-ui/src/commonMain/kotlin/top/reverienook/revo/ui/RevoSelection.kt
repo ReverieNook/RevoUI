@@ -50,6 +50,7 @@ fun RevoCheckbox(
     )
 }
 
+/** Displays on, off or indeterminate. The caller chooses the next state in [onClick]. */
 @Composable
 fun RevoTriStateCheckbox(
     state: ToggleableState,
@@ -109,6 +110,7 @@ fun RevoTriStateCheckbox(
     }
 }
 
+/** Controlled radio indicator. Pass null for [onClick] when the surrounding row handles selection. */
 @Composable
 fun RevoRadioButton(
     selected: Boolean,

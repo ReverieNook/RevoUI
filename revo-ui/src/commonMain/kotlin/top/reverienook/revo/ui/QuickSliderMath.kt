@@ -4,6 +4,7 @@ package top.reverienook.revo.ui
 
 import kotlin.math.abs
 
+/** Track and thumb appearance for RevoQuickSlider. All styles use the same normalized fraction. */
 enum class RevoQuickSliderStyle { Classic, PillKnob, PillFill, Capy }
 
 internal const val PillPadding = 3f

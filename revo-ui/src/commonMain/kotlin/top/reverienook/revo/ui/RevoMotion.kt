@@ -19,6 +19,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.graphics.TransformOrigin
 
+/** Motion presets for transitions and springs. Off resolves motion to its final state immediately. */
 enum class RevoMotion(val durationMillis: Int) {
     Smooth(320), Fast(100), Off(0);
 

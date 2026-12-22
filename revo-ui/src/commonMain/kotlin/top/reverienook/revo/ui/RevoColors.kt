@@ -15,9 +15,13 @@ import com.materialkolor.scheme.SchemeTonalSpot
 // The compact dropdown trigger defines the resting tone of controls on a light card.
 internal const val CompactSurfaceAlpha = 0.55f
 
+/** Base surface palettes for light and dark themes. */
 enum class RevoPalette { Morandi, Neutral, Earth, Glow }
+
+/** Contrast preference used when resolving the theme palette. */
 enum class RevoContrast { Soft, Standard, High }
 
+/** Resolved semantic colors. Use [panel] for a group and [panelHi] for controls inside it. */
 @Immutable
 data class RevoColors(
     val bg: Color, // app / page background

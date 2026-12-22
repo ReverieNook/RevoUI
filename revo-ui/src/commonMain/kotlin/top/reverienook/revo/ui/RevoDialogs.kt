@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
+/** Applies the dialog background and optional glass border without opening a window. */
 @Composable
 fun Modifier.revoDialogSurface(
     shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
@@ -109,6 +110,7 @@ private fun Modifier.modalContent() = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent() }
 }
 
+/** Centered modal container. Remove it from composition in [onDismissRequest] to close it. */
 @Composable
 fun RevoDialogSurface(
     onDismissRequest: () -> Unit,
@@ -133,6 +135,7 @@ fun RevoDialogSurface(
     }
 }
 
+/** A two-action dialog. The caller decides whether to close it after [onConfirm]. */
 @Composable
 fun RevoConfirmDialog(
     title: String,

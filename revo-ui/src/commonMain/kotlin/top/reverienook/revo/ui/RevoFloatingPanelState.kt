@@ -20,6 +20,7 @@ fun rememberRevoFloatingPanelState(
     RevoFloatingPanelState(initialWidth, initialHeight, initiallyCollapsed)
 }
 
+/** Position, preferred body size and collapse state. Use [rememberRevoFloatingPanelState] in composition. */
 @Stable
 class RevoFloatingPanelState(
     initialWidth: Dp = 260.dp,

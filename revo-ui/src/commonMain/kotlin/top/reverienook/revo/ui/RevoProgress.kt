@@ -82,6 +82,7 @@ fun RevoLinearProgressIndicator(
     }
 }
 
+/** Circular progress in the range 0 to 1. Pass null for an indeterminate operation. */
 @Composable
 fun RevoCircularProgressIndicator(
     progress: Float? = null,

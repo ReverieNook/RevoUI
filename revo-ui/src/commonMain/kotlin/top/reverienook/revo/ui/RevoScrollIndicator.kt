@@ -420,6 +420,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     alwaysVisible = alwaysVisible,
 )
 
+/** Aligns a scroll indicator to the top end of the box containing the list that owns [listState]. */
 @Composable
 fun BoxScope.RevoTopRightScrollIndicator(
     listState: LazyListState,
@@ -440,6 +441,7 @@ fun BoxScope.RevoTopRightScrollIndicator(
     alwaysVisible = alwaysVisible,
 )
 
+/** Aligns a scroll indicator to the top end of the box containing the grid that owns [gridState]. */
 @Composable
 fun BoxScope.RevoTopRightScrollIndicator(
     gridState: LazyGridState,

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
+/** Icon action with an accessible [description]. The slot receives the resolved tint and icon size. */
 @Composable
 fun RevoIconButton(
     description: String,
@@ -117,6 +118,7 @@ fun RevoIconButton(
     }
 }
 
+/** Floating action with a caller-supplied [description] for screen readers. */
 @Composable
 fun RevoFab(
     description: String,
@@ -147,6 +149,7 @@ fun RevoFab(
     }
 }
 
+/** Compact text action. Update [selected] in the caller if the chip represents a choice. */
 @Composable
 fun RevoChip(
     text: String,
@@ -240,6 +243,7 @@ private fun ChipContent(
     }
 }
 
+/** Color swatch with a selection mark. Use [description] to name the color for accessibility. */
 @Composable
 fun RevoColorDot(
     color: Color,
@@ -278,6 +282,7 @@ fun RevoColorDot(
     }
 }
 
+/** A single menu action. Close the containing menu in [onClick] when appropriate. */
 @Composable
 fun RevoMenuItem(
     label: String,

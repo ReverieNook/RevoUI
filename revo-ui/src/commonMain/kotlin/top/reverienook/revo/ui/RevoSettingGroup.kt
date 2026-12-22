@@ -40,6 +40,7 @@ internal fun RevoCorners.settingShape(first: Boolean, last: Boolean): RoundedCor
     return RoundedCornerShape(top, top, bottom, bottom)
 }
 
+/** Declares visible rows for [RevoSettingGroup]. Use a stable key for each movable item. */
 class RevoSettingGroupScope internal constructor() {
     internal class Entry(
         val key: Any?,
@@ -88,6 +89,7 @@ fun RevoSettingGroup(
     }
 }
 
+/** Heading for a category of settings. */
 @Composable
 fun RevoSettingCategoryTitle(title: String, modifier: Modifier = Modifier) {
     Text(
@@ -151,6 +153,7 @@ fun RevoSettingItem(
     }
 }
 
+/** Navigation row. Drive [selected] from the current destination, independently of press feedback. */
 @Composable
 fun RevoSettingNavigation(
     title: String,
@@ -195,6 +198,7 @@ fun RevoSettingNavigation(
     }
 }
 
+/** Displays the current setting as text. Supply [onClick] to open an editor. */
 @Composable
 fun RevoSettingValue(
     title: String,
@@ -217,6 +221,7 @@ fun RevoSettingValue(
     }
 }
 
+/** A toggle row with a draggable switch and one accessibility action. Bind [onCheckedChange] once. */
 @Composable
 fun RevoSettingSwitch(
     title: String,
@@ -241,6 +246,7 @@ fun RevoSettingSwitch(
     }
 }
 
+/** A checkbox and its label sharing a single toggle action. */
 @Composable
 fun RevoSettingCheckbox(
     title: String,

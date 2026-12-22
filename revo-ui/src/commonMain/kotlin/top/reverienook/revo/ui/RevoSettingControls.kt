@@ -97,6 +97,7 @@ fun RevoSettingDropdown(
     }
 }
 
+/** Labeled slider. Keep [valueText] in sync with [value] and defer costly work to [onValueChangeFinished]. */
 @Composable
 fun RevoSettingSlider(
     title: String,
@@ -126,6 +127,7 @@ fun RevoSettingSlider(
     }
 }
 
+/** Labeled single-choice segments. [onSelect] receives a zero-based index into [options]. */
 @Composable
 fun RevoSettingSegment(
     title: String,
@@ -148,6 +150,7 @@ fun RevoSettingSegment(
     )
 }
 
+/** Read-only information card with a title and explanatory text. */
 @Composable
 fun RevoSettingInfoCard(title: String, text: String, modifier: Modifier = Modifier) {
     val colors = RevoTheme.colors

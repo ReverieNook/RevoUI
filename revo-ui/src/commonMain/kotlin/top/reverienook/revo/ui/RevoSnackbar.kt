@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** Outcome returned by [RevoSnackbarHostState.showSnackbar] after dismissal or an action. */
 enum class RevoSnackbarResult { Dismissed, ActionPerformed }
 
 internal class SnackbarEntry(val message: String, val actionLabel: String?, val durationMillis: Long) {
@@ -58,6 +59,7 @@ class RevoSnackbarHostState {
     }
 }
 
+/** Displays the queue and handles timeouts. Mount one host per [state] while requests are active. */
 @Composable
 fun RevoSnackbarHost(state: RevoSnackbarHostState, modifier: Modifier = Modifier) {
     val entry = state.current
@@ -101,6 +103,7 @@ fun RevoSnackbarHost(state: RevoSnackbarHostState, modifier: Modifier = Modifier
     }
 }
 
+/** Snackbar content for custom hosts. The caller controls duration and dismissal. */
 @Composable
 fun RevoSnackbar(
     message: String,

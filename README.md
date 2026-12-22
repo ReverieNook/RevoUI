@@ -20,6 +20,7 @@
   <a href="#接入组件">接入组件</a> ·
   <a href="#快速启动">运行展示应用</a> ·
   <a href="docs/COMPONENTS.md">组件指南</a> ·
+  <a href="docs/API.md">API 与兼容性</a> ·
   <a href="docs/MIGRATION.md">迁移记录</a>
 </p>
 
@@ -30,7 +31,7 @@
 
 ## 接入组件
 
-[Revo UI 0.1.0-alpha02](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.0-alpha02) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
+[Revo UI 0.1.0](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.0) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
 
 在 Compose Multiplatform 项目的 `settings.gradle.kts` 中确认已配置以下仓库
 
@@ -49,13 +50,15 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.reverienook:revo-ui:0.1.0-alpha02")
+            implementation("io.github.reverienook:revo-ui:0.1.0")
         }
     }
 }
 ```
 
 从[本地源码](#源码接入)切换到发布版时，移除 RevoUI 的 `includeBuild` 配置，保留 `top.reverienook.revo.ui` 下的所有导入
+
+从 `0.1.0-alpha02` 升级到 `0.1.0` 只需修改依赖版本，已有导入、参数和默认行为保持不变，见 [API 约定与接入示例](docs/API.md)
 
 ### 第一个标签栏
 
@@ -148,7 +151,7 @@ Android 12 及以上和桌面 JVM 支持背景模糊，旧版 Android 会提高�
 [组件库](revo-ui/src/commonMain/kotlin/top/reverienook/revo/ui) 提供公共 API，[展示模块](showcase/src/commonMain) 负责共享界面、山景绘制与双语资源，[Android](androidApp/src/main) 和 [桌面端](desktopApp/src/main) 各自提供窗口与启动入口
 
 ```sh
-./gradlew :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest
+./gradlew :revo-ui:checkKotlinAbi :revo-ui:desktopTest :revo-ui:testAndroidHostTest :showcase:desktopTest
 ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :desktopApp:classes
 ```
 

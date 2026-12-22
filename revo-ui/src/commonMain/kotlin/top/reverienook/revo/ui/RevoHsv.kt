@@ -44,6 +44,7 @@ data class RevoHsv(val hue: Float, val saturation: Float, val value: Float) {
     }
 }
 
+/** Geometry of the saturation and value field inside the hue ring. */
 enum class RevoHsvShape { Square, Triangle, Circle }
 
 private fun Float.unit() = if (isFinite()) coerceIn(0f, 1f) else 0f
