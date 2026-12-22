@@ -115,7 +115,7 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 
 ## 组件导览
 
-展示应用提供 **75 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
+展示应用提供 **76 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
 
 - **浏览示例**　[分裂按钮、评分、筛选标签、面包屑、分页、头像与横幅提示](docs/COMPONENTS.md#操作筛选与分页)
 - **查找组件**　按名称或 API 搜索，例如 `星级评分`、`滚动条` 或 `RevoAvatarGroup`
@@ -131,6 +131,7 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 | 鼠标悬停 | 在动效分类调整悬停光效强度，移入评分条预览星级 | [悬停反馈](docs/COMPONENTS.md#鼠标悬停) |
 | 微光与滚动 | 在布局分类里调节微光强度，拖动列表或网格的滚动条 | [修饰符与滚动容器](docs/COMPONENTS.md#微光边框与滚动条) |
 | 浮动面板 | 在布局分类拖动调色面板，点横条收成色球，拖右下角调整大小 | [浮动面板](docs/COMPONENTS.md#浮动面板) |
+| 曲线调节 | 在输入分类拖动控制点，切换响应和色调两种模式 | [曲线调节](docs/COMPONENTS.md#曲线调节) |
 | 分段设置 | 在示例中切换设置页，调整窗口宽度查看单双栏布局 | [分组与详情页](docs/COMPONENTS.md#分段设置列表) |
 | 场景轮播 | 拖动两个滑钮筛选亮度，点星标收藏画面 | [轮播与区间选择](docs/COMPONENTS.md#轮播与区间选择) |
 | 光波揭幕 | 在动画页切换昼夜，或从卡片展开全屏画面 | [独立动画](docs/COMPONENTS.md#独立动画) |

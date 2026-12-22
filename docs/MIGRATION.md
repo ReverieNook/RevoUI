@@ -13,6 +13,7 @@
 | `ui/theme/Glass.kt` | `RevoGlass.kt` | 分开背景采样与前景绘制，玻璃底板共用 `Modifier.glassBorder`，保留模糊、染色与噪点 |
 | `ui/components/Liquid.kt` | `Liquid.kt` | 缩放、倾斜、触点高光、容器形变与扫光，默认点击反馈读取局部主题 |
 | `ui/components/LiquidSegmentedBar.kt` | `RevoSegmentedBar.kt`、`SegmentedLensPhysics.kt` | 保留拖拽阻尼、速度形变与回弹，一条圆角路径裁切两层文字，补充键盘选择与失焦归位 |
+| `ui/painting/brush/BrushDynamicCurveEditor.kt`、`ui/painting/layers/LayerCurvesGraph.kt` | `RevoCurveEditor`、`RevoCurveStyle`、`RevoCurveReference` | 复用控制点手势和曲线绘制，笔刷样条、通道、滤镜预览与撤销由应用管理 |
 | `ui/painting/panels/ColorWheelPage.kt`、`ColorComponents.kt` | `RevoHsvPicker`、`RevoHsv`、`RevoHsvShape` | 独立的 HSV 色轮，支持三种内区、双击吸附和新旧颜色对比，绘画应用保留原取色器 |
 | `ui/painting/FloatingPanelTransition.kt`、`ui/painting/quickcolor/QuickColorWindow.kt` | `RevoPanelTransition` | 浮动面板和独立的缩放过渡共用尺寸弹簧，内容等比缩放，支持中途反向 |
 | `ui/painting/panels/ColorPanel.kt`、`quickcolor/QuickColorWindow.kt` | `RevoIconSegmentedBar` | 复用分段栏的拖动与回弹，保留半透明选中底色，展示应用沿用快捷颜色面板的四枚图标 |

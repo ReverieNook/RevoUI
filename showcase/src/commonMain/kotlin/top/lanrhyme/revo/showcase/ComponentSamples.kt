@@ -322,6 +322,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
             }
         }
         Component.HsvPicker -> HsvPickerSample()
+        Component.CurveEditor -> CurveEditorSample()
         Component.IconSegmentedBar -> {
             var selected by rememberSaveable { mutableIntStateOf(0) }
             val tabs = listOf(

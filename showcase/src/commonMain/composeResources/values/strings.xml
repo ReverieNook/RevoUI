@@ -229,6 +229,12 @@
     <string name="demo_switch">Switch</string>
     <string name="demo_checkbox">Checkbox</string>
     <string name="demo_slider">Slider</string>
+    <string name="demo_curveeditor">Curve editor</string>
+    <string name="curve_response">Response</string>
+    <string name="curve_tone">Tone</string>
+    <string name="curve_response_hint">Tap to add, drag to adjust, double-tap to remove</string>
+    <string name="curve_tone_hint">Tap to add a point or drag to adjust</string>
+    <string name="curve_delete">Delete point</string>
     <string name="demo_hsvpicker">HSV color picker</string>
     <string name="hsv_square">Square</string>
     <string name="hsv_triangle">Triangle</string>

@@ -21,6 +21,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Checkbox(ComponentGroup.Choice, Res.string.demo_checkbox),
     Slider(ComponentGroup.Input, Res.string.demo_slider),
     HsvPicker(ComponentGroup.Input, Res.string.demo_hsvpicker),
+    CurveEditor(ComponentGroup.Input, Res.string.demo_curveeditor),
     SegmentedBar(ComponentGroup.Navigation, Res.string.demo_segmentedbar),
     IconSegmentedBar(ComponentGroup.Navigation, Res.string.demo_iconsegmentedbar),
     GlassCard(ComponentGroup.Layout, Res.string.demo_glasscard),
@@ -94,6 +95,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
 
     val relatedApis: List<String> get() = when (this) {
         HsvPicker -> listOf("RevoHsv", "RevoHsvShape")
+        CurveEditor -> listOf("RevoCurveStyle", "RevoCurveReference")
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
         GlassCard -> listOf("Modifier.liquidJelly")

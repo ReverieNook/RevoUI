@@ -229,6 +229,12 @@
     <string name="demo_switch">开关</string>
     <string name="demo_checkbox">勾选框</string>
     <string name="demo_slider">滑块</string>
+    <string name="demo_curveeditor">曲线调节</string>
+    <string name="curve_response">响应曲线</string>
+    <string name="curve_tone">色调曲线</string>
+    <string name="curve_response_hint">点击加点，拖动调整，双击删除中间点</string>
+    <string name="curve_tone_hint">点击加点，拖动调整</string>
+    <string name="curve_delete">删除点</string>
     <string name="demo_hsvpicker">HSV 取色器</string>
     <string name="hsv_square">方形</string>
     <string name="hsv_triangle">三角形</string>

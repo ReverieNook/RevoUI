@@ -157,6 +157,26 @@ Box(
 - 抓住滑块时保留手指的落点，列表和网格每帧只处理最新位置，抬手前的最后一段位移也会生效
 - 鼠标移入可见的滚动条时，轨道稍微加宽并保持显示，鼠标移出且停止滚动一秒后淡出，`alwaysVisible = true` 在有内容可滚动时保持显示，完整代码见 [滚动示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ScrollSamples.kt)
 
+## 曲线调节
+
+在「组件 → 输入 → 曲线调节」试用两种模式，组件位于当前源码中，`0.1.0-alpha01` 尚未包含它
+
+```kotlin
+var points by remember {
+    mutableStateOf(listOf(Offset.Zero, Offset(0.4f, 0.7f), Offset(1f, 1f)))
+}
+RevoCurveEditor(
+    points = points,
+    onPointsChange = { points = it },
+    modifier = Modifier.fillMaxWidth().height(200.dp),
+)
+```
+
+- 使用 `androidx.compose.ui.geometry.Offset`，原点在左下角，两个坐标范围均为 0–1，按横坐标递增排列，首尾点只能上下拖动
+- 默认 `RevoCurveStyle.Response` 最多 6 个点，可用 `maxPoints` 调整上限，双击中间点或拖出画布 30 dp 后松开删除
+- `RevoCurveStyle.Tone` 显示对角参考线与渐变填充，可传入 `RevoCurveReference` 叠加其他通道，通过 `selectedIndex` 和 `onSelectionChange` 绑定读数和删除按钮，`-1` 清空选中
+- 传入 `evaluate = { x -> ... }` 可按业务插值绘制曲线，输入和输出同样使用 0–1，组件只回传控制点，不修改外部模型
+
 ## HSV 取色器
 
 在「组件 → 输入 → HSV 取色器」切换方形、三角形和圆形内区，外环控制色相，内区控制饱和度与明度

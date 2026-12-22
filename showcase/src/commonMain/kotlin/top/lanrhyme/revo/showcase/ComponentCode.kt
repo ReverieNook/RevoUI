@@ -101,6 +101,16 @@ internal val Component.sample: String
             var level by remember { mutableFloatStateOf(0.62f) }
             RevoSlider(level, { level = it })
         """
+        Component.CurveEditor -> """
+            var points by remember {
+                mutableStateOf(listOf(Offset.Zero, Offset(0.4f, 0.7f), Offset(1f, 1f)))
+            }
+            RevoCurveEditor(
+                points = points,
+                onPointsChange = { points = it },
+                modifier = Modifier.fillMaxWidth().height(200.dp),
+            )
+        """
         Component.HsvPicker -> """
             var hsv by remember { mutableStateOf(RevoHsv(218f, 0.65f, 0.9f)) }
             var previous by remember { mutableStateOf(hsv.toColor()) }
