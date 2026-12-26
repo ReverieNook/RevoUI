@@ -322,7 +322,7 @@ fun RevoMenuItem(
         modifier = modifier
             .pressScale(interaction, pressedScale = 0.93f)
             .followTouch(3.dp)
-            .clip(RevoTheme.corners.smoothShape(10.dp))
+            .clip(RevoSmoothCornerShape(RevoTheme.corners.lg))
             .liquidHighlight(interaction, Color.Unspecified, radius = 30.dp)
             .background(cardBg)
             .revoHover()
@@ -333,7 +333,8 @@ fun RevoMenuItem(
             Text(
                 label,
                 color = animatedTextColor,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -343,9 +344,11 @@ fun RevoMenuItem(
     ) { (iconSlot, labelSlot), constraints ->
         val space = constraints.copy(minWidth = 0, minHeight = 0)
         val glyph = iconSlot.measure(space)
-        val gap = 6.dp.roundToPx()
-        // Keep the normal stack unless the icon would squeeze the label out of the tile.
-        val inline = glyph.height + gap + labelSlot.minIntrinsicHeight(space.maxWidth) > space.maxHeight
+        val stackGap = 2.dp.roundToPx()
+        val stackHeight = glyph.height + stackGap + labelSlot.minIntrinsicHeight(space.maxWidth)
+        // Leave at least 4 dp above and below the stack before switching to a row.
+        val inline = stackHeight + 8.dp.roundToPx() > space.maxHeight
+        val gap = if (inline) 4.dp.roundToPx() else stackGap
         val title = labelSlot.measure(if (inline) space.offset(horizontal = -glyph.width - gap) else space)
         val w = if (inline) glyph.width + gap + title.width else maxOf(glyph.width, title.width)
         val h = if (inline) maxOf(glyph.height, title.height) else glyph.height + gap + title.height

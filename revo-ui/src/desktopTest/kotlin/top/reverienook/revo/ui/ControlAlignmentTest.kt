@@ -134,6 +134,33 @@ class ControlAlignmentTest {
     }
 
     @Test
+    fun stackedMenuKeepsIconAndLabelCloseAtBothFontScales() {
+        for (scale in listOf(1f, 1.35f)) {
+            val scene = ImageComposeScene(216, 152, Density(2f, scale)) {
+                RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                    RevoMenuItem("Pencil", {}, Modifier.size(108.dp, 76.dp), textColor = Color.Black) {
+                        Box(Modifier.size(24.dp).background(Color.Red))
+                    }
+                }
+            }
+            try {
+                scene.render().use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    val icon = (0 until 152).filter { pixels[108, it] == Color.Red }
+                    val label = (0 until 152).filter { y -> (40..176).any { x -> pixels[x, y].red < 0.5f } }
+                    assertTrue(icon.size == 48 && label.size >= 14, "Clipped menu at scale $scale")
+                    val gap = label.first() - icon.last() - 1
+                    assertTrue(gap in 5..14, "Visible menu gap at scale $scale was ${gap}px")
+                    val centerError = abs(icon.first() + label.last() + 1 - 152)
+                    assertTrue(centerError <= 8, "Off-center menu at scale $scale: $centerError")
+                }
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
     fun keypadDigitsStayCenteredWhenTextIsEnlarged() {
         val scene = ImageComposeScene(392, 436, Density(2f, 1.35f)) {
             RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
