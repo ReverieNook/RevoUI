@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -117,7 +116,7 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
 // Standalone filters sit directly on the page. Give them the same light backing as the samples.
 @Composable
 internal fun Modifier.toolbarPanel(): Modifier =
-    if (RevoTheme.current.dark) this else background(RevoTheme.colors.panel, RevoTheme.current.cardShape).padding(8.dp)
+    if (RevoTheme.current.dark) this else background(RevoTheme.colors.panel, RevoTheme.current.smoothCardShape).padding(8.dp)
 
 @Composable
 private fun CatalogToolbar(
@@ -236,7 +235,7 @@ private fun CodePanel(entry: Component, onReset: () -> Unit) {
         SelectionContainer {
             Text(
                 entry.sample,
-                Modifier.fillMaxWidth().background(colors.panelHi, RoundedCornerShape(RevoTheme.corners.md))
+                Modifier.fillMaxWidth().background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md))
                     .horizontalScroll(rememberScrollState()).padding(16.dp),
                 fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp, color = colors.text,
             )

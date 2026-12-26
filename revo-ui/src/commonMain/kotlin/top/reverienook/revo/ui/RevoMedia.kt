@@ -36,7 +36,7 @@ fun RevoMediaCard(
 ) {
     val colors = RevoTheme.colors
     RevoGlassHost(
-        modifier.fillMaxWidth().clip(RevoTheme.current.cardShape).background(colors.panel),
+        modifier.fillMaxWidth().clip(RevoTheme.current.smoothCardShape).background(colors.panel),
         background = { Box(Modifier.fillMaxSize(), content = media) },
     ) {
         RevoGlassCard(

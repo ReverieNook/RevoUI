@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -126,7 +125,7 @@ private fun WaveScene(
         Box(
             Modifier.fillMaxWidth().height(if (wide) 252.dp else 202.dp)
                 .onGloballyPositioned { bounds = Rect(it.positionInRoot(), it.size.toSize()) }
-                .clip(RevoTheme.current.cardShape).clickable(onClickLabel = title, onClick = toggle),
+                .clip(RevoTheme.current.smoothCardShape).clickable(onClickLabel = title, onClick = toggle),
         ) {
             RevoWaveReveal(
                 night, Modifier.fillMaxSize(), origin,
@@ -171,14 +170,14 @@ private fun StaggeredCards(edge: RevoEdge, onSelect: (RevoEdge) -> Unit) {
     }
     RevoSettingCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth().clip(RevoTheme.current.cardShape), Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RevoTheme.current.smoothCardShape), Arrangement.spacedBy(7.dp)) {
                 scenes.forEachIndexed { i, card ->
                     Box(Modifier.weight(1f).height(124.dp)) {
                         val active = LocalPageActive.current
                         Landscape(
                             Modifier.fillMaxSize().revoEdgeEntrance(
                                 active = { active.value }, replayKey = replay, edge = edge, delayMillis = i * 95,
-                            ).clip(RoundedCornerShape(RevoTheme.corners.md)),
+                            ).clip(RevoSmoothCornerShape(RevoTheme.corners.md)),
                             card,
                         )
                     }
@@ -214,7 +213,7 @@ private fun NumberDemo(count: Int, onChange: (Int) -> Unit) {
         val icon = if (add) Res.drawable.ic_plus else Res.drawable.ic_minus
         RevoIconButton(
             description, { onChange((count + step).coerceIn(0, 200)) },
-            Modifier.background(colors.panelHi, RoundedCornerShape(RevoTheme.corners.md)),
+            Modifier.background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md)),
             enabled = count + step in 0..200,
         ) { tint, size -> Icon(painterResource(icon), null, Modifier.size(size), tint) }
     }

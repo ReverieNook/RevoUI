@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.skiaPaint
 import org.jetbrains.skia.FilterBlurMode
 import org.jetbrains.skia.MaskFilter
 
+@Composable
+internal actual fun inPlatformDialog(): Boolean = false
+
 internal actual val platformSupportsBlur = true
 internal actual val platformSupportsWallpaper = false
 

@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,7 +50,7 @@ fun RevoSettingDropdown(
         if (expanded) colors.accent.copy(alpha = 0.12f) else colors.panelHi,
         motion.colorSpec(), label = "triggerBackground",
     )
-    val shape = RoundedCornerShape(RevoTheme.corners.sm)
+    val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
     val edge by animateColorAsState(
         if (expanded) colors.accent.copy(alpha = 0.45f) else colors.hairline,
         motion.colorSpec(), label = "triggerBorder",
@@ -70,7 +69,7 @@ fun RevoSettingDropdown(
                 Modifier.widthIn(max = 160.dp).followTouch(2.dp, active).scale(scale)
                     .background(background, shape)
                     .border(0.75.dp, edge, shape)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .controlPadding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -157,7 +156,7 @@ fun RevoSettingInfoCard(title: String, text: String, modifier: Modifier = Modifi
     RevoSettingCard(modifier) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(3.5.dp, 14.dp).background(colors.accent, RevoTheme.corners.shape(2.dp)))
+                Box(Modifier.size(3.5.dp, 14.dp).background(colors.accent, RevoTheme.corners.smoothShape(2.dp)))
                 Text(title, color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(text, color = colors.subText, fontSize = 12.sp, lineHeight = 18.sp)

@@ -28,7 +28,7 @@ internal fun FloatingPanelSample() {
     val colors = RevoTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RevoGlassHost(
-            Modifier.fillMaxWidth().height(236.dp).clip(RevoTheme.current.cardShape),
+            Modifier.fillMaxWidth().height(236.dp).clip(RevoTheme.current.smoothCardShape),
             background = {
                 Landscape(Modifier.fillMaxSize(), Postcard("", selected, stars = RevoTheme.current.dark))
             },

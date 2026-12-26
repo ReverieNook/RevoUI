@@ -6,7 +6,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -110,11 +109,11 @@ fun RevoSnackbar(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(RevoTheme.corners.panel)
+    val shape = RevoSmoothCornerShape(RevoTheme.corners.panel)
     RevoGlassCard(modifier.widthIn(max = 460.dp).shadow(8.dp, shape), RevoGlass.Popup, shape) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 18.dp, end = 10.dp).controlPadding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

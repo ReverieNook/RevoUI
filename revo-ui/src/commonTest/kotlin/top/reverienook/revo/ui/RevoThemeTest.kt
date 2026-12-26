@@ -24,4 +24,14 @@ class RevoThemeTest {
         assertEquals(RevoStyle(radius = 0.dp).cardShape, RevoStyle(radius = (-1).dp).cardShape)
         assertEquals(RevoStyle(radius = 32.dp).cardShape, RevoStyle(radius = 99.dp).cardShape)
     }
+
+    @Test
+    fun smoothShapesScaleBaseSizesExactlyOnce() {
+        for (scale in listOf(0f, 0.5f, 1f, 1.6f, 2f)) {
+            val style = RevoStyle(radius = 18.dp * scale)
+            val corners = style.corners
+            assertEquals(RevoSmoothCornerShape(corners.card), style.smoothCardShape)
+            assertEquals(RevoSmoothCornerShape(corners.md), corners.smoothShape(12.dp))
+        }
+    }
 }

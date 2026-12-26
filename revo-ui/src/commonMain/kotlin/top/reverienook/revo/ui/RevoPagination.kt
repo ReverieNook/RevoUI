@@ -111,7 +111,7 @@ fun RevoPagination(
                         )
                         Text(
                             (index + 1).toString(),
-                            Modifier.padding(vertical = 8.dp).revoBounce(index, 0.08f, enabled),
+                            Modifier.controlPadding(vertical = 8.dp).revoBounce(index, 0.08f, enabled),
                             style = style, color = tint, maxLines = 1,
                         )
                     }

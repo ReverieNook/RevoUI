@@ -147,7 +147,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.GlassCard -> {
             val hint = if (RevoTheme.motion == RevoMotion.Off) Res.string.settings_glass else Res.string.glass_drag
             RevoGlassHost(
-                Modifier.fillMaxWidth().height(82.dp).clip(RevoTheme.current.cardShape),
+                Modifier.fillMaxWidth().height(82.dp).clip(RevoTheme.current.smoothCardShape),
                 background = { Landscape(Modifier.fillMaxSize()) },
             ) {
                 RevoGlassCard(Modifier.align(Alignment.Center).fillMaxWidth(0.72f)) {
@@ -208,7 +208,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                     }
                     Column(
                         Modifier.weight(1f).pressScale(source, 0.93f)
-                            .revoHover(shape = RevoTheme.current.cardShape).then(target).padding(vertical = 6.dp),
+                            .revoHover(shape = RevoTheme.current.smoothCardShape).then(target).padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
@@ -373,7 +373,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 else -> {
                     val icons = listOf(Res.drawable.ic_sun, Res.drawable.ic_sunset, Res.drawable.ic_moon)
                     RevoGlassHost(
-                        Modifier.fillMaxWidth().height(112.dp).clip(RevoTheme.current.cardShape),
+                        Modifier.fillMaxWidth().height(112.dp).clip(RevoTheme.current.smoothCardShape),
                         background = { Landscape(Modifier.fillMaxSize(), sceneCard(selected)) },
                     ) {
                         RevoNavigationBar(Modifier.align(Alignment.Center).padding(12.dp)) {
@@ -395,7 +395,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 RevoCarousel(state, Modifier.height(94.dp)) { page ->
-                    Box(Modifier.fillMaxSize().clip(RevoTheme.current.cardShape).clickable {
+                    Box(Modifier.fillMaxSize().clip(RevoTheme.current.smoothCardShape).clickable {
                         scope.launch { state.revoScrollToPage((page + 1) % 3, motion) }
                     }) { Landscape(Modifier.fillMaxSize(), sceneCard(page)) }
                 }
@@ -416,7 +416,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.GlassSurface -> {
             RevoGlassHost(
-                Modifier.fillMaxWidth().height(162.dp).clip(RevoTheme.current.cardShape),
+                Modifier.fillMaxWidth().height(162.dp).clip(RevoTheme.current.smoothCardShape),
                 background = { Landscape(Modifier.fillMaxSize()) },
             ) {
                 RevoGlassSurface(Modifier.align(Alignment.Center)) {
@@ -436,7 +436,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.SettingGroup -> {
             var on by rememberSaveable { mutableStateOf(true) }
-            Box(Modifier.background(colors.bg, RevoTheme.current.cardShape).padding(5.dp)) {
+            Box(Modifier.background(colors.bg, RevoTheme.current.smoothCardShape).padding(5.dp)) {
                 RevoSettingGroup(stringResource(Res.string.settings_card)) {
                     item { RevoSettingSwitch(stringResource(Res.string.sun), on, { on = it }) }
                     if (on) item { RevoSettingValue(stringResource(Res.string.sun_size), "50%") }
@@ -497,7 +497,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 )
             } else if (!dialog) {
                 RevoPanel(open, title, stringResource(Res.string.close), { open = false }) {
-                    Landscape(Modifier.fillMaxWidth().padding(16.dp).height(180.dp).clip(RevoTheme.current.cardShape))
+                    Landscape(Modifier.fillMaxWidth().padding(16.dp).height(180.dp).clip(RevoTheme.current.smoothCardShape))
                 }
             }
         }
@@ -514,7 +514,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
             var night by rememberSaveable { mutableStateOf(false) }
             RevoWaveReveal(
                 night,
-                Modifier.fillMaxWidth().height(126.dp).clip(RevoTheme.current.cardShape)
+                Modifier.fillMaxWidth().height(126.dp).clip(RevoTheme.current.smoothCardShape)
                     .clickable(onClickLabel = title) { night = !night },
                 background = { Landscape(Modifier.fillMaxSize(), Postcard("", sky = Sky.Day)) },
             ) { Landscape(Modifier.fillMaxSize(), Postcard("", sky = Sky.Night, stars = true)) }

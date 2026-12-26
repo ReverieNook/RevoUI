@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -216,7 +215,7 @@ internal fun DropdownSurface(
     val morphCorner by remember(startCorner, endCorner) {
         derivedStateOf { lerp(startCorner, endCorner, progress.value.coerceIn(0f, 1f)) }
     }
-    val effectiveShape = shape ?: RoundedCornerShape(morphCorner)
+    val effectiveShape = shape ?: RevoSmoothCornerShape(morphCorner)
     val spotShadowColor = Color.Black.copy(alpha = if (isDark) 0.36f else 0.14f)
 
     Popup(
@@ -256,7 +255,6 @@ internal fun DropdownSurface(
                             (p / 0.45f).coerceIn(0f, 1f)
                         }
                     }
-                    .followTouch(3.dp, expanded, pressedScale = 0.99f, squash = 0.12f)
                     .shadow(
                         elevation = 12.dp,
                         shape = effectiveShape,
@@ -317,15 +315,17 @@ internal fun DropdownSurface(
                             translationY = (1f - p.coerceIn(0f, 1.05f)) * slidePx
                         },
                 ) {
-                    if (header != null) {
-                        header()
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = colors.hairline,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                    CompositionLocalProvider(LocalFixedSurface provides true) {
+                        if (header != null) {
+                            header()
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = colors.hairline,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                        content()
                     }
-                    content()
                 }
             }
         }
@@ -381,7 +381,7 @@ fun RevoDropdownMenuItem(
         label = "reDropdownItemBg",
     )
 
-    val itemShape = RevoTheme.corners.shape(10.dp)
+    val itemShape = RevoTheme.corners.smoothShape(10.dp)
     val hover = when {
         RevoTheme.current.dark && isDestructive -> colors.error
         !RevoTheme.current.dark && selected -> Color.White
@@ -391,7 +391,7 @@ fun RevoDropdownMenuItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .controlPadding(horizontal = 6.dp, vertical = 2.dp)
             .then(if (enabled) Modifier.pressScale(interaction, pressedScale = 0.97f) else Modifier)
             .graphicsLayer { if (!enabled) alpha = 0.4f }
             .clip(itemShape)
@@ -406,7 +406,7 @@ fun RevoDropdownMenuItem(
                 onClick = onClick,
             )
             .heightIn(min = 42.dp)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .controlPadding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -72,7 +71,7 @@ internal fun SceneGallery(wide: Boolean, glass: RevoGlass, selectedColor: Int?, 
             RevoEmptyState(
                 stringResource(if (noStars) Res.string.scene_empty_star else Res.string.scene_unmatched),
                 Modifier.heightIn(min = if (wide) 396.dp else 242.dp)
-                    .clip(RevoTheme.current.cardShape).background(RevoTheme.colors.panel),
+                    .clip(RevoTheme.current.smoothCardShape).background(RevoTheme.colors.panel),
                 description = stringResource(if (noStars) Res.string.scene_star_hint else Res.string.scene_empty_hint),
                 icon = {
                     val icon = if (noStars) Res.drawable.ic_star else Res.drawable.ic_image
@@ -178,7 +177,7 @@ internal fun SceneGallery(wide: Boolean, glass: RevoGlass, selectedColor: Int?, 
                         stringResource(scene.title),
                         modifier = Modifier.revoHover().selectable(i == index, role = Role.RadioButton) { navigate(i) },
                         leadingContent = {
-                            Box(Modifier.size(66.dp, 42.dp).clip(RoundedCornerShape(RevoTheme.corners.sm))) {
+                            Box(Modifier.size(66.dp, 42.dp).clip(RevoSmoothCornerShape(RevoTheme.corners.sm))) {
                                 SceneArt(scene)
                             }
                         },

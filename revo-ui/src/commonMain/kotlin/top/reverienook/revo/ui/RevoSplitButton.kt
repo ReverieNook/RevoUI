@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
@@ -38,7 +37,7 @@ fun RevoSplitButton(
     content: @Composable () -> Unit,
 ) {
     val colors = RevoTheme.colors
-    val shape = RoundedCornerShape(RevoTheme.corners.md)
+    val shape = RevoSmoothCornerShape(RevoTheme.corners.md)
     val main = remember { MutableInteractionSource() }
     val menu = remember { MutableInteractionSource() }
     val shade by animateColorAsState(
@@ -59,7 +58,7 @@ fun RevoSplitButton(
                 .revoHover(enabled, color = Color.White)
                 .liquidHighlight(main, Color.White, radius = 40.dp)
                 .clickable(main, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .controlPadding(horizontal = 18.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             CompositionLocalProvider(LocalContentColor provides colors.onAccent) {

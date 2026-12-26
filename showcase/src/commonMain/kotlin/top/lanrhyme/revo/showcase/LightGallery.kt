@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -44,7 +43,7 @@ internal fun LightGallery(wide: Boolean, feedback: RevoSnackbarHostState, onBlur
     val scene: @Composable () -> Unit = {
         Title(Res.string.glass_navigation)
         RevoGlassHost(
-            Modifier.fillMaxWidth().height(if (wide) 300.dp else 248.dp).clip(RevoTheme.current.cardShape),
+            Modifier.fillMaxWidth().height(if (wide) 300.dp else 248.dp).clip(RevoTheme.current.smoothCardShape),
             background = { LightScenery(sky, halo, dust, intensity) },
         ) {
             RevoNavigationBar(Modifier.align(Alignment.BottomCenter).padding(14.dp)) {
@@ -171,7 +170,7 @@ private fun PreviewFeedback(
     RevoSettingCard {
         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().height(116.dp)) {
             if (ready) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(RevoTheme.corners.md))) {
+                Box(Modifier.fillMaxSize().clip(RevoSmoothCornerShape(RevoTheme.corners.md))) {
                     LightScenery(sky, halo, dust, level)
                 }
             } else {

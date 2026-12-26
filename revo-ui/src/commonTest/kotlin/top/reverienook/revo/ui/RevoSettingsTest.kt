@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,17 +10,17 @@ class RevoSettingsTest {
     @Test
     fun onlyTheOutsideCornersAreLarge() {
         val corners = RevoCorners()
-        assertEquals(RoundedCornerShape(18.dp), corners.settingShape(first = true, last = true))
-        assertEquals(RoundedCornerShape(18.dp, 18.dp, 6.dp, 6.dp), corners.settingShape(first = true, last = false))
-        assertEquals(RoundedCornerShape(6.dp), corners.settingShape(first = false, last = false))
-        assertEquals(RoundedCornerShape(6.dp, 6.dp, 18.dp, 18.dp), corners.settingShape(first = false, last = true))
+        assertEquals(RevoSmoothCornerShape(18.dp), corners.settingShape(first = true, last = true))
+        assertEquals(RevoSmoothCornerShape(18.dp, 18.dp, 6.dp, 6.dp), corners.settingShape(first = true, last = false))
+        assertEquals(RevoSmoothCornerShape(6.dp), corners.settingShape(first = false, last = false))
+        assertEquals(RevoSmoothCornerShape(6.dp, 6.dp, 18.dp, 18.dp), corners.settingShape(first = false, last = true))
     }
 
     @Test
     fun cornerScaleAppliesOnceToBothRadii() {
         val half = RevoCorners(0.5f)
-        assertEquals(RoundedCornerShape(9.dp, 9.dp, 3.dp, 3.dp), half.settingShape(first = true, last = false))
-        assertEquals(RoundedCornerShape(0.dp), RevoCorners(0f).settingShape(first = false, last = true))
+        assertEquals(RevoSmoothCornerShape(9.dp, 9.dp, 3.dp, 3.dp), half.settingShape(first = true, last = false))
+        assertEquals(RevoSmoothCornerShape(0.dp), RevoCorners(0f).settingShape(first = false, last = true))
     }
 
     @Test

@@ -25,7 +25,7 @@ fun RevoListItem(
 ) {
     val colors = RevoTheme.colors
     Row(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 52.dp).controlPadding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

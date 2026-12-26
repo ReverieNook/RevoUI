@@ -115,7 +115,7 @@ internal fun BoxScope.QuickSliderTrack(
         if (style == Capy) {
             CapyRail(track.padding(horizontal = 2.dp), fill, tapered)
         } else {
-            val shape = if (style == Classic) RevoTheme.corners.shape((thickness / 2f).dp) else CircleShape
+            val shape = if (style == Classic) RevoTheme.corners.smoothShape((thickness / 2f).dp) else CircleShape
             val background = if (dark) Color.Black.copy(alpha = 0.25f) else colors.panelHi
             val edge = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
             val inner = if (style == PillFill) Modifier.padding(PillPadding.dp).clip(CircleShape) else Modifier
@@ -133,7 +133,7 @@ internal fun BoxScope.QuickSliderTrack(
             }
         }
         if (style != PillFill) {
-            val shape = if (style == Capy) RevoTheme.corners.shape(3.25.dp) else CircleShape
+            val shape = if (style == Capy) RevoTheme.corners.smoothShape(3.25.dp) else CircleShape
             val tint = when (style) {
                 PillKnob -> 0.55f
                 Capy -> 0.20f

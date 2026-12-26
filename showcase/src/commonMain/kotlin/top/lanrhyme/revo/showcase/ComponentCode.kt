@@ -395,7 +395,7 @@ internal val Component.sample: String
             }
         """
         Component.GlassBorder -> """
-            val shape = RevoTheme.current.cardShape
+            val shape = RevoTheme.current.smoothCardShape
             Box(
                 Modifier.fillMaxWidth().height(84.dp)
                     .liquidJelly(4.dp, shape)
@@ -519,7 +519,7 @@ internal val Component.sample: String
         Component.Hover -> """
             val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             var count by remember { mutableIntStateOf(0) }
-            val shape = RevoTheme.current.cardShape
+            val shape = RevoTheme.current.smoothCardShape
             Box(
                 Modifier.fillMaxWidth().height(76.dp)
                     .clickable(source, indication = null) { count++ }
@@ -536,7 +536,7 @@ internal val Component.sample: String
             }
         """
         Component.Jelly -> """
-            val shape = RevoTheme.current.cardShape
+            val shape = RevoTheme.current.smoothCardShape
             Box(
                 Modifier.fillMaxWidth().height(80.dp)
                     .liquidJelly(6.dp, shape)

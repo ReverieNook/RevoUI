@@ -17,7 +17,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -185,7 +184,7 @@ fun RevoTabRow(
     val selected = selectedIndex.coerceIn(labels.indices)
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
-    Box(modifier.fillMaxWidth()) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             labels.forEachIndexed { index, label ->
                 val source = remember { MutableInteractionSource() }
@@ -196,12 +195,12 @@ fun RevoTabRow(
                 )
                 Box(
                     Modifier.weight(1f).heightIn(min = 48.dp).pressScale(source, 0.93f)
-                        .clip(RoundedCornerShape(RevoTheme.corners.md))
+                        .clip(RevoSmoothCornerShape(RevoTheme.corners.md))
                         .background(colors.accent.copy(alpha = if (focused) 0.09f else 0f))
                         .tabHover()
                         .liquidHighlight(source)
                         .selectable(current, source, indication = null, role = Role.Tab) { onSelect(index) }
-                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                        .controlPadding(horizontal = 6.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

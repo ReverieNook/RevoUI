@@ -30,6 +30,7 @@ data class RevoStyle(
     val primary: Color = Color.Unspecified,
 ) {
     val corners = RevoCorners(radius.value / 18f)
+    val smoothCardShape get() = RevoSmoothCornerShape(corners.card)
     val cardShape get() = RoundedCornerShape(corners.card)
 }
 
@@ -44,6 +45,9 @@ class RevoCorners(scale: Float = 1f) {
     val card = 18.dp * this.scale
     val panel = 20.dp * this.scale
     val dialog = 24.dp * this.scale
+
+    /** Scales a base size once. Pass already scaled tokens directly to [RevoSmoothCornerShape]. */
+    fun smoothShape(base: Dp) = RevoSmoothCornerShape(base * scale)
 
     fun shape(base: Dp) = RoundedCornerShape(base * scale)
 }

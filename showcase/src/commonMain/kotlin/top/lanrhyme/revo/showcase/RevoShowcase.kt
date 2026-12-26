@@ -4,7 +4,6 @@ package top.lanrhyme.revo.showcase
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
@@ -435,13 +434,13 @@ private fun PreviewPanel(
     val colors = RevoTheme.colors
     if (showTitle) Title(Res.string.preview) else Spacer(Modifier.height(18.dp))
     RevoGlassHost(
-        modifier = Modifier.fillMaxWidth().height(if (wide) 326.dp else 225.dp).clip(style.cardShape),
+        modifier = Modifier.fillMaxWidth().height(if (wide) 326.dp else 225.dp).clip(style.smoothCardShape),
         background = { Landscape(Modifier.fillMaxSize()) },
     ) {
         RevoGlassCard(
             modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp).fillMaxWidth(),
             glass = glass,
-            shape = RoundedCornerShape(
+            shape = RevoSmoothCornerShape(
                 when (glass) {
                     RevoGlass.Bar -> style.corners.md
                     RevoGlass.Popup -> style.corners.dialog

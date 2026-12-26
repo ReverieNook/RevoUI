@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
@@ -115,7 +114,7 @@ fun RevoCircularProgressIndicator(
 @Composable
 fun RevoSkeleton(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(RevoTheme.corners.sm),
+    shape: Shape = RevoSmoothCornerShape(RevoTheme.corners.sm),
     animate: Boolean = true,
 ) {
     val phase = lightPhase(animate)

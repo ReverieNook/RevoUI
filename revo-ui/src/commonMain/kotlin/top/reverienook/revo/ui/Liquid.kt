@@ -353,7 +353,7 @@ fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = composed 
     val density = LocalDensity.current
     val maxPx = with(density) { maxOffset.toPx() }.coerceAtLeast(0.01f)
     val motion = RevoTheme.motion
-    if (motion == RevoMotion.Off || !maxPx.isFinite() || maxOffset <= 0.dp) {
+    if (motion == RevoMotion.Off || fixedSurface() || !maxPx.isFinite() || maxOffset <= 0.dp) {
         return@composed if (clipShape == null) this else clip(clipShape)
     }
     val glowR = with(density) { 90.dp.toPx() }

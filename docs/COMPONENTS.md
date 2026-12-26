@@ -90,8 +90,13 @@ fun Preview(
 
 - `RevoGlassCard` 与「主题 → 预览」使用同一实现，轻点中央会按下再弹回，按住边缘拖动可看到卡片偏移和挤压，默认 `maxOffset = 6.dp`
 - `RevoGlassSurface` 轻微响应触点，使用 `RevoGlassCard(maxOffset = 0.dp)` 可保持静止
-- 按钮、标签、长按确认、菜单和对话框跟随触点偏移并回弹，手势交给列表滚动时收回
+- 对话框、底部面板和下拉菜单的容器与内部控件保持原位，保留进出场、按压高光、点击缩放和滑块拖动。Android 上自定义 Compose Dialog 内的 RevoUI 控件也会关闭跟手偏移
+- 弹层外的按钮、标签和长按确认仍会跟随触点偏移，手势交给列表滚动时收回
+- 对话框、菜单、卡片和数字键盘的默认外轮廓使用连续圆角，直边平滑过渡到弧线。圆角大小跟随主题，半径为零时保持直角，传入自定义 `shape` 时使用指定轮廓
+- 自定义控件可用 `RevoTheme.current.smoothCardShape` 或 `RevoSmoothCornerShape(RevoTheme.corners.md)`。贴边面板可用 `RevoSmoothCornerShape(topEnd = radius, bottomEnd = radius)`，未指定的角保持直角，起止侧跟随布局方向
+- `RevoTheme.corners.smoothShape(10.dp)` 对基础尺寸应用一次主题缩放。已有的 `cardShape` 和 `shape(base)` 仍返回普通圆弧，保留对旧调用方的兼容
 - 滑块轨道只沿垂直于滑动方向的轴偏移，数值始终根据原始触点计算，快捷滑块的数值气泡跟随滑钮
+- 按钮、标签、菜单与设置行在高度受限时优先保留文字行高，缩小上下留白。`RevoMenuItem` 放不下上下排列的图标和文字时会切换为横排
 - `RevoButton` 主按钮按压放大 3%，次按钮缩小 3%，两者高光半径为 40 dp，默认底色的次按钮带微光边缘
 - `RevoTextButton` 浅色模式使用统一的控件底色，深色模式保留半透明效果，默认带微光边缘，按压缩小 6%，高光半径为 30 dp，主操作、禁用或指定底色时隐藏微光边缘
 - `Modifier.revoBounce(trigger)` 在值变化时短暂缩放，首次显示时保持静止，不影响布局占位
@@ -109,7 +114,7 @@ fun Preview(
 给自定义控件添加 `Modifier.revoHover` 时，将它放在背景之后，点击行为和无障碍语义仍由 `clickable` 等修饰符提供
 
 ```kotlin
-val shape = RevoTheme.current.cardShape
+val shape = RevoTheme.current.smoothCardShape
 Box(
     Modifier.clip(shape)
         .background(RevoTheme.colors.panelHi)
@@ -136,7 +141,7 @@ Box(
 ![滚动条与微光边框操作演示](screenshots/scroll.gif)
 
 ```kotlin
-val shape = RevoTheme.current.cardShape
+val shape = RevoTheme.current.smoothCardShape
 val scroll = rememberScrollState()
 Box(
     Modifier.fillMaxWidth().height(180.dp)
@@ -401,7 +406,7 @@ fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
 fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Composable () -> Unit) {
     RevoWaveReveal(
         visible = night,
-        modifier = Modifier.fillMaxWidth().height(220.dp).clip(RevoTheme.current.cardShape),
+        modifier = Modifier.fillMaxWidth().height(220.dp).clip(RevoTheme.current.smoothCardShape),
         origin = Offset(0.67f, 0.32f),
         cornerRadius = RevoTheme.corners.card,
         background = { dayContent() },
@@ -422,7 +427,7 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 
 - `RevoSearchBar` 支持受控输入和清空，`RevoBadge` 支持图标与文字，收藏夹演示了按标题筛选
 - 使用 `RevoSettingCard` 单独放置卡片，`RevoRadioRow` 提供整行单选，`RevoExpandableCard` 的标题行控制内容展开
-- 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供
+- 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供。单行输入框高度不足时将浮动标签移到输入区起始侧，多行输入框保留顶部对齐
 - 将 `RevoDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐，设置 `glass = true` 启用磨砂底色和微光边缘
 - `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
 - `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画

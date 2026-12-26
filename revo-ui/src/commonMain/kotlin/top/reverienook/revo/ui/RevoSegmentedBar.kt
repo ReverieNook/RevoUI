@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,10 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -59,6 +56,7 @@ fun RevoSegmentedBar(
     RevoSegmentedBar(labels.size, selectedIndex, onSelect, modifier.fillMaxWidth().height(38.dp)) { i, active ->
         Text(
             text = labels[i],
+            modifier = Modifier.wrapContentHeight(unbounded = true),
             color = if (active) colors.onAccent else colors.subText,
             fontSize = 12.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
@@ -135,7 +133,7 @@ fun RevoSegmentedBar(
 
     val density = LocalDensity.current
     val insetPx = with(density) { trackPadding.roundToPx().toFloat() }
-    val rimStroke = remember(density) { Stroke(with(density) { ceil(0.6.dp.toPx()) }) }
+    val rimStroke = remember(density) { Stroke(with(density) { 2f * ceil(0.6.dp.toPx()) }) }
     val rimAlpha = if (dark) 0.20f else 0.32f
     fun localX(x: Float, width: Float) = if (rtl) width - (x - insetPx) else x - insetPx
     val lens = remember { Path() }
@@ -233,7 +231,7 @@ fun RevoSegmentedBar(
                 }
             }
             .followLayer(touch)
-            .clip(RoundedCornerShape(trackCornerRadius))
+            .clip(RevoSmoothCornerShape(trackCornerRadius))
             .background(trackColor)
             .padding(trackPadding)
             .drawWithContent {
@@ -246,22 +244,20 @@ fun RevoSegmentedBar(
                 val cx = if (rtl) size.width - x else x
                 val hw = slot * 0.5f * sx
                 val hh = center.y * sy
-                val radius = pillCornerRadius.toPx()
-                val corner = CornerRadius(minOf(hw, radius * sx), minOf(hh, radius * sy))
+                val radius = pillCornerRadius.toPx().coerceAtLeast(0f)
+                val r = minOf(radius * sx, radius * sy)
                 lens.reset()
-                lens.addRoundRect(RoundRect(Rect(cx - hw, center.y - hh, cx + hw, center.y + hh), corner))
+                if (r >= minOf(hw, hh)) {
+                    val corner = CornerRadius(minOf(hw, radius * sx), minOf(hh, radius * sy))
+                    lens.addRoundRect(RoundRect(Rect(cx - hw, center.y - hh, cx + hw, center.y + hh), corner))
+                } else {
+                    lens.addSmoothRect(cx - hw, center.y - hh, cx + hw, center.y + hh, r)
+                }
                 drawPath(lens, pillColor)
-                // Match the inside edge of Modifier.border without rebuilding it as the lens moves.
-                val inset = rimStroke.width / 2f
-                if (hw > inset && hh > inset) {
-                    val lift = physics.liftFraction.coerceIn(0f, 1f)
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = rimAlpha * (0.4f + 0.6f * lift)),
-                        topLeft = Offset(cx - hw + inset, center.y - hh + inset),
-                        size = Size(2f * (hw - inset), 2f * (hh - inset)),
-                        cornerRadius = CornerRadius(max(0f, corner.x - inset), max(0f, corner.y - inset)),
-                        style = rimStroke,
-                    )
+                // Clip the outer half of the stroke so the rim and both text layers use the same path.
+                val lift = physics.liftFraction.coerceIn(0f, 1f)
+                clipPath(lens) {
+                    drawPath(lens, Color.White.copy(alpha = rimAlpha * (0.4f + 0.6f * lift)), style = rimStroke)
                 }
                 drawContent()
             },
@@ -285,7 +281,7 @@ fun RevoSegmentedBar(
                         current = safeSelected,
                         rtl = rtl,
                         onSelect = onSelect,
-                    ).revoHover(shape = RoundedCornerShape(pillCornerRadius))
+                    ).revoHover(shape = RevoSmoothCornerShape(pillCornerRadius))
                     Box(
                         Modifier.weight(1f).fillMaxHeight().then(input),
                         contentAlignment = Alignment.Center,
@@ -323,6 +319,6 @@ private fun Modifier.segmentInput(
         onSelect(target.coerceIn(0, count - 1))
         true
     }.onFocusChanged { focused = it.isFocused }.focusable()
-        .then(if (focused) Modifier.border(1.dp, RevoTheme.colors.accentHi, RoundedCornerShape(RevoTheme.corners.sm))
+        .then(if (focused) Modifier.border(1.dp, RevoTheme.colors.accentHi, RevoSmoothCornerShape(RevoTheme.corners.sm))
             else Modifier)
 }

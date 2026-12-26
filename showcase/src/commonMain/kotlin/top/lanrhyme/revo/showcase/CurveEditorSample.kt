@@ -3,7 +3,6 @@ package top.lanrhyme.revo.showcase
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
@@ -41,7 +40,7 @@ internal fun CurveEditorSample() {
             points = points,
             onPointsChange = { points = it },
             modifier = Modifier.fillMaxWidth().height(188.dp)
-                .background(colors.panelHi, RoundedCornerShape(RevoTheme.corners.md))
+                .background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md))
                 .semantics { contentDescription = label },
             style = style,
             selectedIndex = selected,

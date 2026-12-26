@@ -129,6 +129,7 @@ public final class top/reverienook/revo/ui/RevoCorners {
 	public final fun getSm-D9Ej5fM ()F
 	public final fun getXs-D9Ej5fM ()F
 	public final fun shape-0680j_4 (F)Landroidx/compose/foundation/shape/RoundedCornerShape;
+	public final fun smoothShape-0680j_4 (F)Landroidx/compose/ui/graphics/Shape;
 }
 
 public final class top/reverienook/revo/ui/RevoCurveEditorKt {
@@ -528,6 +529,7 @@ public final class top/reverienook/revo/ui/RevoStyle {
 	public final fun getPalette ()Ltop/reverienook/revo/ui/RevoPalette;
 	public final fun getPrimary-0d7_KjU ()J
 	public final fun getRadius-D9Ej5fM ()F
+	public final fun getSmoothCardShape ()Landroidx/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -549,5 +551,11 @@ public final class top/reverienook/revo/ui/RevoThemeKt {
 
 public final class top/reverienook/revo/ui/RevoWaveRevealKt {
 	public static final fun RevoWaveReveal-QjY1lwU (ZLandroidx/compose/ui/Modifier;JJLandroidx/compose/ui/geometry/Rect;FZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/SmoothCornerShapeKt {
+	public static final fun RevoSmoothCornerShape-0680j_4 (F)Landroidx/compose/ui/graphics/Shape;
+	public static final fun RevoSmoothCornerShape-a9UjIt4 (FFFF)Landroidx/compose/ui/graphics/Shape;
+	public static synthetic fun RevoSmoothCornerShape-a9UjIt4$default (FFFFILjava/lang/Object;)Landroidx/compose/ui/graphics/Shape;
 }
 

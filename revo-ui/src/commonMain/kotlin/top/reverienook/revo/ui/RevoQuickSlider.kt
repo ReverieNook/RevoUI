@@ -116,7 +116,7 @@ fun RevoQuickSlider(
 
     val touch by rememberUpdatedState(rememberTouchSpring(2.5.dp, enabled))
     val focusRing = if (enabled && focused && hasFocus) {
-        Modifier.border(1.dp, RevoTheme.colors.accent, RevoTheme.current.cardShape)
+        Modifier.border(1.dp, RevoTheme.colors.accent, RevoTheme.current.smoothCardShape)
     } else Modifier
 
     Box(

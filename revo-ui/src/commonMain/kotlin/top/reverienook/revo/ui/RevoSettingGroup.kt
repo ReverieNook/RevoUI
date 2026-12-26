@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal fun RevoCorners.settingShape(first: Boolean, last: Boolean): RoundedCornerShape {
+internal fun RevoCorners.settingShape(first: Boolean, last: Boolean): Shape {
     val inner = 6.dp * scale
     val top = if (first) card else inner
     val bottom = if (last) card else inner
-    return RoundedCornerShape(top, top, bottom, bottom)
+    return RevoSmoothCornerShape(top, top, bottom, bottom)
 }
 
 /** Declares visible rows for [RevoSettingGroup]. Use a stable key for each movable item. */
@@ -118,7 +118,7 @@ fun RevoSettingItem(
         if (selected) colors.accent else colors.icon, RevoTheme.motion.colorSpec(), label = "settingIcon",
     )
     Column(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).controlPadding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -182,8 +182,8 @@ fun RevoSettingNavigation(
         if (!badge.isNullOrBlank()) {
             Text(
                 badge, Modifier.widthIn(max = 96.dp)
-                    .background(colors.accent.copy(alpha = 0.15f), RevoTheme.corners.shape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                    .background(colors.accent.copy(alpha = 0.15f), RevoTheme.corners.smoothShape(6.dp))
+                    .controlPadding(horizontal = 8.dp, vertical = 2.dp),
                 color = colors.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

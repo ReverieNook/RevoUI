@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -63,7 +62,7 @@ fun RevoBreadcrumbs(
                 Box(
                     Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                         .pressScale(source, 0.94f).followTouch(2.dp)
-                        .clip(RoundedCornerShape(RevoTheme.corners.sm))
+                        .clip(RevoSmoothCornerShape(RevoTheme.corners.sm))
                         .revoHover()
                         .liquidHighlight(source, colors.accent, radius = 24.dp)
                         .clickable(source, indication = null, role = Role.Button) { onNavigate(index) }

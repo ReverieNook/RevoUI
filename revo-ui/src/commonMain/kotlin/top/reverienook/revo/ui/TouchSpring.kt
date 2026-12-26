@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -27,6 +28,11 @@ import kotlin.math.tanh
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+internal val LocalFixedSurface = staticCompositionLocalOf { false }
+
+@Composable
+internal fun fixedSurface(): Boolean = LocalFixedSurface.current || inPlatformDialog()
 
 internal fun jellyDirection(distance: Float, radius: Float): Float = tanh(0.06f * distance / radius)
 
@@ -100,7 +106,7 @@ internal class TouchSpring(
 @Composable
 internal fun rememberTouchSpring(maxOffset: Dp, enabled: Boolean = true): TouchSpring? {
     val motion = RevoTheme.motion
-    if (!enabled || motion == RevoMotion.Off || !LocalWindowInfo.current.isWindowFocused) return null
+    if (!enabled || motion == RevoMotion.Off || fixedSurface() || !LocalWindowInfo.current.isWindowFocused) return null
     val px = with(LocalDensity.current) { maxOffset.toPx() }
     if (!px.isFinite() || px <= 0f) return null
     val scope = rememberCoroutineScope()

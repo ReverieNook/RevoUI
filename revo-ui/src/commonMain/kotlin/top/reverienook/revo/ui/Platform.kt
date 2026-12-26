@@ -4,6 +4,9 @@ package top.reverienook.revo.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+@Composable
+internal expect fun inPlatformDialog(): Boolean
+
 internal expect val platformSupportsBlur: Boolean
 internal expect val platformSupportsWallpaper: Boolean
 

@@ -12,7 +12,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.*
@@ -79,7 +78,7 @@ private fun ButtonContent(
     content: @Composable () -> Unit,
 ) {
     val colors = RevoTheme.colors
-    val shape = if (compact) RevoTheme.current.cardShape else RoundedCornerShape(RevoTheme.corners.md)
+    val shape = RevoSmoothCornerShape(if (compact) RevoTheme.corners.card else RevoTheme.corners.md)
     val source = remember { MutableInteractionSource() }
     val background = when {
         containerColor != Color.Unspecified -> containerColor
@@ -113,7 +112,7 @@ private fun ButtonContent(
             .background(background)
             .revoHover(enabled, color = highlight)
             .then(if (showRim) Modifier.glassBorder(shape) else Modifier)
-            .padding(horizontal = if (compact) 16.dp else 18.dp, vertical = if (compact) 9.dp else 12.dp),
+            .controlPadding(horizontal = if (compact) 16.dp else 18.dp, vertical = if (compact) 9.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -178,7 +177,7 @@ fun RevoSwitch(
         motion.colorSpec(),
         label = "switchThumbColor",
     )
-    val switchShape = corners.shape(14.dp)
+    val switchShape = corners.smoothShape(14.dp)
     val touch by rememberUpdatedState(rememberTouchSpring(2.dp, enabled && onCheckedChange != null))
 
     Box(
@@ -259,7 +258,7 @@ fun RevoSwitch(
         val thumbW = with(density) { (baseSizePx + extraWidthPx).toDp() }
         val offsetPx = thumbProgress.coerceIn(0f, 1f) * (travelSpanPx - extraWidthPx)
 
-        val thumbShape = corners.shape(11.dp)
+        val thumbShape = corners.smoothShape(11.dp)
 
         Box(
             Modifier

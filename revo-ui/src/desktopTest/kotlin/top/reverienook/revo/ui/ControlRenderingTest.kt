@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +32,44 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ControlRenderingTest {
+    @Test
+    fun constrainedChipsKeepTheSameTextCenter() {
+        val heights = listOf(44, 38, 32)
+        val scene = ImageComposeScene(480, heights.sum() * 2, density = Density(2f)) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                Column {
+                    for (height in heights) {
+                        Row {
+                            val slot = Modifier.size(120.dp, height.dp)
+                            RevoChip("Pencil", {}, slot)
+                            RevoFilterChip("Pencil", true, {}, slot)
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            scene.render().use { image ->
+                val pixels = image.toComposeImageBitmap().toPixelMap()
+                for (centerX in listOf(120, 360)) {
+                    var top = 0
+                    val inkRows = heights.map { height ->
+                        val centerY = top + height
+                        top += 2 * height
+                        // Sample only the label, away from the check mark and the border.
+                        (-height + 4 until height - 4).filter { dy ->
+                            (centerX - 52..centerX + 52).any { x -> pixels[x, centerY + dy].red < 0.6f }
+                        }
+                    }
+                    assertTrue(inkRows.first().isNotEmpty())
+                    for (rows in inkRows.drop(1)) assertEquals(inkRows.first(), rows)
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun neutralControlsShareTheDropdownFillOnEveryLightPanel() {
         val styles = RevoPalette.entries.flatMap { palette ->

@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 internal fun GlassBorderSample() {
     var width by rememberSaveable { mutableFloatStateOf(0.75f) }
     var strength by rememberSaveable { mutableFloatStateOf(1f) }
-    val shape = RevoTheme.current.cardShape
+    val shape = RevoTheme.current.smoothCardShape
     val colors = RevoTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
@@ -47,7 +47,7 @@ internal fun GlassBorderSample() {
 
 @Composable
 internal fun JellySample() {
-    val shape = RevoTheme.current.cardShape
+    val shape = RevoTheme.current.smoothCardShape
     Box(
         Modifier.fillMaxWidth(0.84f).height(86.dp).liquidJelly(6.dp, shape)
             .background(RevoTheme.colors.panelHi),
@@ -60,7 +60,7 @@ internal fun JellySample() {
 @Composable
 internal fun HoverSample() {
     val source = remember { MutableInteractionSource() }
-    val shape = RevoTheme.current.cardShape
+    val shape = RevoTheme.current.smoothCardShape
     val dark = RevoTheme.current.dark
     val colors = RevoTheme.colors
     var strength by rememberSaveable { mutableFloatStateOf(1f) }
@@ -92,7 +92,7 @@ internal fun HoverSample() {
 @Composable
 internal fun HighlightSample() {
     val source = remember { MutableInteractionSource() }
-    val shape = RevoTheme.current.cardShape
+    val shape = RevoTheme.current.smoothCardShape
     val colors = RevoTheme.colors
     var taps by rememberSaveable { mutableIntStateOf(0) }
     Box(
@@ -111,7 +111,7 @@ internal fun SheenSample() {
     var pulse by rememberSaveable { mutableIntStateOf(0) }
     val colors = RevoTheme.colors
     Box(
-        Modifier.fillMaxWidth(0.82f).height(54.dp).clip(RevoTheme.current.cardShape)
+        Modifier.fillMaxWidth(0.82f).height(54.dp).clip(RevoTheme.current.smoothCardShape)
             .background(colors.accent).liquidSheen(pulse).clickable { pulse++ },
         contentAlignment = Alignment.Center,
     ) {
@@ -124,7 +124,7 @@ internal fun GlowSample() {
     var value by rememberSaveable { mutableFloatStateOf(0.45f) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(82.dp).clip(RevoTheme.current.cardShape)
+            Modifier.fillMaxWidth().height(82.dp).clip(RevoTheme.current.smoothCardShape)
                 .background(RevoTheme.colors.bg).revoGlow(intensity = value),
             contentAlignment = Alignment.Center,
         ) { RevoMark() }
@@ -144,7 +144,7 @@ internal fun ExpandSample() {
             RevoChevronIcon(open)
         }
         RevoExpand(open) {
-            Landscape(Modifier.padding(top = 8.dp).fillMaxWidth().height(86.dp).clip(RevoTheme.current.cardShape))
+            Landscape(Modifier.padding(top = 8.dp).fillMaxWidth().height(86.dp).clip(RevoTheme.current.smoothCardShape))
         }
     }
 }
@@ -157,7 +157,7 @@ internal fun PanelTransitionSample() {
         Box(Modifier.weight(1f).height(88.dp), contentAlignment = Alignment.TopCenter) {
             RevoPanelTransition(
                 collapsed = compact,
-                modifier = Modifier.clip(RevoTheme.current.cardShape).clickable(onClickLabel = action) {
+                modifier = Modifier.clip(RevoTheme.current.smoothCardShape).clickable(onClickLabel = action) {
                     compact = !compact
                 },
                 collapsedContent = { RevoMark() },

@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,7 @@ internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: S
     state.targetState = visible
     if (!state.targetState && !state.currentState && state.isIdle) return
     val motion = RevoTheme.motion
-    val shape = RoundedCornerShape(RevoTheme.corners.sm)
+    val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
     val colors = RevoTheme.colors
     Popup(
         popupPositionProvider = remember(vertical, fraction) { SliderTooltipPosition(vertical, fraction) },
@@ -74,7 +73,7 @@ internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: S
                 Modifier.padding(8.dp).shadow(8.dp, shape).clip(shape)
                     .background(colors.panel.copy(alpha = 0.94f))
                     .glassBorder(shape)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .controlPadding(horizontal = 10.dp, vertical = 5.dp),
                 color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             )
         }
@@ -104,7 +103,7 @@ fun RevoSliderFineTunePopup(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     @Composable
     fun StepButton(increase: Boolean) {
-        val shape = RoundedCornerShape(RevoTheme.corners.sm)
+        val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
         RevoIconButton(
             description = if (increase) increaseLabel else decreaseLabel,
             onClick = {
@@ -120,7 +119,7 @@ fun RevoSliderFineTunePopup(
 
     RevoDropdownMenu(
         expanded, onDismissRequest, minWidth = 224.dp, maxWidth = 224.dp,
-        shape = RevoTheme.current.cardShape, glass = true,
+        shape = RevoTheme.current.smoothCardShape, glass = true,
     ) {
         Column(
             Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -133,8 +132,8 @@ fun RevoSliderFineTunePopup(
                 )
                 Text(
                     valueText,
-                    Modifier.background(colors.panelHi, RevoTheme.corners.shape(10.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    Modifier.background(colors.panelHi, RevoTheme.corners.smoothShape(10.dp))
+                        .controlPadding(horizontal = 8.dp, vertical = 3.dp),
                     color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 )
             }

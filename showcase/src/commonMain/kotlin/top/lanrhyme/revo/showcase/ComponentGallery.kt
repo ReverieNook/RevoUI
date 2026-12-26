@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -301,7 +300,7 @@ private fun Details(card: Postcard, name: String, onClose: () -> Unit) {
     RevoDialogSurface(onClose, maxWidth = 380.dp) {
         val scroll = rememberScrollState()
         Column(Modifier.verticalFeatherEdge(scroll).verticalScroll(scroll)) {
-            Landscape(Modifier.fillMaxWidth().height(150.dp).clip(RevoTheme.current.cardShape), card)
+            Landscape(Modifier.fillMaxWidth().height(150.dp).clip(RevoTheme.current.smoothCardShape), card)
             Spacer(Modifier.height(14.dp))
             Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             RevoSettingRow(stringResource(Res.string.sky)) { Text(skyName(card)) }
@@ -363,7 +362,7 @@ private fun CollectionPanel(
                                 .padding(horizontal = 20.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Landscape(Modifier.size(76.dp, 52.dp).clip(RoundedCornerShape(RevoTheme.corners.sm)), card)
+                            Landscape(Modifier.size(76.dp, 52.dp).clip(RevoSmoothCornerShape(RevoTheme.corners.sm)), card)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(

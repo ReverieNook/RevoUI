@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -36,7 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
@@ -82,7 +85,7 @@ fun RevoIconButton(
         animationSpec = RevoTheme.motion.exitTween(160),
         label = "icon_select_alpha",
     )
-    val shape = RevoTheme.corners.shape(10.dp)
+    val shape = RevoTheme.corners.smoothShape(10.dp)
 
     Box(
         modifier = modifier
@@ -190,7 +193,7 @@ private fun ChipContent(
     action: Modifier.() -> Modifier,
 ) {
     val colors = RevoTheme.colors
-    val shape = if (filter) CircleShape else RoundedCornerShape(RevoTheme.corners.md)
+    val shape = if (filter) CircleShape else RevoSmoothCornerShape(RevoTheme.corners.md)
     val motion = RevoTheme.motion
     val activeFill = lerp(colors.panelHi, colors.accent, 0.22f)
     val fill by animateColorAsState(
@@ -212,7 +215,7 @@ private fun ChipContent(
             .glassBorder(shape, intensity = 0.58f)
             .liquidSheen(selected)
             .action()
-            .padding(vertical = 10.dp),
+            .controlPadding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         val check = animateFloatAsState(if (filter && selected) 1f else 0f, motion.springSnap, label = "chipCheck")
@@ -256,7 +259,7 @@ fun RevoColorDot(
     val colors = RevoTheme.colors
     val dotInteraction = remember { MutableInteractionSource() }
     val selectedScale by animateFloatAsState(if (selected) 1.06f else 1f, RevoTheme.motion.springSnap, label = "dotSel")
-    val innerShape = RevoTheme.corners.shape((size - 6.dp).coerceAtLeast(0.dp) / 4)
+    val innerShape = RevoTheme.corners.smoothShape((size - 6.dp).coerceAtLeast(0.dp) / 4)
     val ring by animateColorAsState(
         colors.accentHi.copy(alpha = if (selected) 1f else 0f), RevoTheme.motion.colorSpec(), label = "dotRing",
     )
@@ -268,7 +271,7 @@ fun RevoColorDot(
                 .scale(selectedScale)
                 .followTouch(2.dp)
                 .pressScale(dotInteraction, pressedScale = 0.88f)
-                .clip(RevoTheme.corners.shape(size / 4))
+                .clip(RevoTheme.corners.smoothShape(size / 4))
                 .liquidHighlight(dotInteraction, Color.White, radius = size * 0.7f)
                 .background(ring)
                 .revoHover()
@@ -315,29 +318,50 @@ fun RevoMenuItem(
         label = "reMenuItemText",
     )
 
-    Column(
+    Layout(
         modifier = modifier
             .pressScale(interaction, pressedScale = 0.93f)
             .followTouch(3.dp)
-            .clip(RevoTheme.corners.shape(10.dp))
+            .clip(RevoTheme.corners.smoothShape(10.dp))
             .liquidHighlight(interaction, Color.Unspecified, radius = 30.dp)
             .background(cardBg)
             .revoHover()
             .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        CompositionLocalProvider(LocalContentColor provides animatedIconTint, content = icon)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            label,
-            color = animatedTextColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+            .controlPadding(horizontal = 4.dp, vertical = 10.dp),
+        content = {
+            Box { CompositionLocalProvider(LocalContentColor provides animatedIconTint, content = icon) }
+            Text(
+                label,
+                color = animatedTextColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    ) { (iconSlot, labelSlot), constraints ->
+        val space = constraints.copy(minWidth = 0, minHeight = 0)
+        val glyph = iconSlot.measure(space)
+        val gap = 6.dp.roundToPx()
+        // Keep the normal stack unless the icon would squeeze the label out of the tile.
+        val inline = glyph.height + gap + labelSlot.minIntrinsicHeight(space.maxWidth) > space.maxHeight
+        val title = labelSlot.measure(if (inline) space.offset(horizontal = -glyph.width - gap) else space)
+        val w = if (inline) glyph.width + gap + title.width else maxOf(glyph.width, title.width)
+        val h = if (inline) maxOf(glyph.height, title.height) else glyph.height + gap + title.height
+        val width = constraints.constrainWidth(w)
+        val height = constraints.constrainHeight(h)
+        layout(width, height) {
+            val x = (width - w) / 2
+            val y = (height - h) / 2
+            glyph.placeRelative(
+                if (inline) x else (width - glyph.width) / 2,
+                if (inline) (height - glyph.height) / 2 else y,
+            )
+            title.placeRelative(
+                if (inline) x + glyph.width + gap else (width - title.width) / 2,
+                if (inline) (height - title.height) / 2 else y + glyph.height + gap,
+            )
+        }
     }
 }

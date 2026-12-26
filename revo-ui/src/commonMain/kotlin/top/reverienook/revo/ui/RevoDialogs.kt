@@ -15,7 +15,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -41,7 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 /** Applies the dialog background and optional glass border without opening a window. */
 @Composable
 fun Modifier.revoDialogSurface(
-    shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
+    shape: Shape = RevoSmoothCornerShape(RevoTheme.corners.dialog),
     containerColor: Color = RevoTheme.popupSurface,
     useGlassBorder: Boolean = true,
 ): Modifier {
@@ -64,7 +63,6 @@ fun Modifier.revoDialogSurface(
             scaleY = s
             alpha = p.coerceIn(0f, 1f)
         }
-        .followTouch(3.dp, pressedScale = 0.993f, squash = 0.12f)
         .shadow(
             elevation = if (isDark) 24.dp else 18.dp,
             shape = shape,
@@ -94,7 +92,7 @@ private fun ModalWindow(
             dismissOnClickOutside = dismissOnBackdropTap,
         ),
     ) {
-        CompositionLocalProvider(LocalContentColor provides colors.text) {
+        CompositionLocalProvider(LocalContentColor provides colors.text, LocalFixedSurface provides true) {
             Box(Modifier.fillMaxSize().imePadding(), contentAlignment = alignment) {
                 if (dismissOnBackdropTap) {
                     Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss() } })
@@ -117,7 +115,7 @@ fun RevoDialogSurface(
     modifier: Modifier = Modifier,
     minWidth: Dp = 280.dp,
     maxWidth: Dp = 440.dp,
-    shape: Shape = RoundedCornerShape(RevoTheme.corners.dialog),
+    shape: Shape = RevoSmoothCornerShape(RevoTheme.corners.dialog),
     containerColor: Color = RevoTheme.popupSurface,
     dismissOnBackdropTap: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
@@ -200,7 +198,7 @@ fun RevoPanel(
     state.targetState = visible
     if (!visible && state.isIdle && !state.currentState) return
     val colors = RevoTheme.colors
-    val shape = RoundedCornerShape(topStart = RevoTheme.corners.dialog, topEnd = RevoTheme.corners.dialog)
+    val shape = RevoSmoothCornerShape(topStart = RevoTheme.corners.dialog, topEnd = RevoTheme.corners.dialog)
     ModalWindow(onDismissRequest, Alignment.BottomCenter, dismissOnBackdropTap = true) {
         AnimatedVisibility(
             visibleState = state,

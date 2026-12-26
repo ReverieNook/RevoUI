@@ -5,7 +5,6 @@ package top.reverienook.revo.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,7 +65,7 @@ fun RevoGlassHost(
 fun RevoGlassSurface(
     modifier: Modifier = Modifier,
     glass: RevoGlass = RevoGlass.Dock,
-    shape: Shape = RoundedCornerShape(RevoTheme.corners.panel),
+    shape: Shape = RevoSmoothCornerShape(RevoTheme.corners.panel),
     content: @Composable BoxScope.() -> Unit,
 ) {
     GlassContent(modifier.followTouch(4.dp, pressedScale = 0.98f, squash = 0.35f), glass, shape, content)
@@ -94,7 +93,7 @@ private fun GlassContent(
 fun RevoGlassCard(
     modifier: Modifier = Modifier,
     glass: RevoGlass = RevoGlass.Dock,
-    shape: Shape = RoundedCornerShape(RevoTheme.corners.panel),
+    shape: Shape = RevoSmoothCornerShape(RevoTheme.corners.panel),
     maxOffset: Dp = 6.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -111,7 +110,7 @@ fun Modifier.glassBorder(shape: Shape): Modifier = glassBorder(shape, width = 0.
  */
 @Composable
 fun Modifier.glassBorder(
-    shape: Shape = RoundedCornerShape(RevoTheme.corners.panel),
+    shape: Shape = RevoSmoothCornerShape(RevoTheme.corners.panel),
     width: Dp = 0.75.dp,
     intensity: Float = 1f,
 ): Modifier {

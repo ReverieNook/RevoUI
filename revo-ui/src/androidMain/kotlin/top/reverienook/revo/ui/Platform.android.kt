@@ -14,6 +14,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+
+@Composable
+internal actual fun inPlatformDialog(): Boolean = LocalView.current.parent is DialogWindowProvider
 
 internal actual val platformSupportsBlur get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 internal actual val platformSupportsWallpaper get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

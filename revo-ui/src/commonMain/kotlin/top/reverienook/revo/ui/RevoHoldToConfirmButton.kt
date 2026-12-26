@@ -70,7 +70,7 @@ fun RevoHoldToConfirmButton(
         }
     }
 
-    val shape = RevoTheme.current.cardShape
+    val shape = RevoTheme.current.smoothCardShape
     val onFill = remember(color) { foreground(color) }
     Box(
         modifier.alpha(if (enabled) 1f else 0.4f)
@@ -106,7 +106,7 @@ fun RevoHoldToConfirmButton(
         contentAlignment = Alignment.Center,
     ) {
         // Clip the fill and its contrasting text together. Expose just one label to accessibility.
-        val padding = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+        val padding = Modifier.controlPadding(horizontal = 16.dp, vertical = 9.dp)
         Text(text, padding, color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         Box(
             Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent {

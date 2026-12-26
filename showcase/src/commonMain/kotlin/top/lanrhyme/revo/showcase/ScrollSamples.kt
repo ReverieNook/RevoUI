@@ -36,7 +36,7 @@ internal fun ScrollIndicatorSample() {
     val colors = RevoTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RevoSegmentedBar(labels.map { stringResource(it) }, mode, { mode = it })
-        Box(Modifier.fillMaxWidth().height(156.dp).clip(RevoTheme.current.cardShape).background(colors.bg)) {
+        Box(Modifier.fillMaxWidth().height(156.dp).clip(RevoTheme.current.smoothCardShape).background(colors.bg)) {
             val viewport = Modifier.fillMaxSize().padding(start = 10.dp, end = 30.dp)
             when (mode) {
                 0 -> {
@@ -51,7 +51,7 @@ internal fun ScrollIndicatorSample() {
                     LazyVerticalGrid(GridCells.Fixed(3), viewport, state = grid) {
                         items(60) { index ->
                             Box(
-                                Modifier.padding(3.dp).height(46.dp).clip(RevoTheme.corners.shape(8.dp)),
+                                Modifier.padding(3.dp).height(46.dp).clip(RevoTheme.corners.smoothShape(8.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Landscape(Modifier.fillMaxSize(), sceneCard(index % 3))
@@ -78,7 +78,7 @@ private fun SampleRow(index: Int) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Landscape(Modifier.size(42.dp, 28.dp).clip(RevoTheme.corners.shape(6.dp)), sceneCard(index % 3))
+        Landscape(Modifier.size(42.dp, 28.dp).clip(RevoTheme.corners.smoothShape(6.dp)), sceneCard(index % 3))
         Text(stringResource(Res.string.catalog_line, index + 1), fontSize = 13.sp, color = colors.text)
     }
 }
@@ -86,7 +86,7 @@ private fun SampleRow(index: Int) {
 @Composable
 internal fun ScrollContainerSample() {
     RevoSettingsScrollContainer(
-        Modifier.fillMaxWidth().height(176.dp).clip(RevoTheme.current.cardShape),
+        Modifier.fillMaxWidth().height(176.dp).clip(RevoTheme.current.smoothCardShape),
         backgroundColor = RevoTheme.colors.bg, contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
         repeat(16) { SampleRow(it) }

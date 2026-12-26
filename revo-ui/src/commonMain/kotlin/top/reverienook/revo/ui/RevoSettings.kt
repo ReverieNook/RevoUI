@@ -70,7 +70,7 @@ fun RevoRadioRow(
             .selectable(
                 selected, enabled = enabled, role = Role.RadioButton, interactionSource = source, onClick = onClick,
             )
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .controlPadding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -107,7 +107,7 @@ fun RevoExpandableCard(
                 .toggleable(
                     expanded, role = Role.Button, interactionSource = source, onValueChange = onExpandedChange,
                 )
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .controlPadding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -140,7 +140,7 @@ fun RevoBadge(
             .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
             .then(if (borderColor.alpha > 0f) Modifier.border(0.5.dp, borderColor, CircleShape) else Modifier)
             .then(if (iconOnly) Modifier.clearAndSetSemantics { contentDescription = text } else Modifier)
-            .padding(horizontal = if (iconOnly) 4.5.dp else 7.dp, vertical = 3.dp),
+            .controlPadding(horizontal = if (iconOnly) 4.5.dp else 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {

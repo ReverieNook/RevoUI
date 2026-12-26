@@ -3,7 +3,6 @@ package top.reverienook.revo.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,19 +29,20 @@ fun RevoBanner(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = RevoTheme.colors
-    val shape = RoundedCornerShape(RevoTheme.corners.lg)
+    val shape = RevoSmoothCornerShape(RevoTheme.corners.lg)
     val ink = if (accent == Color.Unspecified) colors.accent else accent
     Row(
         modifier.fillMaxWidth()
             .background(colors.panelHi, shape)
             .glassBorder(shape, intensity = 0.7f)
-            .padding(start = 16.dp, end = if (trailing == null) 16.dp else 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = if (trailing == null) 16.dp else 4.dp)
+            .controlPadding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (leading != null) CompositionLocalProvider(LocalContentColor provides ink, content = leading)
         Column(
-            Modifier.weight(1f).padding(vertical = 6.dp)
+            Modifier.weight(1f).controlPadding(vertical = 6.dp)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {

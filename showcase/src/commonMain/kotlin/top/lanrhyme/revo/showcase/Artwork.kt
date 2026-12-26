@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,12 +21,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import top.reverienook.revo.ui.RevoTheme
 import kotlin.random.Random
+import top.reverienook.revo.ui.RevoSmoothCornerShape
 
 @Composable
 internal fun RevoMark() {
     val primary = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onPrimary
-    Canvas(Modifier.size(40.dp).background(primary, RoundedCornerShape(12.dp))) {
+    Canvas(Modifier.size(40.dp).background(primary, RevoSmoothCornerShape(12.dp))) {
         withTransform({ scale(size.width / 48f, size.height / 48f, Offset.Zero) }) {
             drawPath(
                 Path().apply {

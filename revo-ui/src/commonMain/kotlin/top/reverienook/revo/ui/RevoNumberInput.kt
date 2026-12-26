@@ -105,7 +105,7 @@ fun RevoNumberInput(
 ) {
     NumberPad(
         initialText, onConfirm, onCancel, labels,
-        modifier.clip(RevoTheme.current.cardShape).background(RevoTheme.colors.panel),
+        modifier.clip(RevoTheme.current.smoothCardShape).background(RevoTheme.colors.panel),
         range, decimals, unit, preview, active = true,
     )
 }

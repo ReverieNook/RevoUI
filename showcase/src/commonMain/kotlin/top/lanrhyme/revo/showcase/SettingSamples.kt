@@ -66,7 +66,7 @@ internal fun DividerSample() {
 @Composable
 internal fun SettingItemSample() {
     var on by rememberSaveable { mutableStateOf(true) }
-    Box(Modifier.background(RevoTheme.colors.bg, RevoTheme.current.cardShape).padding(5.dp)) {
+    Box(Modifier.background(RevoTheme.colors.bg, RevoTheme.current.smoothCardShape).padding(5.dp)) {
         RevoSettingCard {
             RevoSettingItem(stringResource(Res.string.settings_glass), summary = stringResource(Res.string.glass_hint))
             RevoDivider()
@@ -101,7 +101,7 @@ internal fun SettingsLayoutSample() {
     var detail by rememberSaveable { mutableStateOf(false) }
     var blur by rememberSaveable { mutableStateOf(true) }
     val title = stringResource(Res.string.settings_glass)
-    BoxWithConstraints(Modifier.fillMaxWidth().background(RevoTheme.colors.bg, RevoTheme.current.cardShape)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(RevoTheme.colors.bg, RevoTheme.current.smoothCardShape)) {
         val wide = maxWidth >= 480.dp
         RevoSettingsLayout(
             wide, detail, Modifier.height(152.dp).padding(10.dp),

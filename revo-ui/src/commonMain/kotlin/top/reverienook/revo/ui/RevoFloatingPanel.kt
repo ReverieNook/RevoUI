@@ -6,7 +6,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.*
 import androidx.compose.ui.AbsoluteAlignment
@@ -48,7 +47,7 @@ fun RevoFloatingPanel(
         if (host.width <= 0.dp || host.height <= 0.dp) return@BoxWithConstraints
         val bounds = PanelBounds(host, minWidth, minHeight, collapsedContent != null)
         val expanded = bounds.expanded(state.size)
-        val shape = RoundedCornerShape(RevoTheme.corners.lg)
+        val shape = RevoSmoothCornerShape(RevoTheme.corners.lg)
         val transition = updateTransition(state.collapsed && collapsedContent != null, label = "floatingPanel")
         if (!transition.currentState && !transition.targetState) {
             SideEffect { state.settleExpanded(bounds) }

@@ -60,7 +60,7 @@ fun RevoTriStateCheckbox(
 ) {
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
-    val shape = RevoTheme.corners.shape(7.dp)
+    val shape = RevoTheme.corners.smoothShape(7.dp)
     val neutral = lerp(colors.panelHi, colors.text, colors.hairline.alpha)
     val fill by animateColorAsState(
         if (state == ToggleableState.Off) neutral else colors.accent,

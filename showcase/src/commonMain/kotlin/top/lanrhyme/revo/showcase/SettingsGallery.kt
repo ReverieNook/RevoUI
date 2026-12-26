@@ -194,7 +194,7 @@ private fun MotionSettings(onMotionChange: (RevoMotion) -> Unit) {
 private fun PostcardSettings(gallery: GalleryState) {
     val card = gallery.card
     Spacer(Modifier.height(18.dp))
-    Landscape(Modifier.fillMaxWidth().height(150.dp).clip(RevoTheme.current.cardShape), card)
+    Landscape(Modifier.fillMaxWidth().height(150.dp).clip(RevoTheme.current.smoothCardShape), card)
     RevoSettingGroup(stringResource(Res.string.elements)) {
         item(key = "sky") {
             RevoSettingDropdown(
