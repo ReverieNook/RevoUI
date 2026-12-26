@@ -429,7 +429,8 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 
 - `RevoSearchBar` 支持受控输入和清空，`RevoBadge` 支持图标与文字，收藏夹演示了按标题筛选
 - 使用 `RevoSettingCard` 单独放置卡片，`RevoRadioRow` 提供整行单选，`RevoExpandableCard` 的标题行控制内容展开
-- 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供。单行输入框高度不足时将浮动标签移到输入区起始侧，多行输入框保留顶部对齐
+- 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供。点按尾部按钮清空后可以继续输入
+- 标签固定在框内，空间不足时移到输入区起始侧。单行文字垂直居中，多行从顶部开始输入，鼠标悬停和聚焦时显示不同强度的主题色描边
 - 将 `RevoDropdownMenu` 和触发按钮放在同一个 `Box` 内，菜单自动选择展开方向，使用 `expanded` 控制显隐，设置 `glass = true` 启用磨砂底色和微光边缘
 - `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
 - `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画

@@ -2,20 +2,33 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
@@ -25,13 +38,16 @@ import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 
 /** Section label styled with the current theme. */
@@ -76,7 +92,6 @@ internal fun RevoColors.fieldSurface(focused: Boolean): Color =
     if (focused) lerp(panelHi, accent, 0.08f) else panelHi
 
 /** Controlled text field. Values of [maxLines] below two select single-line input. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RevoTextInput(
     value: String,
@@ -93,115 +108,152 @@ fun RevoTextInput(
 ) {
     val colors = RevoTheme.colors
     val shape = RevoSmoothCornerShape(RevoTheme.corners.md)
-    val hint: @Composable () -> Unit = { Text(placeholder, color = if (enabled) colors.icon else colors.subText) }
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = colors.accent,
-        unfocusedBorderColor = Color.Transparent,
-        disabledBorderColor = Color.Transparent,
-        focusedContainerColor = colors.fieldSurface(true),
-        unfocusedContainerColor = colors.fieldSurface(false),
-        disabledContainerColor = colors.panelHi.copy(alpha = 0.5f),
-        focusedLabelColor = colors.accent,
-        unfocusedLabelColor = colors.icon,
-        focusedTrailingIconColor = colors.accent,
-        unfocusedTrailingIconColor = colors.icon,
-        cursorColor = colors.accent,
-        focusedTextColor = colors.text,
-        unfocusedTextColor = colors.text,
-    )
-    if (maxLines > 1) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            singleLine = false,
-            maxLines = maxLines,
-            label = label?.let { { Text(it) } },
-            keyboardActions = keyboardActions,
-            visualTransformation = visualTransformation,
-            keyboardOptions = keyboardOptions,
-            trailingIcon = trailingIcon,
-            shape = shape,
-            placeholder = hint,
-            colors = fieldColors,
-            modifier = modifier.fillMaxWidth(),
-        )
-        return
-    }
-
-    // Material's fixed vertical insets can consume the entire height of a compact field.
-    // Keep its decoration and default minimum size, letting the single line center itself.
+    val motion = RevoTheme.motion
     val source = remember { MutableInteractionSource() }
-    val style = LocalTextStyle.current
-    val ink = if (enabled) colors.text else fieldColors.disabledTextColor
+    val focused by source.collectIsFocusedAsState()
+    val hovered by source.collectIsHoveredAsState()
+    val focus = remember { FocusRequester() }
+    var childFocused by remember { mutableStateOf(false) }
+    // Clicking a trailing clear button can transfer focus to it before it disappears.
+    val clearedFromAction = childFocused && value.isEmpty() && enabled
+    LaunchedEffect(value.isEmpty()) {
+        if (clearedFromAction) focus.requestFocus()
+    }
+    val lines = maxLines.coerceAtLeast(1)
+    val singleLine = lines == 1
+    val caption = label?.takeIf { it.isNotBlank() }
+    val surface by animateColorAsState(
+        if (enabled) colors.fieldSurface(focused) else colors.panelHi.copy(alpha = 0.5f),
+        motion.colorSpec(), label = "inputSurface",
+    )
+    val edge by animateColorAsState(
+        colors.accent.copy(alpha = when {
+            enabled && focused -> 1f
+            enabled && hovered -> 0.35f
+            else -> 0f
+        }),
+        motion.colorSpec(), label = "inputEdge",
+    )
+    val detail by animateColorAsState(
+        when {
+            !enabled -> colors.subText.copy(alpha = 0.6f)
+            focused -> colors.accent
+            else -> colors.icon
+        },
+        motion.colorSpec(), label = "inputLabel",
+    )
+    val inherited = LocalTextStyle.current
+    val style = inherited.copy(
+        color = if (enabled) inherited.color.takeOrElse { colors.text } else colors.text.copy(alpha = 0.45f),
+        fontSize = 14.sp, lineHeight = FieldLineHeight,
+    )
+    val decoration = if (caption == null) Modifier else {
+        Modifier.then(LabeledFieldSize).semantics(mergeDescendants = true) {}
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth()
-            .then(if (label != null) Modifier.semantics(mergeDescendants = true) {} else Modifier),
+        modifier = modifier.fillMaxWidth().then(decoration).hoverable(source, enabled)
+            .focusRequester(focus).onFocusChanged { childFocused = it.hasFocus && !it.isFocused },
         enabled = enabled,
-        singleLine = true,
-        textStyle = style.copy(color = style.color.takeOrElse { ink }),
+        singleLine = singleLine,
+        maxLines = lines,
+        textStyle = style,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
-        cursorBrush = SolidColor(fieldColors.cursorColor),
+        cursorBrush = SolidColor(colors.accent),
         interactionSource = source,
     ) { inner ->
-        SingleLineFieldLayout(label) { floatingLabel ->
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = value,
-                innerTextField = inner,
-                enabled = enabled,
-                singleLine = true,
-                visualTransformation = visualTransformation,
-                interactionSource = source,
-                label = floatingLabel?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-                placeholder = hint,
-                trailingIcon = trailingIcon,
-                colors = fieldColors,
-                contentPadding = OutlinedTextFieldDefaults.contentPadding(top = 0.dp, bottom = 0.dp),
-                container = {
-                    OutlinedTextFieldDefaults.Container(enabled, false, source, colors = fieldColors, shape = shape)
-                },
-            )
+        Row(
+            Modifier.fillMaxWidth()
+                .heightIn(min = if (caption == null) 44.dp else LabeledFieldHeight)
+                .clip(shape).background(surface).border(1.dp, edge, shape)
+                .padding(start = 14.dp, end = if (trailingIcon == null) 14.dp else 6.dp),
+            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+        ) {
+            Box(Modifier.weight(1f).fieldInsets(singleLine)) {
+                FieldLayout(caption, detail) {
+                    FieldEditor(
+                        inner, if (value.isEmpty()) placeholder else "",
+                        style.copy(color = if (enabled) colors.icon else colors.subText.copy(alpha = 0.6f)),
+                        lines,
+                    )
+                }
+            }
+            if (trailingIcon != null) {
+                Box(Modifier.padding(start = 6.dp, top = if (singleLine) 0.dp else 6.dp)) {
+                    CompositionLocalProvider(LocalContentColor provides detail, content = trailingIcon)
+                }
+            }
         }
     }
 }
 
+private val LabeledFieldHeight = 64.dp
 private val FieldLabelHeight = 16.sp
-private val FieldLineHeight = 24.sp
+private val FieldLineHeight = 20.sp
+// Leave room for tall fallback fonts so replacing a hint with a masked value does not resize the field.
+private val FieldLineBox = 24.sp
 
-/** Reserve space for the floating label, or place it next to the editor when two lines cannot fit. */
+// Short single lines center themselves. Scrolling text needs a stable inset even when
+// the last line fills the viewport, otherwise it runs into the rounded corners.
+private fun Modifier.fieldInsets(singleLine: Boolean): Modifier {
+    if (singleLine) return controlPadding(vertical = 8.dp)
+    return layout { measurable, constraints ->
+        val room = (constraints.maxHeight - FieldLineHeight.roundToPx()).coerceAtLeast(0)
+        val inset = minOf(12.dp.roundToPx(), room / 2)
+        val child = measurable.measure(constraints.offset(vertical = -2 * inset))
+        layout(child.width, child.height + 2 * inset) { child.placeRelative(0, inset) }
+    }
+}
+
 @Composable
-private fun SingleLineFieldLayout(label: String?, content: @Composable (String?) -> Unit) {
-    val field = Modifier.fillMaxWidth().defaultMinSize(minHeight = OutlinedTextFieldDefaults.MinHeight)
+private fun FieldEditor(inner: @Composable () -> Unit, hint: String, style: TextStyle, lines: Int) {
+    val lineBox = with(LocalDensity.current) { FieldLineBox.toDp() }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = lineBox),
+        contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
+    ) {
+        if (hint.isNotEmpty()) {
+            Text(hint, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        }
+        inner()
+    }
+}
+
+// Keep the label inside the surface. Only move it beside the editor when two lines cannot fit.
+@Composable
+private fun FieldLayout(label: String?, tint: Color, editor: @Composable () -> Unit) {
     if (label == null) {
-        Box(field, propagateMinConstraints = true) { content(null) }
+        editor()
         return
     }
-    BoxWithConstraints(LabeledFieldSize, propagateMinConstraints = true) {
-        val labelHeight = with(LocalDensity.current) { FieldLabelHeight.toDp() }
-        val lineHeight = with(LocalDensity.current) { FieldLineHeight.toDp() }
-        if (maxHeight < labelHeight + lineHeight + 2.dp) {
+    BoxWithConstraints {
+        val stackedHeight = with(LocalDensity.current) { FieldLabelHeight.toDp() + FieldLineBox.toDp() + 2.dp }
+        val caption: @Composable (Modifier) -> Unit = { modifier ->
+            Text(
+                label, modifier, color = tint, fontSize = 12.sp, lineHeight = FieldLabelHeight,
+                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (maxHeight < stackedHeight) {
             val labelWidth = maxWidth * 0.36f
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    label, Modifier.widthIn(max = labelWidth).padding(end = 6.dp),
-                    color = RevoTheme.colors.subText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Box(field, propagateMinConstraints = true) { content(null) }
+                caption(Modifier.widthIn(max = labelWidth).padding(end = 8.dp))
+                editor()
             }
         } else {
-            Box(Modifier.padding(top = labelHeight / 2).then(field), propagateMinConstraints = true) {
-                content(label)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                caption(Modifier)
+                editor()
             }
         }
     }
 }
 
 // Menus query intrinsic width before the real constraints are available. The responsive
-// BoxWithConstraints cannot answer those queries, so report the natural floating-label size.
+// BoxWithConstraints cannot answer those queries, so report the natural two-line size.
 private object LabeledFieldSize : LayoutModifier {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints) =
         measurable.measure(constraints).let { child ->
@@ -209,14 +261,16 @@ private object LabeledFieldSize : LayoutModifier {
         }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) =
-        OutlinedTextFieldDefaults.MinWidth.roundToPx()
+        280.dp.roundToPx()
 
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) =
         minIntrinsicWidth(measurable, height)
 
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
-        maxOf(OutlinedTextFieldDefaults.MinHeight.roundToPx(), FieldLineHeight.roundToPx()) +
-            (FieldLabelHeight.toDp() / 2).roundToPx()
+        maxOf(
+            LabeledFieldHeight.roundToPx(),
+            FieldLabelHeight.roundToPx() + FieldLineBox.roundToPx() + 18.dp.roundToPx(),
+        )
 
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
         minIntrinsicHeight(measurable, width)
