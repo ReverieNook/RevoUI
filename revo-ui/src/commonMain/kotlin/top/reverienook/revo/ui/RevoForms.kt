@@ -20,11 +20,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -163,6 +169,9 @@ fun RevoTextInput(
     }
 }
 
+private val FieldLabelHeight = 16.sp
+private val FieldLineHeight = 24.sp
+
 /** Reserve space for the floating label, or place it next to the editor when two lines cannot fit. */
 @Composable
 private fun SingleLineFieldLayout(label: String?, content: @Composable (String?) -> Unit) {
@@ -171,9 +180,9 @@ private fun SingleLineFieldLayout(label: String?, content: @Composable (String?)
         Box(field, propagateMinConstraints = true) { content(null) }
         return
     }
-    BoxWithConstraints(propagateMinConstraints = true) {
-        val labelHeight = with(LocalDensity.current) { 16.sp.toDp() }
-        val lineHeight = with(LocalDensity.current) { 24.sp.toDp() }
+    BoxWithConstraints(LabeledFieldSize, propagateMinConstraints = true) {
+        val labelHeight = with(LocalDensity.current) { FieldLabelHeight.toDp() }
+        val lineHeight = with(LocalDensity.current) { FieldLineHeight.toDp() }
         if (maxHeight < labelHeight + lineHeight + 2.dp) {
             val labelWidth = maxWidth * 0.36f
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,4 +198,26 @@ private fun SingleLineFieldLayout(label: String?, content: @Composable (String?)
             }
         }
     }
+}
+
+// Menus query intrinsic width before the real constraints are available. The responsive
+// BoxWithConstraints cannot answer those queries, so report the natural floating-label size.
+private object LabeledFieldSize : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints) =
+        measurable.measure(constraints).let { child ->
+            layout(child.width, child.height) { child.placeRelative(0, 0) }
+        }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) =
+        OutlinedTextFieldDefaults.MinWidth.roundToPx()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) =
+        minIntrinsicWidth(measurable, height)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
+        maxOf(OutlinedTextFieldDefaults.MinHeight.roundToPx(), FieldLineHeight.roundToPx()) +
+            (FieldLabelHeight.toDp() / 2).roundToPx()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
+        minIntrinsicHeight(measurable, width)
 }
