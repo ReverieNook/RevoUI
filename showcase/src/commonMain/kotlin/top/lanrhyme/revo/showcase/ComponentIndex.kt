@@ -46,6 +46,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     RadioButton(ComponentGroup.Choice, Res.string.demo_radiobutton),
     TriStateCheckbox(ComponentGroup.Choice, Res.string.demo_tristatecheckbox),
     ColorDot(ComponentGroup.Choice, Res.string.demo_colordot),
+    NumberInput(ComponentGroup.Input, Res.string.demo_numberinput),
     QuickSlider(ComponentGroup.Input, Res.string.demo_quickslider),
     TextInput(ComponentGroup.Input, Res.string.demo_textinput),
     SearchBar(ComponentGroup.Input, Res.string.demo_searchbar),
@@ -99,6 +100,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
         GlassCard -> listOf("Modifier.liquidJelly")
+        NumberInput -> listOf("RevoNumberInputPopup", "RevoNumberInputLabels")
         FloatingPanel -> listOf("RevoFloatingPanelState", "rememberRevoFloatingPanelState", "RevoPanelTransition")
         GlassSurface -> listOf("RevoGlassHost", "RevoTheme")
         ScrollIndicator -> listOf("RevoTopRightScrollIndicator", "ScrollState", "LazyListState", "LazyGridState")

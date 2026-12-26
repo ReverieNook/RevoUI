@@ -95,6 +95,35 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.GlassBorder -> GlassBorderSample()
         Component.MenuItem -> MenuItemSample()
         Component.RadioRow -> RadioRowSample()
+        Component.NumberInput -> {
+            var size by rememberSaveable { mutableStateOf("26") }
+            var open by remember { mutableStateOf(false) }
+            val ink = RevoTheme.colors.text
+            Box {
+                RevoTextButton({ open = true }) {
+                    Text("$size px")
+                    RevoChevronIcon(open)
+                }
+                RevoNumberInputPopup(
+                    expanded = open,
+                    onDismissRequest = { open = false },
+                    initialText = size,
+                    onConfirm = {
+                        size = it.toString().removeSuffix(".0")
+                        open = false
+                    },
+                    labels = RevoNumberInputLabels(
+                        stringResource(Res.string.number_backspace), stringResource(Res.string.number_clear),
+                        stringResource(Res.string.cancel), stringResource(Res.string.catalog_confirm),
+                        stringResource(Res.string.number_left), stringResource(Res.string.number_right),
+                    ),
+                    range = 0.1..100.0, decimals = 1, unit = "px",
+                ) { diameter ->
+                    Box(Modifier.size((diameter * 0.28).coerceAtLeast(1.0).dp)
+                        .background(ink, androidx.compose.foundation.shape.CircleShape))
+                }
+            }
+        }
         Component.SliderFineTunePopup -> FineTuneSample()
         Component.Divider -> DividerSample()
         Component.SettingItem -> SettingItemSample()

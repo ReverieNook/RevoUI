@@ -347,4 +347,9 @@
     <string name="banner_show">Show again</string>
     <string name="demo_hover">Mouse hover</string>
     <string name="hover_hint">Move the mouse here or tap</string>
+    <string name="demo_numberinput">Numeric input</string>
+    <string name="number_backspace">Backspace</string>
+    <string name="number_clear">Clear</string>
+    <string name="number_left">Move cursor left</string>
+    <string name="number_right">Move cursor right</string>
 </resources>

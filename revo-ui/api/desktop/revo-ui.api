@@ -318,6 +318,33 @@ public final class top/reverienook/revo/ui/RevoNavigationBarKt {
 	public static final fun RevoNavigationBarItem (Landroidx/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class top/reverienook/revo/ui/RevoNumberInputKt {
+	public static final fun RevoNumberInput (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ltop/reverienook/revo/ui/RevoNumberInputLabels;Landroidx/compose/ui/Modifier;Lkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RevoNumberInputPopup (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ltop/reverienook/revo/ui/RevoNumberInputLabels;Lkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoNumberInputLabels {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltop/reverienook/revo/ui/RevoNumberInputLabels;
+	public static synthetic fun copy$default (Ltop/reverienook/revo/ui/RevoNumberInputLabels;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltop/reverienook/revo/ui/RevoNumberInputLabels;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackspace ()Ljava/lang/String;
+	public final fun getCancel ()Ljava/lang/String;
+	public final fun getClear ()Ljava/lang/String;
+	public final fun getConfirm ()Ljava/lang/String;
+	public final fun getMoveLeft ()Ljava/lang/String;
+	public final fun getMoveRight ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class top/reverienook/revo/ui/RevoPaginationKt {
 	public static final fun RevoPagination (IILkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }

@@ -418,6 +418,20 @@ internal val Component.sample: String
                 }
             }
         """
+        Component.NumberInput -> """
+            var size by remember { mutableStateOf("26") }
+            var open by remember { mutableStateOf(false) }
+            Box {
+                RevoTextButton({ open = true }) { Text(size + " px") }
+                RevoNumberInputPopup(
+                    expanded = open, onDismissRequest = { open = false },
+                    initialText = size,
+                    onConfirm = { size = it.toString().removeSuffix(".0"); open = false },
+                    labels = RevoNumberInputLabels("Backspace", "Clear", "Cancel", "Confirm", "Left", "Right"),
+                    range = 0.1..100.0, decimals = 1, unit = "px",
+                )
+            }
+        """
         Component.SliderFineTunePopup -> """
             var open by remember { mutableStateOf(false) }
             var value by remember { mutableFloatStateOf(0.5f) }

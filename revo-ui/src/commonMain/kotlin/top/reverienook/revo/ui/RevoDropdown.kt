@@ -122,6 +122,27 @@ fun RevoDropdownMenu(
     header: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    DropdownSurface(
+        expanded, onDismissRequest, modifier, shape, transformOrigin, minWidth, maxWidth, glass,
+        scrollState, header, verticalPadding = 4.dp, content = content,
+    )
+}
+
+@Composable
+internal fun DropdownSurface(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: Shape? = null,
+    transformOrigin: TransformOrigin? = null,
+    minWidth: Dp = 160.dp,
+    maxWidth: Dp = 280.dp,
+    glass: Boolean = false,
+    scrollState: ScrollState = rememberScrollState(),
+    header: (@Composable ColumnScope.() -> Unit)? = null,
+    verticalPadding: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     require(minWidth >= 0.dp && maxWidth >= minWidth)
     val motion = RevoTheme.motion
     val progress = remember { Animatable(0f) }
@@ -288,7 +309,7 @@ fun RevoDropdownMenu(
                             }
                         }
                         .verticalScroll(scrollState)
-                        .padding(vertical = 4.dp)
+                        .padding(vertical = verticalPadding)
                         .graphicsLayer {
                             val p = progress.value
                             alpha = if (!positioned) 0f else ((p - 0.14f) / 0.50f).coerceIn(0f, 1f)

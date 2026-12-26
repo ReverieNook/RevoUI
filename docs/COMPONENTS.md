@@ -9,7 +9,7 @@
 | 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
-| 列表与输入 | [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
+| 列表与输入 | [数字输入器](#数字输入器) · [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
 | 反馈与动画 | [面板缩放过渡](#面板缩放过渡) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 操作、筛选与分页
@@ -427,6 +427,36 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 - `RevoDialogSurface` 提供自定义内容插槽，`RevoConfirmDialog` 接收宿主提供的标题、正文及按钮文案
 - `RevoPanel` 保持在组合中，通过 `visible` 播放进退场动画
 - [单个组件示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentSamples.kt) 与 [明信片组合示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentGallery.kt) 展示不同的接入方式
+
+## 数字输入器
+
+![浅色数字输入器](screenshots/number-input-light.png) ![深色数字输入器](screenshots/number-input-dark.png)
+
+将 `RevoNumberInputPopup` 和数值按钮放在同一个 `Box` 中。输入器不会唤起系统键盘，首个数字替换原值，左右箭头可移动光标，移动后在光标处插入数字，退格删除光标左侧的一位。取消、返回或点按浮窗外部时，宿主只需关闭浮窗。
+
+```kotlin
+var opacity by remember { mutableIntStateOf(75) }
+var open by remember { mutableStateOf(false) }
+Box {
+    RevoTextButton({ open = true }) { Text("$opacity%") }
+    RevoNumberInputPopup(
+        expanded = open,
+        onDismissRequest = { open = false },
+        initialText = opacity.toString(),
+        onConfirm = {
+            opacity = it.toInt()
+            open = false
+        },
+        labels = RevoNumberInputLabels("退格", "清空", "取消", "确认", "光标左移", "光标右移"),
+        range = 0.0..100.0,
+        unit = "%",
+    )
+}
+```
+
+- `initialText` 使用不带单位的十进制文本，小数点用 `.`，最多输入 12 位数字。通过 `decimals` 指定允许的小数位数（默认 0，最多 11），范围下界为负时启用正负切换
+- 空值和越界值无法确认，`preview` 仅接收有效草稿值，可在 28 dp 内预览笔刷大小。实际设置只在 `onConfirm` 中更新
+- 已有面板可直接嵌入 `RevoNumberInput`，使用 `onCancel` 处理取消。与浮窗版共用按键、范围检查和预览
 
 ## 快捷滑块与滚动
 
