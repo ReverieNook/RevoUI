@@ -3,18 +3,14 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,46 +35,34 @@ fun RevoSettingDropdown(
     val active = enabled && options.isNotEmpty()
     var expanded by remember(active) { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
     val colors = RevoTheme.colors
-    val motion = RevoTheme.motion
-    val scale by animateFloatAsState(
-        if (motion != RevoMotion.Off && (pressed || expanded)) motion.cardPressScale else 1f,
-        motion.springSpec(dampingRatio = 0.8f, stiffness = 500f), label = "triggerScale",
-    )
-    val background by animateColorAsState(
-        if (expanded) colors.accent.copy(alpha = 0.12f) else colors.panelHi,
-        motion.colorSpec(), label = "triggerBackground",
-    )
-    val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
-    val edge by animateColorAsState(
-        if (expanded) colors.accent.copy(alpha = 0.45f) else colors.hairline,
-        motion.colorSpec(), label = "triggerBorder",
-    )
-    val tint = if (active) colors.accent else colors.subText.copy(alpha = 0.5f)
-    RevoSettingItem(
-        title, modifier.revoHover(active).clickable(
-            enabled = active, role = Role.DropdownList, interactionSource = source,
-        ) {
-            expanded = true
+    val value = options.getOrNull(selectedIndex) ?: placeholder
+    val tint by animateColorAsState(
+        when {
+            !active -> colors.subText.copy(alpha = 0.5f)
+            expanded -> colors.accent
+            else -> colors.subText
         },
+        RevoTheme.motion.colorSpec(), label = "settingDropdownValue",
+    )
+    RevoSettingItem(
+        title, modifier.pressScale(source, SettingPressScale).revoHover(active)
+            .clickable(enabled = active, role = Role.DropdownList, interactionSource = source) { expanded = true },
         summary, icon, active,
     ) {
         Box {
             Row(
-                Modifier.widthIn(max = 160.dp).followTouch(2.dp, active).scale(scale)
-                    .background(background, shape)
-                    .border(0.75.dp, edge, shape)
-                    .controlPadding(horizontal = 10.dp, vertical = 6.dp),
+                Modifier.widthIn(max = 160.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    options.getOrNull(selectedIndex) ?: placeholder,
-                    Modifier.weight(1f, fill = false), color = tint, fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                RevoChevronIcon(expanded, tint = tint, size = 12.dp)
+                if (value.isNotBlank()) {
+                    Text(
+                        value, Modifier.weight(1f, fill = false), color = tint, fontSize = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                RevoChevronIcon(expanded, tint = tint, size = 16.dp)
             }
             RevoDropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                 options.forEachIndexed { index, label ->

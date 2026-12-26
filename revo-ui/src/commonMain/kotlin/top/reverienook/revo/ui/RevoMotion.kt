@@ -93,7 +93,7 @@ enum class RevoMotion(val durationMillis: Int) {
         Off -> snap()
     }
 
-    /** 状态色彩过渡规格（选项高亮、触发胶囊填充与描边渐变） */
+    /** 状态色彩过渡规格（选项高亮、文字和描边渐变） */
     fun <T> colorSpec(): FiniteAnimationSpec<T> = when (this) {
         Smooth -> tween(durationMillis = 160, easing = FastOutSlowInEasing)
         Fast -> tween(durationMillis = 70, easing = FastOutSlowInEasing)

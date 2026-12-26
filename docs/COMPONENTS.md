@@ -126,6 +126,7 @@ Box(
 }
 ```
 
+- `revoHover` 根据控件长边自适应。56 dp 以内整块均匀提亮，56 到 112 dp 逐步增强跟随，达到 112 dp 后高光中心跟随指针。自定义形状仍按轮廓裁剪
 - 数字步进器仅放大指针所在的圆形加减键，点击区域保持 44 dp，到达上下限后对应按键停止响应
 - 滑块悬停时轻微放大滑钮，区间滑块只放大离鼠标更近的一端，快捷滑块轻微加粗轨道
 - 浅色控件在指针附近泛起白光，纯白面板上的透明行会衬一层浅底色
@@ -354,6 +355,7 @@ fun DisplaySettings(
 ```
 
 - 目录用 `RevoSettingNavigation` 展示图标、摘要、角标和选中态，`RevoSettingValue` 可展示只读信息
+- `RevoSettingDropdown` 的当前值与普通数值行共用字号和次要文字色，展开时文字和箭头变为主题色，整行都可点击
 - 详情用 `RevoSettingSwitch`、`RevoSettingCheckbox`、`RevoRadioRow`、`RevoSettingDropdown`、`RevoSettingSegment` 和 `RevoSettingSlider`
 - 自定义控件可以放在 `RevoSettingItem` 的 `trailing` 或 `below` 插槽中，`RevoStepper` 支持指定整数范围和步长，到达边界后禁用对应按钮
 - `RevoSettingsLayout` 根据 `twoPane` 和 `showDetail` 排列目录与详情，宿主管理返回操作和滚动状态，详见 [双端设置示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/SettingsGallery.kt)
@@ -461,6 +463,8 @@ Box {
 
 - `initialText` 使用不带单位的十进制文本，小数点用 `.`，最多输入 12 位数字。通过 `decimals` 指定允许的小数位数（默认 0，最多 11），范围下界为负时启用正负切换
 - 空值和越界值无法确认，`preview` 仅接收有效草稿值，可在 28 dp 内预览笔刷大小。实际设置只在 `onConfirm` 中更新
+- 打开时自动获取实体键盘焦点，支持主键区和数字小键盘。句点和逗号均输入小数点，允许负数时可先按减号
+- 左右方向键移动光标，Home 和 End 跳到首尾。Backspace 向前删除，Delete 向后删除，C 清空，Enter 确认，Esc 取消
 - 已有面板可直接嵌入 `RevoNumberInput`，使用 `onCancel` 处理取消。与浮窗版共用按键、范围检查和预览
 
 ## 快捷滑块与滚动

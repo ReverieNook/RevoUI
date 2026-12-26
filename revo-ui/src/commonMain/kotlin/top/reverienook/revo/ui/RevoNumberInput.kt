@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,11 +17,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -47,9 +52,12 @@ internal data class NumberDraft(val text: String, val replace: Boolean = true, v
         when (key) {
             '<' -> return copy(replace = false, cursor = (cursor - 1).coerceAtLeast(0))
             '>' -> return copy(replace = false, cursor = (cursor + 1).coerceAtMost(text.length))
-            'B' -> {
-                if (cursor == 0) return this
-                return NumberDraft(text.removeRange(cursor - 1, cursor), false, cursor - 1)
+            'H' -> return copy(replace = false, cursor = 0)
+            'E' -> return copy(replace = false, cursor = text.length)
+            'B', 'D' -> {
+                val at = if (key == 'B') cursor - 1 else cursor
+                if (at !in text.indices) return this
+                return NumberDraft(text.removeRange(at, at + 1), false, at)
             }
             'C' -> return NumberDraft("", false)
             '-' -> return if (text.startsWith('-')) {
@@ -87,8 +95,41 @@ internal data class NumberDraft(val text: String, val replace: Boolean = true, v
     }
 }
 
+// Map hardware keys to the same edits as the touch grid. Do not intercept host shortcuts.
+private fun KeyEvent.numberKey(): Char? {
+    if (isCtrlPressed || isAltPressed || isMetaPressed) return null
+    val character = utf16CodePoint.toChar()
+    if (character in '0'..'9') return character
+    if (isShiftPressed) return null
+    return when (key) {
+        Key.Zero, Key.NumPad0 -> '0'
+        Key.One, Key.NumPad1 -> '1'
+        Key.Two, Key.NumPad2 -> '2'
+        Key.Three, Key.NumPad3 -> '3'
+        Key.Four, Key.NumPad4 -> '4'
+        Key.Five, Key.NumPad5 -> '5'
+        Key.Six, Key.NumPad6 -> '6'
+        Key.Seven, Key.NumPad7 -> '7'
+        Key.Eight, Key.NumPad8 -> '8'
+        Key.Nine, Key.NumPad9 -> '9'
+        Key.Period, Key.Comma, Key.NumPadDot, Key.NumPadComma -> '.'
+        Key.Minus, Key.NumPadSubtract -> '-'
+        Key.DirectionLeft -> '<'
+        Key.DirectionRight -> '>'
+        Key.MoveHome -> 'H'
+        Key.MoveEnd -> 'E'
+        Key.Backspace -> 'B'
+        Key.Delete -> 'D'
+        Key.Clear, Key.C -> 'C'
+        Key.Enter, Key.NumPadEnter -> '='
+        Key.Escape -> 'X'
+        else -> null
+    }
+}
+
 /**
  * Inline keypad without a text field or IME. Supply plain decimal [initialText] without a unit.
+ * The keypad requests hardware keyboard focus on opening. Enter confirms and Escape cancels.
  * The first digit replaces it. Only confirmation commits a value. Up to 12 digits including decimals.
  */
 @Composable
@@ -125,16 +166,47 @@ private fun NumberPad(
 ) {
     require(decimals in 0..11 && !range.isEmpty())
     var draft by remember(initialText, range, decimals) { mutableStateOf(NumberDraft(initialText)) }
+    val focus = remember { FocusRequester() }
+    var pending by remember(active) { mutableStateOf<Key?>(null) }
     // A fast reopen can reuse the popup while its exit animation is still running.
     LaunchedEffect(active) {
-        if (active) draft = NumberDraft(initialText)
+        if (active) {
+            draft = NumberDraft(initialText)
+            focus.requestFocus()
+        }
     }
+
+    fun handleKey(event: KeyEvent): Boolean {
+        val key = event.numberKey() ?: return false
+        if (!active) return true
+        if (key == '=' || key == 'X') {
+            // Activate once on release, ignoring repeats and the key-up that opened the popup.
+            if (event.type == KeyEventType.KeyDown) {
+                pending = event.key
+            } else if (event.type == KeyEventType.KeyUp && pending == event.key) {
+                pending = null
+                if (key == 'X') onCancel() else draft.value(range, decimals)?.let(onConfirm)
+            }
+        } else if (event.type == KeyEventType.KeyDown) {
+            if (key == '-' && range.start >= 0.0) return true
+            draft = if (key == '-' && draft.replace) NumberDraft("-", false) else draft.edit(key, decimals)
+        }
+        return true
+    }
+
     val number = draft.value(range, decimals)
     val colors = RevoTheme.colors
     val gap = Arrangement.spacedBy(2.dp)
     val rowHeight = with(LocalDensity.current) { maxOf(42.dp, 24.sp.toDp() + 4.dp) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(modifier.width(PadWidth), verticalArrangement = gap) {
+        Column(
+            modifier.width(PadWidth)
+                .focusRequester(focus)
+                .onFocusChanged { if (!it.hasFocus) pending = null }
+                .onKeyEvent(::handleKey)
+                .focusable(),
+            verticalArrangement = gap,
+        ) {
             Row(
                 Modifier.height(rowHeight),
                 horizontalArrangement = gap,
@@ -177,7 +249,10 @@ private fun NumberPad(
                             else -> true
                         }
                         NumberKey(key, description, enabled, Modifier.weight(1f)) {
-                            if (active) draft = draft.edit(key, decimals)
+                            if (active) {
+                                focus.requestFocus()
+                                draft = draft.edit(key, decimals)
+                            }
                         }
                     }
                 }
@@ -251,6 +326,11 @@ private fun NumberKey(key: Char, description: String?, enabled: Boolean, modifie
         description != null -> colors.panelHi
         else -> RevoTheme.compactSurface
     }
+    val hover = when {
+        key != '=' -> colors.accent
+        colors.onAccent == Color.White -> Color.Black
+        else -> Color.White
+    }
     val tint = when {
         !enabled -> colors.subText.copy(alpha = 0.4f)
         key == '=' -> colors.onAccent
@@ -261,7 +341,7 @@ private fun NumberKey(key: Char, description: String?, enabled: Boolean, modifie
         modifier.fillMaxHeight().semantics { if (description != null) contentDescription = description }
             .clickable(source, null, enabled, role = Role.Button, onClick = onClick)
             .pressScale(source).clipToBounds().liquidHighlight(source).background(background)
-            .revoHover(enabled),
+            .revoHover(enabled, color = hover),
         contentAlignment = Alignment.Center,
     ) {
         when (key) {

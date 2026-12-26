@@ -4,6 +4,7 @@ package top.lanrhyme.revo.showcase
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -63,10 +64,10 @@ class PublicApiExampleTest {
             scene.render(0L).close()
             val initial = height
             assertTrue(initial > 0)
-            custom.value = true
+            Snapshot.withMutableSnapshot { custom.value = true }
             scene.render(16_000_000L).close()
             assertTrue(height > initial)
-            custom.value = false
+            Snapshot.withMutableSnapshot { custom.value = false }
             scene.render(32_000_000L).close()
             assertEquals(initial, height)
         } finally {

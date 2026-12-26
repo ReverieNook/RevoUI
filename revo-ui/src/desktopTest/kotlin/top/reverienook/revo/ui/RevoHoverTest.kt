@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -33,6 +34,38 @@ class RevoHoverTest {
 
     private fun ImageComposeScene.mouse(x: Int, y: Int, event: PointerEventType = PointerEventType.Move) {
         sendPointerEvent(event, Offset(x.toFloat(), y.toFloat()), type = PointerType.Mouse)
+    }
+
+    @Test
+    fun compactHoverBlendsIntoPointerTrackingAsTheControlGrows() {
+        for (scale in listOf(1, 2)) {
+            var width by mutableIntStateOf(48)
+            val scene = ImageComposeScene(220 * scale, 64 * scale, Density(scale.toFloat())) {
+                RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                    Box(Modifier.size(width.dp, 48.dp).background(Color.Black)
+                        .revoHover(shape = RoundedCornerShape(12.dp), color = Color.White))
+                }
+            }
+            try {
+                fun difference(dp: Int): Float {
+                    width = dp
+                    scene.frame()
+                    scene.mouse(12 * scale, 24 * scale)
+                    val pixels = scene.frame()
+                    assertEquals(Color.Black, pixels[0, 0])
+                    val left = pixels[12 * scale, 24 * scale].red
+                    assertTrue(left > 0f)
+                    return left - pixels[(dp - 12) * scale, 24 * scale].red
+                }
+                assertEquals(0f, difference(48))
+                val partial = difference(84)
+                val full = difference(160)
+                assertTrue(partial > 0f && partial < full)
+                assertEquals(0f, difference(56))
+            } finally {
+                scene.close()
+            }
+        }
     }
 
     @Test

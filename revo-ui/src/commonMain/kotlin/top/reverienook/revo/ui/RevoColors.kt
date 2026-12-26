@@ -12,7 +12,7 @@ import com.materialkolor.hct.Hct
 import com.materialkolor.scheme.SchemeMonochrome
 import com.materialkolor.scheme.SchemeTonalSpot
 
-// The compact dropdown trigger defines the resting tone of controls on a light card.
+// Blend neutral controls into light cards once when resolving the palette.
 internal const val CompactSurfaceAlpha = 0.55f
 
 /** Base surface palettes for light and dark themes. */

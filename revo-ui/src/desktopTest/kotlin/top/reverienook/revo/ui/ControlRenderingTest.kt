@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,56 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ControlRenderingTest {
+    @Test
+    fun dropdownSharesValueRowHeightAndOpensFromEitherEnd() {
+        for (dark in listOf(false, true)) {
+            val chosen = mutableListOf<Int>()
+            var dropdownHeight = 0
+            var valueHeight = 0
+            var enabled by mutableStateOf(true)
+            val scene = ImageComposeScene(320, 280) {
+                RevoTheme(RevoStyle(dark = dark, motion = RevoMotion.Off)) {
+                    Column(Modifier.background(RevoTheme.colors.panel)) {
+                        RevoSettingDropdown(
+                            "Mode", listOf("Ink", "Ink"), 0, { chosen.add(it) },
+                            Modifier.onSizeChanged { dropdownHeight = it.height }, enabled = enabled,
+                        )
+                        RevoSettingValue("Mode", "Ink", Modifier.onSizeChanged { valueHeight = it.height })
+                    }
+                }
+            }
+            try {
+                var frame = 0L
+                fun render() = scene.render(++frame * 16_000_000L)
+                fun tap(x: Float, y: Float) {
+                    for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+                        scene.sendPointerEvent(type, Offset(x, y), type = PointerType.Touch)
+                        repeat(4) { render().close() }
+                    }
+                }
+                render().use {
+                    assertTrue(valueHeight > 0)
+                    assertEquals(valueHeight, dropdownHeight)
+                    val pixels = it.toComposeImageBitmap().toPixelMap()
+                    // The trailing slot shares the row background all the way up to the chevron.
+                    assertEquals(pixels[160, 18], pixels[298, 18])
+                }
+                for (x in listOf(32f, 294f)) {
+                    tap(x, dropdownHeight / 2f)
+                    tap(228f, 114f)
+                }
+                assertEquals(listOf(1, 1), chosen)
+                Snapshot.withMutableSnapshot { enabled = false }
+                render().close()
+                tap(32f, dropdownHeight / 2f)
+                tap(228f, 114f)
+                assertEquals(listOf(1, 1), chosen)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
     @Test
     fun constrainedChipsKeepTheSameTextCenter() {
         val heights = listOf(44, 38, 32)
@@ -71,7 +123,7 @@ class ControlRenderingTest {
     }
 
     @Test
-    fun neutralControlsShareTheDropdownFillOnEveryLightPanel() {
+    fun neutralControlsShareTheSameFillOnEveryLightPanel() {
         val styles = RevoPalette.entries.flatMap { palette ->
             RevoContrast.entries.map { RevoStyle(palette = palette, contrast = it, motion = RevoMotion.Off) }
         }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Adds a mouse hand cursor and a soft highlight behind content. Place after the background.
+ * Compact controls light evenly. As the available space grows, the highlight follows the mouse.
  * By default light surfaces catch white light and dark surfaces use the theme accent.
  * Set [color] for a more restrained highlight on a filled button or a custom background.
  * [intensity] scales the light from 0 to 2. A zero intensity also disables the hand cursor.
@@ -132,13 +133,16 @@ private class HoverNode(private var style: HoverElement) : Modifier.Node(), Poin
     private var fade: Job? = null
     private var brush: Brush? = null
     private var radius = 0f
+    private var tracking = 0f
     private var mask: Path? = null
     private var cachedSize = Size.Unspecified
     private var cachedDirection: LayoutDirection? = null
     private var cachedDensity = 0f
 
     fun update(next: HoverElement) {
-        if (style.shape != next.shape || style.tint != next.tint || style.surface != next.surface) brush = null
+        if (style.shape != next.shape || style.tint != next.tint || style.surface != next.surface) {
+            cachedSize = Size.Unspecified
+        }
         val speedChanged = style.motion != next.motion
         style = next
         if (!next.focused) reset()
@@ -150,7 +154,7 @@ private class HoverNode(private var style: HoverElement) : Modifier.Node(), Poin
         val position = pointerEvent.hoverPosition(bounds)
         if (position != null && point != position) {
             point = position
-            invalidateDraw()
+            if (tracking > 0f) invalidateDraw()
         }
         // Hand over directly to press feedback. A release within the bounds restores hover.
         if (pointerEvent.type == PointerEventType.Press) {
@@ -191,22 +195,15 @@ private class HoverNode(private var style: HoverElement) : Modifier.Node(), Poin
 
     override fun ContentDrawScope.draw() {
         if (opacity > 0f && !size.isEmpty()) {
-            if (brush == null || cachedSize != size || cachedDirection != layoutDirection || cachedDensity != density) {
+            if (cachedSize != size || cachedDirection != layoutDirection || cachedDensity != density) {
                 cachedSize = size
                 cachedDirection = layoutDirection
                 cachedDensity = density
-                val tint = style.tint
-                radius = if (style.surface) {
-                    (size.maxDimension * 0.85f).coerceIn(48.dp.toPx(), 148.dp.toPx())
-                } else {
-                    (size.maxDimension * 0.72f).coerceIn(40.dp.toPx(), 128.dp.toPx())
-                }
-                // Round off the center and fade the outer edge without a visible ring.
-                fun stop(weight: Float) = tint.copy(alpha = tint.alpha * weight)
-                brush = Brush.radialGradient(
-                    0f to tint, 0.22f to stop(0.92f), 0.56f to stop(0.42f), 0.84f to stop(0.06f), 1f to stop(0f),
-                    center = Offset.Zero, radius = radius,
-                )
+                // Below 56 dp even the smallest spot fills most of a cell. Blend toward a
+                // moving spot over the next 56 dp so a resizing control never switches abruptly.
+                val t = (size.maxDimension / 56.dp.toPx() - 1f).coerceIn(0f, 1f)
+                tracking = t * t * (3f - 2f * t)
+                brush = if (tracking > 0f) radialBrush() else null
                 mask = if (style.shape == RectangleShape) null else Path().apply {
                     addOutline(style.shape.createOutline(cachedSize, layoutDirection, this@draw))
                 }
@@ -217,12 +214,30 @@ private class HoverNode(private var style: HoverElement) : Modifier.Node(), Poin
         drawContent()
     }
 
+    private fun DrawScope.radialBrush(): Brush {
+        val tint = style.tint
+        radius = if (style.surface) {
+            (size.maxDimension * 0.85f).coerceIn(48.dp.toPx(), 148.dp.toPx())
+        } else {
+            (size.maxDimension * 0.72f).coerceIn(40.dp.toPx(), 128.dp.toPx())
+        }
+        // Round off the center and fade the outer edge without a visible ring.
+        fun stop(weight: Float) = tint.copy(alpha = tint.alpha * weight)
+        return Brush.radialGradient(
+            0f to tint, 0.22f to stop(0.92f), 0.56f to stop(0.42f), 0.84f to stop(0.06f), 1f to stop(0f),
+            center = Offset.Zero, radius = radius,
+        )
+    }
+
     // Translate the cached brush instead of building a shader or recomposing on each move.
     private fun DrawScope.light() {
-        val radial = brush ?: return
         if (style.wash.alpha > 0f) drawRect(style.wash, alpha = opacity)
-        translate(point.x, point.y) {
-            drawCircle(radial, radius, Offset.Zero, alpha = opacity * style.peak)
+        val peak = opacity * style.peak
+        if (tracking < 1f) drawRect(style.tint, alpha = peak * (1f - tracking) * 0.75f)
+        val radial = brush ?: return
+        val origin = center + (point - center) * tracking
+        translate(origin.x, origin.y) {
+            drawCircle(radial, radius, Offset.Zero, alpha = peak * tracking)
         }
     }
 }
