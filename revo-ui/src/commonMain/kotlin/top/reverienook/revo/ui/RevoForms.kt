@@ -91,6 +91,36 @@ fun RevoSettingRow(
 internal fun RevoColors.fieldSurface(focused: Boolean): Color =
     if (focused) lerp(panelHi, accent, 0.08f) else panelHi
 
+@Composable
+internal fun Modifier.fieldInteractions(
+    source: MutableInteractionSource,
+    enabled: Boolean,
+    empty: Boolean,
+): Modifier {
+    val focus = remember { FocusRequester() }
+    var childFocused by remember { mutableStateOf(false) }
+    // Clicking a trailing clear button can transfer focus to it before it disappears.
+    val clearedFromAction = childFocused && empty && enabled
+    LaunchedEffect(empty) {
+        if (clearedFromAction) focus.requestFocus()
+    }
+    return hoverable(source, enabled).focusRequester(focus)
+        .onFocusChanged { childFocused = it.hasFocus && !it.isFocused }
+}
+
+@Composable
+internal fun fieldEdge(source: MutableInteractionSource, enabled: Boolean, focused: Boolean): Color {
+    val hovered by source.collectIsHoveredAsState()
+    return animateColorAsState(
+        RevoTheme.colors.accent.copy(alpha = when {
+            enabled && focused -> 1f
+            enabled && hovered -> 0.35f
+            else -> 0f
+        }),
+        RevoTheme.motion.colorSpec(), label = "inputEdge",
+    ).value
+}
+
 /** Controlled text field. Values of [maxLines] below two select single-line input. */
 @Composable
 fun RevoTextInput(
@@ -111,14 +141,6 @@ fun RevoTextInput(
     val motion = RevoTheme.motion
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val hovered by source.collectIsHoveredAsState()
-    val focus = remember { FocusRequester() }
-    var childFocused by remember { mutableStateOf(false) }
-    // Clicking a trailing clear button can transfer focus to it before it disappears.
-    val clearedFromAction = childFocused && value.isEmpty() && enabled
-    LaunchedEffect(value.isEmpty()) {
-        if (clearedFromAction) focus.requestFocus()
-    }
     val lines = maxLines.coerceAtLeast(1)
     val singleLine = lines == 1
     val caption = label?.takeIf { it.isNotBlank() }
@@ -126,14 +148,7 @@ fun RevoTextInput(
         if (enabled) colors.fieldSurface(focused) else colors.panelHi.copy(alpha = 0.5f),
         motion.colorSpec(), label = "inputSurface",
     )
-    val edge by animateColorAsState(
-        colors.accent.copy(alpha = when {
-            enabled && focused -> 1f
-            enabled && hovered -> 0.35f
-            else -> 0f
-        }),
-        motion.colorSpec(), label = "inputEdge",
-    )
+    val edge = fieldEdge(source, enabled, focused)
     val detail by animateColorAsState(
         when {
             !enabled -> colors.subText.copy(alpha = 0.6f)
@@ -153,8 +168,7 @@ fun RevoTextInput(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().then(decoration).hoverable(source, enabled)
-            .focusRequester(focus).onFocusChanged { childFocused = it.hasFocus && !it.isFocused },
+        modifier = modifier.fillMaxWidth().then(decoration).fieldInteractions(source, enabled, value.isEmpty()),
         enabled = enabled,
         singleLine = singleLine,
         maxLines = lines,

@@ -111,14 +111,11 @@ fun RevoSnackbar(
 ) {
     val shape = RevoSmoothCornerShape(RevoTheme.corners.panel)
     RevoGlassCard(modifier.widthIn(max = 460.dp).shadow(8.dp, shape), RevoGlass.Popup, shape) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .padding(start = 18.dp, end = 10.dp).controlPadding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        AdaptiveActionRow(
+            message.length, action,
+            Modifier.heightIn(min = 52.dp).padding(start = 16.dp, end = 10.dp).controlPadding(vertical = 8.dp),
         ) {
-            Text(message, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 19.sp)
-            action?.invoke()
+            Text(message, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = 0.sp)
         }
     }
 }

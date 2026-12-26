@@ -6,6 +6,8 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -16,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,11 +45,9 @@ fun RevoSearchBar(
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
     val focusManager = LocalFocusManager.current
-    var focused by remember { mutableStateOf(false) }
-    val stroke by animateColorAsState(
-        if (focused) colors.accent else colors.accent.copy(alpha = 0f),
-        motion.colorSpec(), label = "searchStroke",
-    )
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val stroke = fieldEdge(source, enabled, focused)
     val surface by animateColorAsState(
         if (enabled) colors.fieldSurface(focused) else colors.panelHi.copy(alpha = 0.5f),
         motion.colorSpec(), label = "searchSurface",
@@ -59,13 +58,14 @@ fun RevoSearchBar(
     BasicTextField(
         value = query, onValueChange = onQueryChange, singleLine = true, enabled = enabled,
         textStyle = TextStyle(color = ink, fontSize = 14.sp), cursorBrush = SolidColor(colors.accent),
+        interactionSource = source,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = {
             focusManager.clearFocus()
             onSearch?.invoke(query)
         }),
         modifier = modifier.fillMaxWidth().heightIn(min = 44.dp)
-            .onFocusChanged { focused = it.isFocused }
+            .fieldInteractions(source, enabled, query.isEmpty())
             .semantics { contentDescription = placeholder }
             .onPreviewKeyEvent {
                 if (enabled && it.type == KeyEventType.KeyDown && it.key == Key.Escape && query.isNotEmpty()) {

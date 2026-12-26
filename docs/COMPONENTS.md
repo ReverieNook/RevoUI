@@ -385,6 +385,8 @@ fun SelectionRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
 }
 ```
 
+`RevoSnackbar` 和 `RevoBanner` 优先将操作按钮放在文字末端。宽度不足且高度允许时，按钮自动移到下一行，按文字方向靠末端对齐
+
 消息条使用 `remember { RevoSnackbarHostState() }` 持有队列，宿主与调用方共用同一个实例
 在协程中调用 `state.showSnackbar(message, undoLabel)`，返回 `RevoSnackbarResult.ActionPerformed` 时由业务方执行撤销
 详见 [光影页](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/LightGallery.kt) 与 [宿主位置](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/RevoShowcase.kt)
@@ -427,7 +429,8 @@ fun Scene(night: Boolean, dayContent: @Composable () -> Unit, nightContent: @Com
 
 ## 表单与弹层
 
-- `RevoSearchBar` 支持受控输入和清空，`RevoBadge` 支持图标与文字，收藏夹演示了按标题筛选
+- `RevoSearchBar` 与文本输入框使用相同的悬停和聚焦描边，点击清空按钮后可直接继续输入
+- `RevoBadge` 支持图标与文字，收藏夹演示了按标题筛选
 - 使用 `RevoSettingCard` 单独放置卡片，`RevoRadioRow` 提供整行单选，`RevoExpandableCard` 的标题行控制内容展开
 - 通过 `RevoTextInput` 的 `value` 与 `onValueChange` 读写输入内容，键盘选项与尾部图标由宿主提供。点按尾部按钮清空后可以继续输入
 - 标签固定在框内，空间不足时移到输入区起始侧。单行文字垂直居中，多行从顶部开始输入，鼠标悬停和聚焦时显示不同强度的主题色描边

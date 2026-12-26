@@ -4,6 +4,7 @@ package top.reverienook.revo.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -57,6 +58,53 @@ class AdaptiveSettingTest {
                     assertEquals(secondIcon.center.y, toggle.center.y, 1f)
                     if (direction == LayoutDirection.Ltr) assertEquals(302f, action.right)
                     else assertEquals(18f, action.left)
+                } finally {
+                    scene.close()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun noticesMoveWideActionsBelowTheTextWhenWidthOrFontScaleRequiresIt() {
+        for (direction in LayoutDirection.entries) {
+            for (scale in listOf(1f, 1.4f)) {
+                val widths = listOf(280, 248, 184)
+                val bounds = Array(widths.size * 2) { Rect.Zero }
+                val actions = Array(bounds.size) { Rect.Zero }
+                val scene = ImageComposeScene(280, 1200, Density(1f, scale)) {
+                    RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                            Column {
+                                for (i in bounds.indices) {
+                                    val slot = Modifier.width(widths[i / 2].dp)
+                                        .onGloballyPositioned { bounds[i] = it.boundsInRoot() }
+                                    val action = Modifier.size(128.dp, 36.dp)
+                                        .onGloballyPositioned { actions[i] = it.boundsInRoot() }
+                                    if (i % 2 == 0) {
+                                        RevoSnackbar("File saved", slot) { Box(action) }
+                                    } else {
+                                        RevoBanner("File saved", slot, "Local copy", trailing = { Box(action) })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                try {
+                    scene.render().close()
+                    for (i in bounds.indices) {
+                        val width = widths[i / 2]
+                        val stacked = width == 184 || (width == 248 && scale > 1f)
+                        val action = actions[i]
+                        assertEquals(128f, action.width)
+                        assertEquals(36f, action.height)
+                        if (stacked) assertTrue(action.center.y > bounds[i].center.y + 10f)
+                        else assertEquals(bounds[i].center.y, action.center.y, 1f)
+                        val end = if (direction == LayoutDirection.Ltr) bounds[i].right - action.right
+                        else action.left - bounds[i].left
+                        assertEquals(if (i % 2 == 0) 10f else 4f, end)
+                    }
                 } finally {
                     scene.close()
                 }

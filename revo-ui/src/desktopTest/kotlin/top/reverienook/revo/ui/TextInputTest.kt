@@ -32,9 +32,9 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class TextInputTest {
-    private fun ImageComposeScene.tap(x: Int, y: Int) {
+    private fun ImageComposeScene.tap(x: Int, y: Int, type: PointerType = PointerType.Touch) {
         for (event in listOf(PointerEventType.Press, PointerEventType.Release)) {
-            sendPointerEvent(event, Offset(x.toFloat(), y.toFloat()), type = PointerType.Touch)
+            sendPointerEvent(event, Offset(x.toFloat(), y.toFloat()), type = type)
             render().close()
         }
     }
@@ -81,6 +81,36 @@ class TextInputTest {
             assertEquals("", disabled)
         } finally {
             scene.close()
+        }
+    }
+
+    @Test
+    fun searchShowsHoverAndAcceptsTypingImmediatelyAfterClear() {
+        for (type in listOf(PointerType.Mouse, PointerType.Touch)) {
+            var query by mutableStateOf("")
+            val scene = ImageComposeScene(280, 80) {
+                RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                    Column { RevoSearchBar(query, { query = it }, "Search", "Clear") }
+                }
+            }
+            try {
+                fun edge() = scene.render().use { it.toComposeImageBitmap().toPixelMap()[140, 0] }
+                val rest = edge()
+                if (type == PointerType.Mouse) {
+                    scene.sendPointerEvent(PointerEventType.Move, Offset(60f, 22f), type = type)
+                    repeat(3) { scene.render().close() }
+                    assertNotEquals(rest, edge())
+                }
+                scene.tap(60, 22, type)
+                scene.typeChar('a')
+                assertEquals("a", query)
+                scene.tap(256, 22, type)
+                assertEquals("", query)
+                scene.typeChar('b')
+                assertEquals("b", query, "Lost focus after clearing via $type")
+            } finally {
+                scene.close()
+            }
         }
     }
 
