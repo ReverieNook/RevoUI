@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -39,12 +41,22 @@ fun Modifier.verticalFeatherEdge(
     backgroundColor: Color,
     edgeHeight: Dp = 22.dp,
     reverseLayout: Boolean = false,
-): Modifier = feather(
-    backgroundColor = backgroundColor,
-    showTop = if (reverseLayout) state.canScrollForward else state.canScrollBackward,
-    showBottom = if (reverseLayout) state.canScrollBackward else state.canScrollForward,
-    edgeHeight = edgeHeight,
-)
+): Modifier {
+    // Before the first measure, ScrollState reports an unlimited range even if everything fits.
+    // Do not start a fade or allocate a mask for a stationary viewport.
+    if (state is ScrollState) {
+        val overflow by remember(state) {
+            derivedStateOf { state.viewportSize > 0 && state.maxValue > 0 }
+        }
+        if (!overflow) return this
+    }
+    return feather(
+        backgroundColor = backgroundColor,
+        showTop = if (reverseLayout) state.canScrollForward else state.canScrollBackward,
+        showBottom = if (reverseLayout) state.canScrollBackward else state.canScrollForward,
+        edgeHeight = edgeHeight,
+    )
+}
 
 /** Fades the specified edges independently. Prefer the background color overload on opaque surfaces. */
 @Composable
@@ -66,7 +78,7 @@ private fun Modifier.feather(
     val top by animateFloatAsState(if (showTop) 1f else 0f, motion.exitTween(160), label = "featherTop")
     val bottom by animateFloatAsState(if (showBottom) 1f else 0f, motion.exitTween(160), label = "featherBottom")
     val opaque = backgroundColor != Color.Unspecified && backgroundColor.alpha == 1f
-    // A solid backdrop can be painted over just the two edge strips. DstIn is still needed
+    // A solid backdrop can be painted over just the two edge strips. DstOut is still needed
     // over artwork or glass, and its mask must stay isolated from the background and thumb.
     val layer = if (opaque) this else graphicsLayer {
         compositingStrategy = if (top > 0f || bottom > 0f) CompositingStrategy.Offscreen
@@ -74,22 +86,19 @@ private fun Modifier.feather(
     }
     return layer.drawWithCache {
         val fade = minOf(edgeHeight.toPx(), size.height * 0.25f)
-        val mode = if (opaque) BlendMode.SrcOver else BlendMode.DstIn
+        if (fade <= 0f) return@drawWithCache onDrawWithContent { drawContent() }
+        val mode = if (opaque) BlendMode.SrcOver else BlendMode.DstOut
         val solid = if (opaque) backgroundColor else Color.Black
-        val middle = if (opaque) solid.copy(alpha = 0f) else solid
-        fun edge(alpha: Float) = solid.copy(alpha = if (opaque) alpha else 1f - alpha)
+        val clear = solid.copy(alpha = 0f)
         val strip = Size(size.width, fade)
         val start = size.height - fade
-        val upper = if (top > 0f && fade > 0f) {
-            Brush.verticalGradient(listOf(edge(top), middle), endY = fade)
-        } else null
-        val lower = if (bottom > 0f && fade > 0f) {
-            Brush.verticalGradient(listOf(middle, edge(bottom)), startY = start, endY = size.height)
-        } else null
+        // Animate draw alpha only. The brushes depend on size and color, not scroll or motion.
+        val upper = Brush.verticalGradient(listOf(solid, clear), endY = fade)
+        val lower = Brush.verticalGradient(listOf(clear, solid), startY = start, endY = size.height)
         onDrawWithContent {
             drawContent()
-            if (upper != null) drawRect(upper, size = strip, blendMode = mode)
-            if (lower != null) drawRect(lower, topLeft = Offset(0f, start), size = strip, blendMode = mode)
+            if (top > 0f) drawRect(upper, size = strip, alpha = top, blendMode = mode)
+            if (bottom > 0f) drawRect(lower, topLeft = Offset(0f, start), size = strip, alpha = bottom, blendMode = mode)
         }
     }
 }

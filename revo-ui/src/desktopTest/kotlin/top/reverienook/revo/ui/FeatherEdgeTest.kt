@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -20,6 +22,56 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FeatherEdgeTest {
+    @Test
+    fun contentThatFitsNeverFlashesAScrollMask() {
+        val scene = ImageComposeScene(100, 100) {
+            RevoTheme {
+                val state = rememberScrollState()
+                Box(Modifier.fillMaxSize().verticalFeatherEdge(state).verticalScroll(state)) {
+                    Box(Modifier.height(100.dp).fillMaxSize().background(Color.White))
+                }
+            }
+        }
+        try {
+            for (frame in 0..12) {
+                scene.render(frame * 16_000_000L).use {
+                    val pixels = it.toComposeImageBitmap().toPixelMap()
+                    assertEquals(Color.White, pixels[50, 99], "frame $frame")
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun growingAndShrinkingContentUpdatesTheMaskWithoutReplacingTheScrollState() {
+        val height = mutableStateOf(100.dp)
+        val scene = ImageComposeScene(100, 100) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                val scroll = rememberScrollState()
+                Box(Modifier.fillMaxSize().verticalFeatherEdge(scroll).verticalScroll(scroll)) {
+                    Box(Modifier.height(height.value).fillMaxSize().background(Color.White))
+                }
+            }
+        }
+        try {
+            var time = 0L
+            for (h in listOf(100, 180, 100)) {
+                Snapshot.withMutableSnapshot { height.value = h.dp }
+                repeat(3) { scene.render(time++ * 16_000_000L).close() }
+                scene.render(time++ * 16_000_000L).use {
+                    val pixels = it.toComposeImageBitmap().toPixelMap()
+                    assertEquals(Color.White, pixels[50, 0])
+                    if (h > 100) assertTrue(pixels[50, 99].alpha < 0.1f)
+                    else assertEquals(Color.White, pixels[50, 99])
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun solidEdgeOverlayMatchesTheCompositedScrollMask() {
         val background = Color(0xff6883a6)

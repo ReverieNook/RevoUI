@@ -48,12 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -137,15 +131,19 @@ internal fun DropdownSurface(
     minWidth: Dp = 160.dp,
     maxWidth: Dp = 280.dp,
     glass: Boolean = false,
-    scrollState: ScrollState = rememberScrollState(),
+    scrollState: ScrollState? = null,
     header: (@Composable ColumnScope.() -> Unit)? = null,
     verticalPadding: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     require(minWidth >= 0.dp && maxWidth >= minWidth)
+    // Defer animation and placement state until the menu opens, keeping it through exit.
+    var keepMounted by remember { mutableStateOf(expanded) }
+    if (!expanded && !keepMounted) return
+
     val motion = RevoTheme.motion
     val progress = remember { Animatable(0f) }
-    var keepMounted by remember { mutableStateOf(expanded) }
+    val scroll = scrollState ?: rememberScrollState()
     var positioned by remember { mutableStateOf(false) }
     var anchorSize by remember { mutableStateOf(IntSize.Zero) }
     var menuSize by remember { mutableStateOf(IntSize.Zero) }
@@ -171,10 +169,6 @@ internal fun DropdownSurface(
             keepMounted = false
             positioned = false
         }
-    }
-
-    if (!expanded && !keepMounted) {
-        return
     }
 
     val colors = RevoTheme.colors
@@ -277,36 +271,12 @@ internal fun DropdownSurface(
                         .width(IntrinsicSize.Max)
                         .then(modifier)
                         .heightIn(max = 420.dp)
-                        // 内容超出最大高度时上下边缘羽化, 让人一眼看出"还能继续滑"
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val feather = minOf(DROPDOWN_FEATHER.toPx(), size.height / 2f)
-                            if (scrollState.value > 0) {
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color.Black),
-                                        startY = 0f,
-                                        endY = feather,
-                                    ),
-                                    size = Size(size.width, feather),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            }
-                            if (scrollState.value < scrollState.maxValue) {
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Black, Color.Transparent),
-                                        startY = size.height - feather,
-                                        endY = size.height,
-                                    ),
-                                    topLeft = Offset(0f, size.height - feather),
-                                    size = Size(size.width, feather),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            }
-                        }
-                        .verticalScroll(scrollState)
+                        .verticalFeatherEdge(
+                            scroll,
+                            backgroundColor = if (glass) Color.Unspecified else RevoTheme.popupSurface,
+                            edgeHeight = DROPDOWN_FEATHER,
+                        )
+                        .verticalScroll(scroll)
                         .padding(vertical = verticalPadding)
                         .graphicsLayer {
                             val p = progress.value
