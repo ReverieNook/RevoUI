@@ -10,15 +10,16 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,7 +74,11 @@ fun RevoHsvPicker(
     )
     val mask = shape.mask()
     val outline = remember { Path() }
-    val pure = remember(hsv.hue) { Color.hsv(hsv.hue, 1f, 1f) }
+    val fill = remember(hsv.hue, shape) {
+        val pure = Color.hsv(hsv.hue, 1f, 1f)
+        if (shape == RevoHsvShape.Square) Brush.horizontalGradient(listOf(Color.White, pure)) else SolidColor(pure)
+    }
+    val shade = remember { Brush.verticalGradient(listOf(Color.Transparent, Color.Black)) }
     Canvas(
         modifier.size(205.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
@@ -159,13 +164,11 @@ fun RevoHsvPicker(
 
         if (mask == null) {
             val half = inner / sqrt(2f)
-            val origin = center - Offset(half, half)
-            val area = Size(half * 2f, half * 2f)
-            val corner = CornerRadius(minOf(6.dp.toPx(), half))
-            val white = Brush.horizontalGradient(listOf(Color.White, pure), origin.x, origin.x + area.width)
-            val black = Brush.verticalGradient(listOf(Color.Transparent, Color.Black), origin.y, origin.y + area.height)
-            drawRoundRect(white, origin, area, corner)
-            drawRoundRect(black, origin, area, corner)
+            // Both gradients cover the exact square used for hit testing, including its corners.
+            inset(center.x - half, center.y - half) {
+                drawRect(fill)
+                drawRect(shade)
+            }
         } else {
             outline.reset()
             if (shape == RevoHsvShape.Circle) {
@@ -179,7 +182,7 @@ fun RevoHsvPicker(
                 outline.close()
             }
             clipPath(outline) {
-                drawRect(pure)
+                drawRect(fill)
                 translate(center.x - inner, center.y - inner) {
                     scale(2f * inner / mask.width, pivot = Offset.Zero) { drawImage(mask) }
                 }

@@ -60,6 +60,36 @@ class RevoHsvPickerTest {
     }
 
     @Test
+    fun squareFillsAllFourCornersEvenWithLargeThemeRadii() {
+        val scene = ImageComposeScene(280, 240) {
+            RevoTheme(RevoStyle(radius = 28.dp)) {
+                RevoHsvPicker(RevoHsv(120f, 0.5f, 0.5f), {}, Modifier.size(280.dp, 240.dp))
+            }
+        }
+        try {
+            scene.render().use { image ->
+                val pixels = image.toComposeImageBitmap().toPixelMap()
+                // The 100 px inner radius puts the square at (69.29, 49.29) .. (210.71, 190.71).
+                for (x in listOf(70, 209)) for (y in listOf(50, 189)) {
+                    val color = pixels[x, y]
+                    assertEquals(1f, color.alpha, "corner at $x, $y")
+                    val expected = when {
+                        y == 189 -> Color.Black
+                        x == 70 -> Color.White
+                        else -> Color.Green
+                    }
+                    assertEquals(expected.red, color.red, 0.03f)
+                    assertEquals(expected.green, color.green, 0.03f)
+                    assertEquals(expected.blue, color.blue, 0.03f)
+                }
+                assertEquals(0f, pixels[67, 120].alpha)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun renderedPixelsMatchThePickerAfterHueChanges() {
         var shape by mutableStateOf(RevoHsvShape.Square)
         var hsv by mutableStateOf(RevoHsv(0f, 1f, 1f))
