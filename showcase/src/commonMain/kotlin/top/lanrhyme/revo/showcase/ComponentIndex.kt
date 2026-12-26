@@ -25,6 +25,9 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     SegmentedBar(ComponentGroup.Navigation, Res.string.demo_segmentedbar),
     IconSegmentedBar(ComponentGroup.Navigation, Res.string.demo_iconsegmentedbar),
     GlassCard(ComponentGroup.Layout, Res.string.demo_glasscard),
+    Tooltip(ComponentGroup.Feedback, Res.string.demo_tooltip),
+    Select(ComponentGroup.Input, Res.string.demo_select),
+    StepIndicator(ComponentGroup.Navigation, Res.string.demo_stepindicator),
     SplitButton(ComponentGroup.Action, Res.string.demo_splitbutton),
     RatingBar(ComponentGroup.Input, Res.string.demo_ratingbar),
     FilterChip(ComponentGroup.Choice, Res.string.demo_filterchip),
@@ -95,6 +98,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Bounce(ComponentGroup.Motion, Res.string.demo_bounce);
 
     val relatedApis: List<String> get() = when (this) {
+        Tooltip -> listOf("RevoTooltipPopup", "RevoTooltipPlacement")
         HsvPicker -> listOf("RevoHsv", "RevoHsvShape")
         CurveEditor -> listOf("RevoCurveStyle", "RevoCurveReference")
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")

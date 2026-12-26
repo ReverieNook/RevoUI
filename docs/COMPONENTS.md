@@ -18,6 +18,10 @@
 
 | 组件 | 使用方式 |
 | --- | --- |
+| `RevoTooltip` | 包裹工具栏按钮，悬停或长按显示提示。用 `RevoTooltipPlacement` 指定上方、下方、起始侧或末端侧，空间不足时自动换边。已有长按操作的按钮可设 `enabled = false` |
+| `RevoTooltipPopup` | 和按钮放在同一个 `Box` 内，调用方控制显示时长。可传入 `onClick` 处理气泡点按，保留按钮自身的无障碍名称 |
+| `RevoSelect` | 独立下拉选择框，传入选项列表和从 0 开始的 `selectedIndex`。下标无效时显示 `placeholder`，空列表自动禁用。收起时用上下键、Home 或 End 切换选项 |
+| `RevoStepIndicator` | 用 `currentStep` 指定当前步骤，从 0 开始。传入 `onStepClick` 可跳到其他步骤，省略时只显示进度。宽度不足或字号较大时自动改成竖排 |
 | `RevoSplitButton` | 主按钮执行当前操作，箭头打开菜单，将按钮和 `RevoDropdownMenu` 放在同一个 `Box` 内，两侧有独立的点击区域 |
 | `RevoFilterChip` | 每项独立持有选中状态，勾号出现时标签宽度保持不变 |
 | `RevoRatingBar` | 鼠标悬停预览星级，点按或横向拖动评分，再次点按当前星级清空，方向键逐级调整，Home 清空，End 选满，星数范围为 1 到 10 |

@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package top.reverienook.revo.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * A short sequence of labeled steps. [currentStep] is zero-based and clamped to the list.
+ * Omit [onStepClick] for read-only progress. Narrow layouts put the labels next to the markers.
+ */
+@Composable
+fun RevoStepIndicator(
+    steps: List<String>,
+    currentStep: Int,
+    modifier: Modifier = Modifier,
+    onStepClick: ((Int) -> Unit)? = null,
+) {
+    if (steps.isEmpty()) return
+    val current = currentStep.coerceIn(steps.indices)
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
+        val minStepWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val vertical = !constraints.hasBoundedWidth || maxWidth / steps.size < minStepWidth
+        if (vertical) {
+            Column {
+                steps.forEachIndexed { index, label ->
+                    Step(label, index, steps.lastIndex, current, onStepClick, true, Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            Row {
+                steps.forEachIndexed { index, label ->
+                    Step(label, index, steps.lastIndex, current, onStepClick, false, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Step(
+    label: String,
+    index: Int,
+    last: Int,
+    current: Int,
+    onClick: ((Int) -> Unit)?,
+    vertical: Boolean,
+    modifier: Modifier,
+) {
+    val colors = RevoTheme.colors
+    val active = index == current
+    val complete = index < current
+    val fill by animateColorAsState(
+        when {
+            active -> colors.accent
+            complete -> lerp(colors.panelHi, colors.accent, 0.16f)
+            else -> colors.panelHi
+        },
+        RevoTheme.motion.colorSpec(), label = "stepFill",
+    )
+    val ink by animateColorAsState(
+        when {
+            active -> colors.onAccent
+            complete -> colors.tintedText(fill)
+            else -> colors.subText
+        },
+        RevoTheme.motion.colorSpec(), label = "stepInk",
+    )
+    val interaction = if (onClick == null) {
+        Modifier.semantics(mergeDescendants = true) { selected = active }
+    } else {
+        val source = remember { MutableInteractionSource() }
+        Modifier.revoHover(shape = RevoSmoothCornerShape(RevoTheme.corners.md))
+            .selectable(active, source, indication = null, role = Role.Tab) { if (!active) onClick(index) }
+            .pressScale(source, pressedScale = 0.96f)
+    }
+    val diameter = 28.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+    val pendingLine = lerp(colors.panelHi, colors.subText, 0.22f)
+    val item = modifier.drawBehind {
+        val x = if (vertical) (diameter / 2 + 6.dp).toPx() else size.width / 2
+        val y = if (vertical) size.height / 2 else (diameter / 2 + 6.dp).toPx()
+        val center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, y)
+        val axis = when {
+            vertical -> Offset(0f, 1f)
+            layoutDirection == LayoutDirection.Rtl -> Offset(-1f, 0f)
+            else -> Offset(1f, 0f)
+        }
+        val edge = if (vertical) size.height / 2 else size.width / 2
+        val gap = (diameter / 2 + 4.dp).toPx()
+        fun connector(direction: Float, done: Boolean) {
+            drawLine(
+                if (done) colors.accent else pendingLine,
+                center + axis * (gap * direction), center + axis * (edge * direction),
+                2.dp.toPx(), StrokeCap.Round,
+            )
+        }
+        if (edge > gap) {
+            if (index > 0) connector(-1f, index <= current)
+            if (index < last) connector(1f, complete)
+        }
+    }.then(interaction).padding(6.dp)
+    @Composable
+    fun Marker() {
+        Box(
+            Modifier.size(diameter).background(fill, CircleShape).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            if (complete) MenuMark(true, ink, Modifier.size(diameter * 0.68f))
+            else Text(
+                (index + 1).toString(), color = ink, fontSize = 13.sp, lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1,
+            )
+        }
+    }
+    @Composable
+    fun Label() {
+        Text(
+            label, color = if (active) colors.accent else if (complete) colors.text else colors.subText,
+            fontSize = 13.sp, lineHeight = 18.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = if (vertical) TextAlign.Start else TextAlign.Center,
+            maxLines = if (vertical) 2 else 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (vertical) {
+        Row(item.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+            Marker()
+            Spacer(Modifier.width(12.dp))
+            Label()
+        }
+    } else {
+        Column(item, horizontalAlignment = Alignment.CenterHorizontally) {
+            Marker()
+            Spacer(Modifier.height(6.dp))
+            Label()
+        }
+    }
+}

@@ -412,6 +412,10 @@ public final class top/reverienook/revo/ui/RevoSegmentedBarKt {
 	public static final fun RevoSegmentedBar-wDTT_x8 (IILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;JJFFFFLkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;III)V
 }
 
+public final class top/reverienook/revo/ui/RevoSelectKt {
+	public static final fun RevoSelect (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class top/reverienook/revo/ui/RevoSelectionKt {
 	public static final fun RevoCheckbox (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoRadioButton (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
@@ -497,6 +501,10 @@ public final class top/reverienook/revo/ui/RevoSplitButtonKt {
 	public static final fun RevoSplitButton (Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class top/reverienook/revo/ui/RevoStepIndicatorKt {
+	public static final fun RevoStepIndicator (Ljava/util/List;ILandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class top/reverienook/revo/ui/RevoStepperKt {
 	public static final fun RevoStepper (ILkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/ranges/IntRange;IZLandroidx/compose/runtime/Composer;II)V
 }
@@ -547,6 +555,21 @@ public final class top/reverienook/revo/ui/RevoTheme {
 
 public final class top/reverienook/revo/ui/RevoThemeKt {
 	public static final fun RevoTheme (Ltop/reverienook/revo/ui/RevoStyle;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoTooltipKt {
+	public static final fun RevoTooltip (Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLtop/reverienook/revo/ui/RevoTooltipPlacement;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RevoTooltipPopup-uDo3WH8 (ZLjava/lang/String;Ltop/reverienook/revo/ui/RevoTooltipPlacement;JLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoTooltipPlacement : java/lang/Enum {
+	public static final field Above Ltop/reverienook/revo/ui/RevoTooltipPlacement;
+	public static final field Below Ltop/reverienook/revo/ui/RevoTooltipPlacement;
+	public static final field End Ltop/reverienook/revo/ui/RevoTooltipPlacement;
+	public static final field Start Ltop/reverienook/revo/ui/RevoTooltipPlacement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltop/reverienook/revo/ui/RevoTooltipPlacement;
+	public static fun values ()[Ltop/reverienook/revo/ui/RevoTooltipPlacement;
 }
 
 public final class top/reverienook/revo/ui/RevoWaveRevealKt {

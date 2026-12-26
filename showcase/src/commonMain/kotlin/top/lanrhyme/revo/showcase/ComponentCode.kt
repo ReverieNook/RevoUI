@@ -4,6 +4,35 @@ package top.lanrhyme.revo.showcase
 /** Short, copyable bodies for a composable inside RevoTheme. */
 internal val Component.sample: String
     get() = when (this) {
+        Component.Tooltip -> """
+            var show by remember { mutableStateOf(false) }
+            var saved by remember { mutableStateOf(false) }
+            LaunchedEffect(show) {
+                if (show) {
+                    kotlinx.coroutines.delay(1500)
+                    show = false
+                }
+            }
+            Box {
+                val hint = if (saved) "Remove from favorites" else "Add to favorites"
+                RevoTooltip(hint, enabled = !show) {
+                    RevoIconToggleButton(hint, saved, { saved = it; show = true }) {
+                        Text(if (saved) "★" else "☆")
+                    }
+                }
+                RevoTooltipPopup(show, if (saved) "Saved" else "Removed", RevoTooltipPlacement.End) {
+                    show = false
+                }
+            }
+        """
+        Component.Select -> """
+            var format by remember { mutableIntStateOf(0) }
+            RevoSelect(listOf("PNG", "JPEG", "WebP"), format, { format = it })
+        """
+        Component.StepIndicator -> """
+            var step by remember { mutableIntStateOf(1) }
+            RevoStepIndicator(listOf("Edit", "Preview", "Export"), step) { step = it }
+        """
         Component.SplitButton -> """
             var expanded by remember { mutableStateOf(false) }
             var format by remember { mutableStateOf("PNG") }

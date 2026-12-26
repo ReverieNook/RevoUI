@@ -11,10 +11,61 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.lanrhyme.revo.showcase.resources.*
 import top.reverienook.revo.ui.*
+
+@Composable
+internal fun TooltipSample() {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    var hint by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(hint) {
+        if (hint != null) {
+            delay(1500)
+            hint = null
+        }
+    }
+    val icons = listOf(Res.drawable.ic_sun, Res.drawable.ic_sunset, Res.drawable.ic_moon)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            options().forEachIndexed { index, name ->
+                Box {
+                    RevoTooltip(name, enabled = hint == null) {
+                        RevoIconToggleButton(name, selected == index, {
+                            selected = index
+                            hint = if (hint == index) null else index
+                        }) {
+                            Icon(painterResource(icons[index]), null, Modifier.size(22.dp))
+                        }
+                    }
+                    RevoTooltipPopup(hint == index, name) { hint = null }
+                }
+            }
+        }
+        Caption(stringResource(Res.string.tooltip_hint))
+    }
+}
+
+@Composable
+internal fun SelectSample() {
+    var format by rememberSaveable { mutableIntStateOf(0) }
+    val label = stringResource(Res.string.split_format)
+    RevoSelect(
+        listOf("PNG", "JPEG", "WebP"), format, { format = it },
+        Modifier.width(188.dp).semantics { contentDescription = label },
+    ) {
+        Icon(painterResource(Res.drawable.ic_image), null, Modifier.size(19.dp))
+    }
+}
+
+@Composable
+internal fun StepIndicatorSample() {
+    val labels = listOf(Res.string.step_edit, Res.string.step_preview, Res.string.step_export)
+    var step by rememberSaveable { mutableIntStateOf(1) }
+    RevoStepIndicator(labels.map { stringResource(it) }, step, onStepClick = { step = it })
+}
 
 @Composable
 internal fun SplitButtonSample() {

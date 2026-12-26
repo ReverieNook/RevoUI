@@ -352,4 +352,11 @@
     <string name="number_clear">清空</string>
     <string name="number_left">光标左移</string>
     <string name="number_right">光标右移</string>
+    <string name="demo_tooltip">工具提示</string>
+    <string name="demo_select">下拉选择框</string>
+    <string name="demo_stepindicator">流程步骤条</string>
+    <string name="tooltip_hint">点按、悬停或长按图标查看提示</string>
+    <string name="step_edit">编辑</string>
+    <string name="step_preview">预览</string>
+    <string name="step_export">导出</string>
 </resources>

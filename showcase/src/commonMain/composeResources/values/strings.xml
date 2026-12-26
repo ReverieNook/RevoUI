@@ -352,4 +352,11 @@
     <string name="number_clear">Clear</string>
     <string name="number_left">Move cursor left</string>
     <string name="number_right">Move cursor right</string>
+    <string name="demo_tooltip">Tooltip</string>
+    <string name="demo_select">Select field</string>
+    <string name="demo_stepindicator">Step indicator</string>
+    <string name="tooltip_hint">Tap, hover or long press an icon</string>
+    <string name="step_edit">Edit</string>
+    <string name="step_preview">Preview</string>
+    <string name="step_export">Export</string>
 </resources>

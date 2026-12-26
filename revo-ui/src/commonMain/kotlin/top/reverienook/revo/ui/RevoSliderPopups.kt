@@ -12,9 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,21 +59,12 @@ internal fun SliderDragTooltip(visible: Boolean, vertical: Boolean, valueText: S
     state.targetState = visible
     if (!state.targetState && !state.currentState && state.isIdle) return
     val motion = RevoTheme.motion
-    val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
-    val colors = RevoTheme.colors
     Popup(
         popupPositionProvider = remember(vertical, fraction) { SliderTooltipPosition(vertical, fraction) },
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
         AnimatedVisibility(state, enter = motion.popupEnterTransition(), exit = motion.popupExitTransition()) {
-            Text(
-                valueText,
-                Modifier.padding(8.dp).shadow(8.dp, shape).clip(shape)
-                    .background(colors.panel.copy(alpha = 0.94f))
-                    .glassBorder(shape)
-                    .controlPadding(horizontal = 10.dp, vertical = 5.dp),
-                color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            )
+            TooltipSurface(valueText, numeric = true)
         }
     }
 }
