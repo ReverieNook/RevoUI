@@ -61,6 +61,10 @@ public final class top/reverienook/revo/ui/RevoCarouselKt {
 	public static final fun revoScrollToPage (Landroidx/compose/foundation/pager/PagerState;ILtop/reverienook/revo/ui/RevoMotion;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class top/reverienook/revo/ui/RevoColorGridKt {
+	public static final fun RevoColorGrid (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class top/reverienook/revo/ui/RevoColors {
 	public static final field $stable I
 	public synthetic fun <init> (JJJJJJJJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -98,6 +102,10 @@ public final class top/reverienook/revo/ui/RevoColors {
 	public final fun getWarning-0d7_KjU ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class top/reverienook/revo/ui/RevoCompareSliderKt {
+	public static final fun RevoCompareSlider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class top/reverienook/revo/ui/RevoContrast : java/lang/Enum {
@@ -218,6 +226,24 @@ public final class top/reverienook/revo/ui/RevoGlassKt {
 	public static final fun glassBorder-942rkJo (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;FFLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 }
 
+public final class top/reverienook/revo/ui/RevoGradientEditorKt {
+	public static final fun RevoGradientEditor (Ljava/util/List;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;IZLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoGradientStop {
+	public static final field $stable I
+	public synthetic fun <init> (FJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2-0d7_KjU ()J
+	public final fun copy-4WTKRHQ (FJ)Ltop/reverienook/revo/ui/RevoGradientStop;
+	public static synthetic fun copy-4WTKRHQ$default (Ltop/reverienook/revo/ui/RevoGradientStop;FJILjava/lang/Object;)Ltop/reverienook/revo/ui/RevoGradientStop;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor-0d7_KjU ()J
+	public final fun getPosition ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class top/reverienook/revo/ui/RevoHoldToConfirmButtonKt {
 	public static final fun RevoHoldToConfirmButton-FHprtrg (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;IJZLandroidx/compose/runtime/Composer;II)V
 }
@@ -260,6 +286,10 @@ public final class top/reverienook/revo/ui/RevoHsvShape : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ltop/reverienook/revo/ui/RevoHsvShape;
 	public static fun values ()[Ltop/reverienook/revo/ui/RevoHsvShape;
+}
+
+public final class top/reverienook/revo/ui/RevoKeycapKt {
+	public static final fun RevoKeycap (Ljava/util/List;Landroidx/compose/ui/Modifier;ZLjava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class top/reverienook/revo/ui/RevoLightKt {
@@ -393,6 +423,10 @@ public final class top/reverienook/revo/ui/RevoRatingBarKt {
 	public static final fun RevoRatingBar-V-9fs2A (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;IZJLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class top/reverienook/revo/ui/RevoReorderableKt {
+	public static final fun RevoReorderable (Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;ILandroidx/compose/foundation/lazy/grid/LazyGridState;ZLkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class top/reverienook/revo/ui/RevoScrollIndicatorKt {
 	public static final fun RevoScrollIndicator-jUoHQvQ (Landroidx/compose/foundation/ScrollState;Landroidx/compose/ui/Modifier;FFLandroidx/compose/ui/unit/Dp;FFZLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoScrollIndicator-jUoHQvQ (Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/ui/Modifier;FFLandroidx/compose/ui/unit/Dp;FFZLandroidx/compose/runtime/Composer;II)V
@@ -404,6 +438,10 @@ public final class top/reverienook/revo/ui/RevoScrollIndicatorKt {
 
 public final class top/reverienook/revo/ui/RevoSearchBarKt {
 	public static final fun RevoSearchBar (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoSearchableSelectKt {
+	public static final fun RevoSearchableSelect (Ljava/util/List;ILkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class top/reverienook/revo/ui/RevoSegmentedBarKt {
@@ -540,6 +578,39 @@ public final class top/reverienook/revo/ui/RevoStyle {
 	public final fun getSmoothCardShape ()Landroidx/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class top/reverienook/revo/ui/RevoSwipeActionKt {
+	public static final fun RevoSwipeAction (Ltop/reverienook/revo/ui/RevoSwipeSide;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ltop/reverienook/revo/ui/RevoSwipeOption;Ltop/reverienook/revo/ui/RevoSwipeOption;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RevoSwipeAction (Ltop/reverienook/revo/ui/RevoSwipeSide;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoSwipeOption {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Lkotlin/jvm/functions/Function2;
+	public final fun component4 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)Ltop/reverienook/revo/ui/RevoSwipeOption;
+	public static synthetic fun copy$default (Ltop/reverienook/revo/ui/RevoSwipeOption;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ltop/reverienook/revo/ui/RevoSwipeOption;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDestructive ()Z
+	public final fun getIcon ()Lkotlin/jvm/functions/Function2;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class top/reverienook/revo/ui/RevoSwipeSide : java/lang/Enum {
+	public static final field Closed Ltop/reverienook/revo/ui/RevoSwipeSide;
+	public static final field End Ltop/reverienook/revo/ui/RevoSwipeSide;
+	public static final field Start Ltop/reverienook/revo/ui/RevoSwipeSide;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltop/reverienook/revo/ui/RevoSwipeSide;
+	public static fun values ()[Ltop/reverienook/revo/ui/RevoSwipeSide;
 }
 
 public final class top/reverienook/revo/ui/RevoTheme {

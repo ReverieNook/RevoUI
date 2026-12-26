@@ -359,4 +359,26 @@
     <string name="step_edit">编辑</string>
     <string name="step_preview">预览</string>
     <string name="step_export">导出</string>
+    <string name="demo_colorgrid">色块网格</string>
+    <string name="demo_searchableselect">可搜索选择框</string>
+    <string name="demo_swipeaction">滑动操作项</string>
+    <string name="demo_reorderable">拖拽排序</string>
+    <string name="demo_gradienteditor">渐变编辑器</string>
+    <string name="demo_keycap">快捷键键帽</string>
+    <string name="demo_compareslider">图片对比滑块</string>
+    <string name="swatches_help">长按清空色块，点 + 填入颜色</string>
+    <string name="swipe_help">向左或向右滑动查看操作</string>
+    <string name="swipe_star">收藏</string>
+    <string name="swipe_unstar">取消收藏</string>
+    <string name="swipe_next">下一张</string>
+    <string name="reorder_help">长按拖动调整顺序</string>
+    <string name="gradient_help">点按添加色标，拖动调整，双击移除</string>
+    <string name="record_state">录入状态</string>
+    <string name="select_search">搜索场景</string>
+    <string name="select_warm">暖色调</string>
+    <string name="select_cool">冷色调</string>
+    <string name="pick_stop_color">调整颜色</string>
+    <string name="reverse_stops">反转</string>
+    <string name="delete_stop">删除</string>
+    <string name="save_as">另存为</string>
 </resources>

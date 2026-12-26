@@ -18,7 +18,9 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -33,6 +35,40 @@ fun RevoSelect(
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    SelectField(
+        options, selectedIndex, onSelect, modifier, placeholder, enabled, leadingIcon,
+    ) { expanded, minWidth, close ->
+        val active = enabled && options.isNotEmpty()
+        RevoDropdownMenu(expanded, close, minWidth = minWidth, maxWidth = 320.dp) {
+            val focus = remember { FocusRequester() }
+            val initial = if (selectedIndex !in options.indices) 0 else selectedIndex
+            options.forEachIndexed { index, label ->
+                RevoDropdownMenuItem(
+                    label, {
+                        close()
+                        if (active && index != selectedIndex) onSelect(index)
+                    },
+                    modifier = if (index == initial) Modifier.focusRequester(focus) else Modifier,
+                    selected = index == selectedIndex,
+                )
+            }
+            LaunchedEffect(expanded) { if (expanded && active) focus.requestFocus() }
+        }
+    }
+}
+
+@Composable
+internal fun SelectField(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+    placeholder: String,
+    enabled: Boolean,
+    leadingIcon: (@Composable () -> Unit)?,
+    compact: Boolean = false,
+    menu: @Composable (Boolean, Dp, () -> Unit) -> Unit,
+) {
     val active = enabled && options.isNotEmpty()
     var expanded by remember(active) { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
@@ -40,21 +76,29 @@ fun RevoSelect(
     val colors = RevoTheme.colors
     val value = options.getOrNull(selectedIndex)
     val surface by animateColorAsState(
-        if (active) colors.fieldSurface(expanded) else colors.panelHi.copy(alpha = 0.5f),
+        when {
+            !active -> colors.panelHi.copy(alpha = 0.5f)
+            compact -> colors.accent.copy(alpha = if (expanded) 0.16f else 0.09f)
+            else -> colors.fieldSurface(expanded)
+        },
         RevoTheme.motion.colorSpec(), label = "selectSurface",
     )
+    val compactInk = if (compact) colors.tintedText(surface) else colors.icon
     val detail = when {
         !active -> colors.subText.copy(alpha = 0.5f)
+        compact && value != null -> compactInk
         expanded -> colors.accent
         else -> colors.icon
     }
 
+    val corner = if (compact) RevoTheme.corners.sm else RevoTheme.corners.md
+    val gap = if (compact) 6.dp else 10.dp
     Box(modifier, propagateMinConstraints = true) {
         Row(
-            Modifier.widthIn(min = 120.dp).heightIn(min = 44.dp)
+            Modifier.widthIn(min = if (compact) 80.dp else 120.dp).heightIn(min = if (compact) 28.dp else 44.dp)
                 .onSizeChanged { width = it.width }
                 .pressScale(source, pressedScale = 0.98f)
-                .clip(RevoSmoothCornerShape(RevoTheme.corners.md))
+                .clip(RevoSmoothCornerShape(corner))
                 .background(surface).revoHover(active).liquidHighlight(source, colors.accent)
                 .onKeyEvent { event ->
                     if (!active || event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -69,40 +113,34 @@ fun RevoSelect(
                     true
                 }
                 .clickable(source, indication = null, enabled = active, role = Role.DropdownList) { expanded = true }
-                .controlPadding(horizontal = 14.dp, vertical = 10.dp),
+                .controlPadding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 5.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
-                Modifier.weight(1f, fill = false).padding(end = 10.dp),
+                Modifier.weight(1f, fill = false).padding(end = gap),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 if (leadingIcon != null) {
                     CompositionLocalProvider(LocalContentColor provides detail, content = leadingIcon)
                 }
                 Text(
-                    value ?: placeholder, color = if (active && value != null) colors.text else detail,
-                    fontSize = 14.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    value ?: placeholder,
+                    color = when {
+                        !active || value == null -> detail
+                        compact -> compactInk
+                        else -> colors.text
+                    },
+                    fontSize = if (compact) 12.sp else 14.sp,
+                    lineHeight = if (compact) 16.sp else 20.sp,
+                    fontWeight = if (compact) FontWeight.SemiBold else null,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            RevoChevronIcon(expanded, tint = detail, size = 16.dp)
+            RevoChevronIcon(expanded, tint = detail, size = if (compact) 14.dp else 16.dp)
         }
         val minWidth = with(LocalDensity.current) { width.toDp().coerceIn(120.dp, 320.dp) }
-        RevoDropdownMenu(expanded, { expanded = false }, minWidth = minWidth, maxWidth = 320.dp) {
-            val focus = remember { FocusRequester() }
-            val initial = if (value == null) 0 else selectedIndex
-            options.forEachIndexed { index, label ->
-                RevoDropdownMenuItem(
-                    label, {
-                        expanded = false
-                        if (active && index != selectedIndex) onSelect(index)
-                    },
-                    modifier = if (index == initial) Modifier.focusRequester(focus) else Modifier,
-                    selected = index == selectedIndex,
-                )
-            }
-            LaunchedEffect(expanded) { if (expanded && active) focus.requestFocus() }
-        }
+        menu(expanded, minWidth) { expanded = false }
     }
 }

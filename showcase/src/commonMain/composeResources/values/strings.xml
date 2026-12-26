@@ -359,4 +359,26 @@
     <string name="step_edit">Edit</string>
     <string name="step_preview">Preview</string>
     <string name="step_export">Export</string>
+    <string name="demo_colorgrid">Color grid</string>
+    <string name="demo_searchableselect">Searchable select</string>
+    <string name="demo_swipeaction">Swipe actions</string>
+    <string name="demo_reorderable">Reorderable list and grid</string>
+    <string name="demo_gradienteditor">Gradient editor</string>
+    <string name="demo_keycap">Shortcut keys</string>
+    <string name="demo_compareslider">Comparison slider</string>
+    <string name="swatches_help">Hold to clear a color, tap + to fill</string>
+    <string name="swipe_help">Swipe either way to reveal actions</string>
+    <string name="swipe_star">Star</string>
+    <string name="swipe_unstar">Unstar</string>
+    <string name="swipe_next">Next</string>
+    <string name="reorder_help">Hold and drag to reorder</string>
+    <string name="gradient_help">Tap to add a stop, drag to adjust, double-tap to remove</string>
+    <string name="record_state">Recording state</string>
+    <string name="select_search">Search scenes</string>
+    <string name="select_warm">Warm tones</string>
+    <string name="select_cool">Cool tones</string>
+    <string name="pick_stop_color">Color</string>
+    <string name="reverse_stops">Reverse</string>
+    <string name="delete_stop">Delete</string>
+    <string name="save_as">Save as</string>
 </resources>

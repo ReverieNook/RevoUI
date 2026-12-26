@@ -58,6 +58,13 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
     val colors = RevoTheme.colors
     val scope = rememberCoroutineScope()
     when (entry) {
+        Component.ColorGrid -> ColorGridSample()
+        Component.SearchableSelect -> SearchableSelectSample()
+        Component.SwipeAction -> SwipeActionSample()
+        Component.Reorderable -> ReorderableSample()
+        Component.GradientEditor -> GradientEditorSample()
+        Component.Keycap -> KeycapSample()
+        Component.CompareSlider -> CompareSliderSample()
         Component.Tooltip -> TooltipSample()
         Component.Select -> SelectSample()
         Component.StepIndicator -> StepIndicatorSample()

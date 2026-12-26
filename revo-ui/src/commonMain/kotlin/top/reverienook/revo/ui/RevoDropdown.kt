@@ -134,6 +134,7 @@ internal fun DropdownSurface(
     scrollState: ScrollState? = null,
     header: (@Composable ColumnScope.() -> Unit)? = null,
     verticalPadding: Dp,
+    scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     require(minWidth >= 0.dp && maxWidth >= minWidth)
@@ -243,15 +244,16 @@ internal fun DropdownSurface(
                 Column(
                     modifier = Modifier
                         .widthIn(min = minWidth, max = maxWidth)
-                        .width(IntrinsicSize.Max)
+                        .then(if (scrollContent) Modifier.width(IntrinsicSize.Max) else Modifier.width(maxWidth))
                         .then(modifier)
                         .heightIn(max = 420.dp)
-                        .verticalFeatherEdge(
-                            scroll,
-                            backgroundColor = if (glass) Color.Unspecified else RevoTheme.popupSurface,
-                            edgeHeight = DROPDOWN_FEATHER,
+                        .then(
+                            if (scrollContent) Modifier.verticalFeatherEdge(
+                                scroll,
+                                backgroundColor = if (glass) Color.Unspecified else RevoTheme.popupSurface,
+                                edgeHeight = DROPDOWN_FEATHER,
+                            ).verticalScroll(scroll) else Modifier,
                         )
-                        .verticalScroll(scroll)
                         .padding(vertical = verticalPadding),
                 ) {
                     CompositionLocalProvider(LocalFixedSurface provides true) {
@@ -288,6 +290,28 @@ fun RevoDropdownMenuItem(
     iconColor: Color? = null,
     fontSize: TextUnit = 13.5.sp,
 ) {
+    DropdownItem(
+        text, onClick, modifier, leadingIcon, trailingIcon, isDestructive, selected, enabled,
+        textColor, iconColor, fontSize,
+    )
+}
+
+@Composable
+internal fun DropdownItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    isDestructive: Boolean = false,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    textColor: Color? = null,
+    iconColor: Color? = null,
+    fontSize: TextUnit,
+    compact: Boolean = false,
+    highlighted: Boolean = false,
+) {
     val colors = RevoTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val targetTextColor = when {
@@ -302,7 +326,11 @@ fun RevoDropdownMenuItem(
         selected -> colors.accent
         else -> colors.icon
     }
-    val targetItemBg = if (selected) colors.accent.copy(alpha = 0.12f) else Color.Transparent
+    val targetItemBg = when {
+        selected -> colors.accent.copy(alpha = 0.12f)
+        highlighted -> colors.panelHi
+        else -> Color.Transparent
+    }
 
     val animatedTextColor by animateColorAsState(
         targetValue = targetTextColor,
@@ -320,7 +348,7 @@ fun RevoDropdownMenuItem(
         label = "reDropdownItemBg",
     )
 
-    val itemShape = RevoTheme.corners.smoothShape(10.dp)
+    val itemShape = RevoTheme.corners.smoothShape(if (compact) 8.dp else 10.dp)
     val hover = when {
         RevoTheme.current.dark && isDestructive -> colors.error
         !RevoTheme.current.dark && selected -> Color.White
@@ -330,7 +358,7 @@ fun RevoDropdownMenuItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .controlPadding(horizontal = 6.dp, vertical = 2.dp)
+            .controlPadding(horizontal = 6.dp, vertical = if (compact) 1.dp else 2.dp)
             .then(if (enabled) Modifier.pressScale(interaction, pressedScale = 0.97f) else Modifier)
             .graphicsLayer { if (!enabled) alpha = 0.4f }
             .clip(itemShape)
@@ -344,8 +372,8 @@ fun RevoDropdownMenuItem(
                 indication = LocalIndication.current,
                 onClick = onClick,
             )
-            .heightIn(min = 42.dp)
-            .controlPadding(horizontal = 10.dp, vertical = 8.dp),
+            .heightIn(min = if (compact) 36.dp else 42.dp)
+            .controlPadding(horizontal = 10.dp, vertical = if (compact) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -356,7 +384,12 @@ fun RevoDropdownMenuItem(
             text = text,
             color = animatedTextColor,
             fontSize = fontSize,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            lineHeight = if (compact) 18.sp else TextUnit.Unspecified,
+            fontWeight = when {
+                selected -> FontWeight.SemiBold
+                compact -> FontWeight.Normal
+                else -> FontWeight.Medium
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

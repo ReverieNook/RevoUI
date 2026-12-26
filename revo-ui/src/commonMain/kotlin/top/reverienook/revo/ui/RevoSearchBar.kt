@@ -42,6 +42,21 @@ fun RevoSearchBar(
     enabled: Boolean = true,
     onSearch: ((String) -> Unit)? = null,
 ) {
+    SearchField(query, onQueryChange, placeholder, clearDescription, modifier, enabled, onSearch, compact = false)
+}
+
+@Composable
+internal fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    clearDescription: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    onSearch: ((String) -> Unit)?,
+    compact: Boolean,
+) {
+    val shape = if (compact) RevoSmoothCornerShape(RevoTheme.corners.md) else CircleShape
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
     val focusManager = LocalFocusManager.current
@@ -57,14 +72,15 @@ fun RevoSearchBar(
     val icon by animateColorAsState(if (focused) colors.accent else hint, motion.colorSpec(), label = "searchIcon")
     BasicTextField(
         value = query, onValueChange = onQueryChange, singleLine = true, enabled = enabled,
-        textStyle = TextStyle(color = ink, fontSize = 14.sp), cursorBrush = SolidColor(colors.accent),
+        textStyle = TextStyle(color = ink, fontSize = if (compact) 13.sp else 14.sp),
+        cursorBrush = SolidColor(colors.accent),
         interactionSource = source,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = {
             focusManager.clearFocus()
             onSearch?.invoke(query)
         }),
-        modifier = modifier.fillMaxWidth().heightIn(min = 44.dp)
+        modifier = modifier.fillMaxWidth().heightIn(min = if (compact) 40.dp else 44.dp)
             .fieldInteractions(source, enabled, query.isEmpty())
             .semantics { contentDescription = placeholder }
             .onPreviewKeyEvent {
@@ -73,21 +89,21 @@ fun RevoSearchBar(
                     true
                 } else false
             }
-            .clip(CircleShape).background(surface).glassBorder(CircleShape, intensity = 0.6f)
-            .border(1.dp, stroke, CircleShape)
-            .padding(start = 14.dp, end = 6.dp),
+            .clip(shape).background(surface).glassBorder(shape, intensity = 0.6f)
+            .border(1.dp, stroke, shape)
+            .padding(start = if (compact) 12.dp else 14.dp, end = 6.dp),
     ) { field ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(18.dp)) {
+            Canvas(Modifier.size(if (compact) 16.dp else 18.dp)) {
                 val line = 1.6.dp.toPx()
                 drawCircle(icon, size.width * 0.31f, center * 0.85f, style = Stroke(line))
                 drawLine(icon, center * 1.30f, center * 1.82f, line, StrokeCap.Round)
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
-                        placeholder, color = hint, fontSize = 14.sp,
+                        placeholder, color = hint, fontSize = if (compact) 12.5.sp else 14.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

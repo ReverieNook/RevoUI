@@ -25,6 +25,13 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     SegmentedBar(ComponentGroup.Navigation, Res.string.demo_segmentedbar),
     IconSegmentedBar(ComponentGroup.Navigation, Res.string.demo_iconsegmentedbar),
     GlassCard(ComponentGroup.Layout, Res.string.demo_glasscard),
+    ColorGrid(ComponentGroup.Choice, Res.string.demo_colorgrid),
+    SearchableSelect(ComponentGroup.Input, Res.string.demo_searchableselect),
+    SwipeAction(ComponentGroup.Action, Res.string.demo_swipeaction),
+    Reorderable(ComponentGroup.Layout, Res.string.demo_reorderable),
+    GradientEditor(ComponentGroup.Input, Res.string.demo_gradienteditor),
+    Keycap(ComponentGroup.Layout, Res.string.demo_keycap),
+    CompareSlider(ComponentGroup.Input, Res.string.demo_compareslider),
     Tooltip(ComponentGroup.Feedback, Res.string.demo_tooltip),
     Select(ComponentGroup.Input, Res.string.demo_select),
     StepIndicator(ComponentGroup.Navigation, Res.string.demo_stepindicator),
@@ -98,6 +105,9 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Bounce(ComponentGroup.Motion, Res.string.demo_bounce);
 
     val relatedApis: List<String> get() = when (this) {
+        SwipeAction -> listOf("RevoSwipeSide", "RevoSwipeOption")
+        GradientEditor -> listOf("RevoGradientStop")
+        Reorderable -> listOf("LazyGridState")
         Tooltip -> listOf("RevoTooltipPopup", "RevoTooltipPlacement")
         HsvPicker -> listOf("RevoHsv", "RevoHsvShape")
         CurveEditor -> listOf("RevoCurveStyle", "RevoCurveReference")

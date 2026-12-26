@@ -9,8 +9,42 @@
 | 常用组件 | [操作、筛选与分页](#操作筛选与分页) |
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
-| 列表与输入 | [数字输入器](#数字输入器) · [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
+| 列表与输入 | [编辑与列表交互](#编辑与列表交互) · [数字输入器](#数字输入器) · [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
 | 反馈与动画 | [面板缩放过渡](#面板缩放过渡) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+
+## 编辑与列表交互
+
+[查看 7 个交互示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/CatalogEditorSamples.kt) · [查看可复制代码](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt)
+
+| 组件 | 使用方式 |
+| --- | --- |
+| `RevoColorGrid` | 默认 8 列，至少显示两行，每格高 16 dp。未提供颜色的补位格不响应点按。透明色显示棋盘底，`null` 和 `Color.Unspecified` 表示空槽。通过 `onEmptyClick` 添加颜色，`onLongPress` 处理长按，`description` 提供本地化名称 |
+| `RevoSearchableSelect` | `groupLabel` 为相邻同组选项添加标题。筛选后回调仍返回原始下标。上下键移动，Enter 确认，Esc 先清空再关闭 |
+| `RevoSwipeAction` | 两侧可分别传入单个 `RevoSwipeOption` 或操作列表。传入 `icon` 后图标显示在文字上方，多操作抽屉默认每项宽 44 dp。滑动仅展开，点操作后收起并执行，点已移开的内容收起。列表可用一个条目 ID 控制同时只展开一行 |
+| `RevoReorderable` | 每项提供唯一且稳定的键。单列为列表，多列为网格。长按拖动预览，靠近边缘自动滚动，松开后调用一次 `onMove`，取消时保持原顺序。键盘使用 Ctrl 加方向键 |
+| `RevoGradientEditor` | `RevoGradientStop` 的位置严格递增，固定首尾为 0 和 1。点按 32 dp 渐变条插入色标，在下方独立的色标行拖动调整，双击或 Delete 移除中间色标。用 `selectedIndex` 联动调色器 |
+| `RevoKeycap` | 一组组合键显示为一个胶囊，空间不足时自动换行。用 `conflict` 标出冲突。应用负责捕获按键并设置 `recording`，空列表显示 `placeholder` |
+| `RevoCompareSlider` | `before` 与 `after` 两层保持同样的完整尺寸。点按、拖动或使用左右键改变 `fraction`，0 到 1 表示从起始侧揭开的比例 |
+
+### 组合渐变编辑器与色块网格
+
+```kotlin
+var stops by remember {
+    mutableStateOf(listOf(RevoGradientStop(0f, Color.Black), RevoGradientStop(1f, Color.White)))
+}
+var selected by remember { mutableIntStateOf(0) }
+val colors = listOf(Color.Black, Color.White, Color.Transparent)
+Column {
+    RevoGradientEditor(stops, { stops = it }, selected, { selected = it })
+    RevoColorGrid(
+        colors, colors.indexOf(stops[selected].color),
+        onSelect = { index ->
+            stops = stops.toMutableList().also { it[selected] = it[selected].copy(color = colors[index]) }
+        },
+        columns = 3,
+    )
+}
+```
 
 ## 操作、筛选与分页
 

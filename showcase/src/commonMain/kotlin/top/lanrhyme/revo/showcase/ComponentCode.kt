@@ -4,6 +4,58 @@ package top.lanrhyme.revo.showcase
 /** Short, copyable bodies for a composable inside RevoTheme. */
 internal val Component.sample: String
     get() = when (this) {
+        Component.ColorGrid -> """
+            var picked by remember { mutableIntStateOf(0) }
+            val palette = listOf(Color(0xFF879ED1), Color(0xFFD58E9E), Color.Transparent)
+            RevoColorGrid(palette, picked, { picked = it }, columns = 3)
+        """
+        Component.SearchableSelect -> """
+            var index by remember { mutableIntStateOf(0) }
+            RevoSearchableSelect(
+                listOf("PNG", "JPEG", "WebP", "SVG"), index, { index = it },
+                "Search formats", "Clear", "No matches",
+                groupLabel = { if (it < 3) "Raster" else "Vector" },
+            )
+        """
+        Component.SwipeAction -> """
+            var side by remember { mutableStateOf(RevoSwipeSide.Closed) }
+            var saved by remember { mutableStateOf(false) }
+            RevoSwipeAction(
+                side, { side = it },
+                end = RevoSwipeOption(if (saved) "Unstar" else "Star") { saved = !saved },
+            ) { Text(if (saved) "★ Sunset" else "Sunset", Modifier.padding(12.dp)) }
+        """
+        Component.Reorderable -> """
+            val order = remember { mutableStateListOf("Sky", "Mountains", "Lake") }
+            RevoReorderable(
+                order, key = { it }, columns = 1,
+                onMove = { from, to -> order.add(to, order.removeAt(from)) },
+            ) { name, held ->
+                Text(name, Modifier.padding(12.dp),
+                    color = if (held) RevoTheme.colors.accent else RevoTheme.colors.text)
+            }
+        """
+        Component.GradientEditor -> """
+            var stops by remember {
+                mutableStateOf(listOf(
+                    RevoGradientStop(0f, Color(0xFF626EA4)),
+                    RevoGradientStop(1f, Color(0xFFF2BD91)),
+                ))
+            }
+            var selected by remember { mutableIntStateOf(0) }
+            RevoGradientEditor(stops, { stops = it }, selected, { selected = it })
+        """
+        Component.Keycap -> """
+            RevoKeycap(listOf("Ctrl", "Shift", "S"))
+        """
+        Component.CompareSlider -> """
+            var split by remember { mutableFloatStateOf(0.5f) }
+            RevoCompareSlider(
+                split, { split = it },
+                before = { Box(Modifier.fillMaxSize().background(Color(0xFF879ED1))) },
+                after = { Box(Modifier.fillMaxSize().background(Color(0xFFD58E9E))) },
+            )
+        """
         Component.Tooltip -> """
             var show by remember { mutableStateOf(false) }
             var saved by remember { mutableStateOf(false) }
