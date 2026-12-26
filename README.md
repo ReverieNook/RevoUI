@@ -31,7 +31,7 @@
 
 ## 接入组件
 
-[Revo UI 0.1.0](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.0) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
+[Revo UI 0.1.1](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.1) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
 
 在 Compose Multiplatform 项目的 `settings.gradle.kts` 中确认已配置以下仓库
 
@@ -50,7 +50,7 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.reverienook:revo-ui:0.1.0")
+            implementation("io.github.reverienook:revo-ui:0.1.1")
         }
     }
 }
@@ -58,7 +58,7 @@ kotlin {
 
 从[本地源码](#源码接入)切换到发布版时，移除 RevoUI 的 `includeBuild` 配置，保留 `top.reverienook.revo.ui` 下的所有导入
 
-从 `0.1.0-alpha02` 升级到 `0.1.0` 只需修改依赖版本，已有导入、参数和默认行为保持不变，见 [API 约定与接入示例](docs/API.md)
+从 `0.1.0` 升级到 `0.1.1` 只需修改依赖版本，新增数字输入器、连续圆角、工具提示和多种编辑与列表组件，见 [API 约定与接入示例](docs/API.md)
 
 ### 第一个标签栏
 

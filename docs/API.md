@@ -2,10 +2,14 @@
 
 [接入依赖](../README.md#接入组件) · [组件指南](COMPONENTS.md) · [发布检查](PUBLISHING.md#无密钥检查)
 
-## 从 0.1.0-alpha02 升级
+## 从 0.1.0 升级到 0.1.1
 
-将共享依赖改为 `io.github.reverienook:revo-ui:0.1.0`，保留 `top.reverienook.revo.ui` 下的导入
-本次沿用 Android 和桌面端的公开签名、参数名、默认值与组件行为
+将共享依赖改为 `io.github.reverienook:revo-ui:0.1.1`，已有导入和调用方式继续有效
+
+- 数字输入可选用 `RevoNumberInput` 或 `RevoNumberInputPopup`，支持光标编辑和实体键盘
+- 工具栏可选用 `RevoTooltip` 或手动控制的 `RevoTooltipPopup`，自定义容器可用 `RevoSmoothCornerShape` 匹配主题圆角
+- 新增下拉选择框、步骤指示器与[编辑和列表组件](COMPONENTS.md#编辑与列表交互)
+- 控件圆角、文字对齐和悬停反馈有调整，对话框取消按压跟随，HSV 取色区改用直角。使用截图测试的项目请复核这些外观变化
 
 `0.1.x` 优先提供兼容修复，后续需要调用方调整的变化会在升级说明中列出，1.0 前请固定依赖版本
 
