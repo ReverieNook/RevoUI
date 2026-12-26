@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -64,9 +65,11 @@ object RevoTheme {
     val corners: RevoCorners @Composable get() = current.corners
     val motion: RevoMotion @Composable get() = current.motion
     internal val compactSurface: Color
-        @Composable get() = if (current.dark) colors.panelHi.copy(alpha = CompactSurfaceAlpha) else colors.panelHi
+        @Composable get() = if (current.dark) colors.panelHi.copy(alpha = 0.78f) else colors.panelHi
     internal val popupSurface: Color
-        @Composable get() = if (current.dark) colors.panelHi else colors.panel
+        @Composable get() = if (current.dark) {
+            colors.panelHi.copy(alpha = 0.32f).compositeOver(colors.panel)
+        } else colors.panel
     val supportsBlur get() = platformSupportsBlur
     val supportsWallpaper get() = platformSupportsWallpaper
 }

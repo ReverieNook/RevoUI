@@ -1,16 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class DropdownLifecycleTest {
+    @Test
+    fun tallMenusKeepTextProportionsThroughEntryAndExit() {
+        val open = mutableStateOf(true)
+        var content: LayoutCoordinates? = null
+        val scene = ImageComposeScene(400, 400) {
+            RevoTheme {
+                Box(Modifier.size(60.dp, 24.dp)) {
+                    RevoDropdownMenu(open.value, {}) {
+                        Box(Modifier.size(160.dp, 240.dp).onGloballyPositioned { content = it })
+                    }
+                }
+            }
+        }
+        try {
+            var intermediate = false
+            for (frame in 0..40) {
+                if (frame == 25) Snapshot.withMutableSnapshot { open.value = false }
+                scene.render(frame * 16_000_000L).close()
+                val box = content?.takeIf { it.isAttached } ?: continue
+                val delta = box.localToRoot(Offset(100f, 100f)) - box.localToRoot(Offset.Zero)
+                assertEquals(delta.x, delta.y, 0.01f, "frame $frame")
+                if (delta.x in 94.1f..99.9f) intermediate = true
+            }
+            assertTrue(intermediate)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun aMenuWithAnInputCanCloseAndReopenDuringExit() {
         for (motion in RevoMotion.entries) {

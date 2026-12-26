@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -30,6 +35,40 @@ class LiquidFeedbackTest {
 
     private fun PixelMap.bounds(y: Int) =
         (0 until width).filter { x -> this[x, y].alpha > 0.5f }.let { it.first()..it.last() }
+
+    @Test
+    fun onlyTheCurrentPressDrivesScaleAndHighlight() {
+        val source = mutableStateOf(MutableInteractionSource())
+        val scene = ImageComposeScene(120, 60) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Fast)) {
+                Box(
+                    Modifier.fillMaxSize().pressScale(source.value, 0.8f)
+                        .liquidHighlight(source.value, Color.White, maxAlpha = 0.6f).background(Color.Black),
+                )
+            }
+        }
+        try {
+            val center = Offset(60f, 30f)
+            val first = PressInteraction.Press(center)
+            val second = PressInteraction.Press(center)
+            scene.frame(0)
+            source.value.tryEmit(first)
+            scene.frame(16)
+            source.value.tryEmit(second)
+            scene.frame(32)
+            source.value.tryEmit(PressInteraction.Cancel(first))
+            for (i in 3L..25L) scene.frame(i * 16)
+            val held = scene.frame(420)
+            assertTrue(held.bounds(30).first >= 10)
+            assertTrue(held[60, 30].red > 0.4f)
+            Snapshot.withMutableSnapshot { source.value = MutableInteractionSource() }
+            val reset = scene.frame(440)
+            assertEquals(0..119, reset.bounds(30))
+            assertEquals(Color.Black, reset[60, 30])
+        } finally {
+            scene.close()
+        }
+    }
 
     @Test
     fun restingGlassHasNoLightGradientOfItsOwn() {

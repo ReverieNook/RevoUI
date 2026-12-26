@@ -85,6 +85,19 @@ private fun blendColors(base: Color, tint: Color, tintWeight: Float): Color {
     return Color(red = r, green = g, blue = b, alpha = base.alpha)
 }
 
+// Keep each palette's tint. Only lift dim labels, using the brightest neutral control as the background.
+private fun Color.readableOnDark(background: Color, text: Color): Color {
+    val minimum = (background.luminance() + 0.05f) * 4.5f - 0.05f
+    if (luminance() >= minimum) return this
+    var low = 0f
+    var high = 1f
+    repeat(8) {
+        val mid = (low + high) / 2f
+        if (blendColors(this, text, mid).luminance() >= minimum) high = mid else low = mid
+    }
+    return blendColors(this, text, high)
+}
+
 private fun colorToHsl(color: Color): FloatArray {
     val r = color.red
     val g = color.green
@@ -513,11 +526,14 @@ internal fun buildThemeColors(
     val errorColor = if (isDark) Color(0xFFD46A6A) else Color(0xFFD04444)
     val warningColor = if (isDark) Color(0xFFD97757) else Color(0xFFC25E3C)
     // Resolve once against a panel. A second alpha pass would wash out buttons and nested controls.
-    val controlFill = if (isDark) baseColors.panelHi else {
+    val controlFill = if (isDark) {
+        blendColors(baseColors.panelHi, baseColors.text, 0.045f)
+    } else {
         baseColors.panelHi.copy(alpha = CompactSurfaceAlpha).compositeOver(baseColors.panel)
     }
     return baseColors.copy(
         panelHi = controlFill,
+        subText = if (isDark) baseColors.subText.readableOnDark(controlFill, baseColors.text) else baseColors.subText,
         accent = accent,
         accentHi = accentHi,
         onAccent = foreground(accent),

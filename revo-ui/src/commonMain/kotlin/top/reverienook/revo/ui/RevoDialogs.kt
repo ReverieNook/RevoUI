@@ -7,6 +7,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
@@ -52,16 +54,15 @@ fun Modifier.revoDialogSurface(
         if (motion == RevoMotion.Off) {
             enter.snapTo(1f)
         } else {
-            enter.animateTo(1f, motion.enterSpring())
+            enter.animateTo(1f, motion.popupSpring())
         }
     }
     return this
         .graphicsLayer {
-            val p = enter.value.coerceIn(0f, 1.05f)
-            val s = 0.94f + 0.06f * p
-            scaleX = s
-            scaleY = s
-            alpha = p.coerceIn(0f, 1f)
+            val p = enter.value.coerceIn(0f, 1f)
+            scaleX = motion.popupStartScale + (1f - motion.popupStartScale) * p
+            scaleY = scaleX
+            alpha = p
         }
         .shadow(
             elevation = if (isDark) 24.dp else 18.dp,
@@ -203,9 +204,9 @@ fun RevoPanel(
         AnimatedVisibility(
             visibleState = state,
             enter = if (motion == RevoMotion.Off) EnterTransition.None
-            else slideInVertically(motion.enterSpring()) { it },
+            else fadeIn(motion.popupSpring()) + slideInVertically(motion.popupSpring()) { it / 5 },
             exit = if (motion == RevoMotion.Off) ExitTransition.None
-            else slideOutVertically(motion.exitTween(200)) { it },
+            else fadeOut(motion.popupExitSpec()) + slideOutVertically(motion.popupExitSpec()) { it / 5 },
         ) {
             Column(
                 modifier.widthIn(max = 560.dp).fillMaxWidth().clip(shape)

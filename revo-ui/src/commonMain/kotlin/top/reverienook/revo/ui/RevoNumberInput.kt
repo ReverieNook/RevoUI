@@ -132,12 +132,17 @@ private fun NumberPad(
     val number = draft.value(range, decimals)
     val colors = RevoTheme.colors
     val gap = Arrangement.spacedBy(2.dp)
+    val rowHeight = with(LocalDensity.current) { maxOf(42.dp, 24.sp.toDp() + 4.dp) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(modifier.width(PadWidth), verticalArrangement = gap) {
-            Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.height(rowHeight),
+                horizontalArrangement = gap,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 NumberKey('X', labels.cancel, true, Modifier.width(40.dp)) { if (active) onCancel() }
                 Row(
-                    Modifier.weight(1f).height(42.dp)
+                    Modifier.weight(1f).fillMaxHeight()
                         .background(colors.panelHi)
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -154,7 +159,7 @@ private fun NumberPad(
                 }
             }
             for (row in listOf("789B", "456C", "123<", ".0->")) {
-                Row(horizontalArrangement = gap) {
+                Row(Modifier.height(rowHeight), horizontalArrangement = gap) {
                     for (key in row) {
                         val description = when (key) {
                             'B' -> labels.backspace
@@ -253,7 +258,7 @@ private fun NumberKey(key: Char, description: String?, enabled: Boolean, modifie
         else -> colors.text
     }
     Box(
-        modifier.height(42.dp).semantics { if (description != null) contentDescription = description }
+        modifier.fillMaxHeight().semantics { if (description != null) contentDescription = description }
             .clickable(source, null, enabled, role = Role.Button, onClick = onClick)
             .pressScale(source).clipToBounds().liquidHighlight(source).background(background)
             .revoHover(enabled),

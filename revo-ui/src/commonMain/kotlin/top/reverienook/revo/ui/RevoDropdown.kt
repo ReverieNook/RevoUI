@@ -145,9 +145,6 @@ internal fun DropdownSurface(
     val progress = remember { Animatable(0f) }
     val scroll = scrollState ?: rememberScrollState()
     var positioned by remember { mutableStateOf(false) }
-    var anchorSize by remember { mutableStateOf(IntSize.Zero) }
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
-    var openBelow by remember { mutableStateOf(true) }
 
     var resolvedOrigin by remember { mutableStateOf(TransformOrigin.Center) }
 
@@ -194,9 +191,6 @@ internal fun DropdownSurface(
                     (popupContentSize.height - shadowPadVPx * 2).coerceAtLeast(1),
                 )
                 val placement = placeMenu(anchorBounds, windowSize, visible, layoutDirection, marginPx, gapPx)
-                anchorSize = IntSize(anchorBounds.width, anchorBounds.height)
-                menuSize = visible
-                openBelow = placement.below
                 resolvedOrigin = transformOrigin ?: placement.origin
                 positioned = true
                 return placement.offset - IntOffset(shadowPadHPx, shadowPadVPx)
@@ -223,31 +217,12 @@ internal fun DropdownSurface(
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        val p = progress.value
-                        val aw = anchorSize.width.toFloat()
-                        val ah = anchorSize.height.toFloat()
-                        val mw = menuSize.width.coerceAtLeast(1).toFloat()
-                        val mh = menuSize.height.coerceAtLeast(1).toFloat()
-                        val startScaleX = if (aw > 0f && menuSize.width > 0) {
-                            (aw / mw).coerceIn(0.38f, 0.88f)
-                        } else {
-                            0.55f
-                        }
-                        val startScaleY = if (ah > 0f && menuSize.height > 0) {
-                            (ah / mh).coerceIn(0.18f, 0.52f)
-                        } else {
-                            0.30f
-                        }
-                        scaleX = startScaleX + (1f - startScaleX) * p
-                        scaleY = startScaleY + (1f - startScaleY) * p
+                        // Use the same transform in both directions, including a mid-exit reopen.
+                        val p = if (positioned) progress.value.coerceIn(0f, 1f) else 0f
+                        scaleX = motion.popupStartScale + (1f - motion.popupStartScale) * p
+                        scaleY = scaleX
                         this.transformOrigin = resolvedOrigin
-                        alpha = if (!positioned) {
-                            0f
-                        } else if (expanded) {
-                            (p / 0.30f).coerceIn(0f, 1f)
-                        } else {
-                            (p / 0.45f).coerceIn(0f, 1f)
-                        }
+                        alpha = p
                     }
                     .shadow(
                         elevation = 12.dp,
@@ -277,13 +252,7 @@ internal fun DropdownSurface(
                             edgeHeight = DROPDOWN_FEATHER,
                         )
                         .verticalScroll(scroll)
-                        .padding(vertical = verticalPadding)
-                        .graphicsLayer {
-                            val p = progress.value
-                            alpha = if (!positioned) 0f else ((p - 0.14f) / 0.50f).coerceIn(0f, 1f)
-                            val slidePx = (if (openBelow) -8.dp else 8.dp).toPx()
-                            translationY = (1f - p.coerceIn(0f, 1.05f)) * slidePx
-                        },
+                        .padding(vertical = verticalPadding),
                 ) {
                     CompositionLocalProvider(LocalFixedSurface provides true) {
                         if (header != null) {

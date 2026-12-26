@@ -21,6 +21,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +60,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 /**
@@ -73,11 +75,24 @@ import kotlinx.coroutines.launch
  * ```
  */
 
+// Filter before collectLatest so a late release cannot interrupt the new press animation.
+private fun InteractionSource.activePressEvents() = flow {
+    var active: PressInteraction.Press? = null
+    interactions.filterIsInstance<PressInteraction>().collect { event ->
+        when (event) {
+            is PressInteraction.Press -> active = event
+            is PressInteraction.Release -> if (event.press === active) active = null else return@collect
+            is PressInteraction.Cancel -> if (event.press === active) active = null else return@collect
+        }
+        emit(event)
+    }
+}
+
 // Run the spring over a full unit. A 0.01f visibility threshold on the final scale
 // would stop a 3% button animation before the first rebound became visible.
 private suspend fun Animatable<Float, AnimationVector1D>.releasePress(motion: RevoMotion, cancelled: Boolean) {
     if (cancelled) {
-        animateTo(0f, motion.springSnap)
+        animateTo(0f, motion.springSnap, initialVelocity = 0f)
         return
     }
     // A scrollable parent can deliver both interactions in one frame. Let a tap travel
@@ -96,7 +111,7 @@ fun Modifier.pressScale(source: MutableInteractionSource, pressedScale: Float = 
         if (motion == RevoMotion.Off || !pressedScale.isFinite()) return@composed this
         val pressure = remember(source, motion) { Animatable(0f, visibilityThreshold = 0.001f) }
         LaunchedEffect(pressure) {
-            source.interactions.filterIsInstance<PressInteraction>().collectLatest { event ->
+            source.activePressEvents().collectLatest { event ->
                 when (event) {
                     is PressInteraction.Press -> pressure.animateTo(1f, motion.snapBouncy)
                     is PressInteraction.Release -> pressure.releasePress(motion, cancelled = false)
@@ -138,23 +153,19 @@ fun Modifier.pressGrow(source: MutableInteractionSource, growFraction: Float = 0
 
 /** Follow the active press, including moves after the initial PressInteraction. */
 fun Modifier.liquidLean(source: MutableInteractionSource, maxOffset: Dp = 8.dp): Modifier = composed {
-    val touch = rememberTouchSpring(maxOffset) ?: return@composed this
+    val touch = key(source) { rememberTouchSpring(maxOffset) } ?: return@composed this
     var bounds by remember { mutableStateOf(IntSize.Zero) }
-    var active by remember(source, touch) { mutableStateOf<PressInteraction.Press?>(null) }
+    var pressed by remember(source, touch) { mutableStateOf(false) }
     LaunchedEffect(source, touch) {
-        source.interactions.filterIsInstance<PressInteraction>().collect { interaction ->
+        source.activePressEvents().collect { interaction ->
             when (interaction) {
                 is PressInteraction.Press -> {
-                    active = interaction
+                    pressed = true
                     if (interaction.pressPosition.isSpecified) touch.track(interaction.pressPosition, bounds)
                 }
-                is PressInteraction.Release -> if (interaction.press == active) {
-                    active = null
-                    touch.release()
-                }
-                is PressInteraction.Cancel -> if (interaction.press == active) {
-                    active = null
-                    touch.release(cancelled = true)
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    pressed = false
+                    touch.release(cancelled = interaction is PressInteraction.Cancel)
                 }
             }
         }
@@ -166,7 +177,7 @@ fun Modifier.liquidLean(source: MutableInteractionSource, maxOffset: Dp = 8.dp):
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                     if (!change.pressed || change.isConsumed) break
-                    if (active != null) touch.track(change.position, size)
+                    if (pressed) touch.track(change.position, size)
                 }
             }
         }
@@ -194,7 +205,7 @@ private suspend fun InteractionSource.trackHighlight(
 ) = coroutineScope {
     var rise: Job? = null
     var fade: Job? = null
-    interactions.filterIsInstance<PressInteraction>().collect { event ->
+    activePressEvents().collect { event ->
         val speed = motion()
         when (event) {
             is PressInteraction.Press -> {
@@ -205,11 +216,13 @@ private suspend fun InteractionSource.trackHighlight(
             }
             is PressInteraction.Release, is PressInteraction.Cancel -> {
                 val pending = rise
-                if (event is PressInteraction.Cancel || speed == RevoMotion.Off) pending?.cancel()
+                val cancelled = event is PressInteraction.Cancel
+                if (cancelled || speed == RevoMotion.Off) pending?.cancel()
                 fade?.cancel()
                 fade = launch {
                     pending?.join()
-                    progress.animateTo(0f, speed.liquidReleaseSpec())
+                    val spec = if (cancelled) speed.liquidPressSpec() else speed.liquidReleaseSpec()
+                    progress.animateTo(0f, spec)
                 }
             }
         }
@@ -242,7 +255,7 @@ fun Modifier.liquidHighlight(
 
     var size by remember { mutableStateOf(IntSize.Zero) }
     var center by remember { mutableStateOf(Offset.Unspecified) }
-    val progress = remember { Animatable(0f) }
+    val progress = remember(source) { Animatable(0f) }
     val motion by rememberUpdatedState(RevoTheme.motion)
     val brushCache = remember { HighlightBrushCache() }
 

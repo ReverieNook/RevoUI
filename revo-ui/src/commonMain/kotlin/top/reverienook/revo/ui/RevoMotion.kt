@@ -79,10 +79,10 @@ enum class RevoMotion(val durationMillis: Int) {
         Off -> snap()
     }
 
-    /** FlClash 锚点弹层膨胀弹簧（dampingRatio = 0.754, stiffness = 400） */
+    /** 弹层从锚点轻微缩放，避免文字反复回弹 */
     fun <T> popupSpring(): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> spring(dampingRatio = 0.754f, stiffness = 400f)
-        Fast -> spring(dampingRatio = 0.86f, stiffness = 1200f)
+        Smooth -> spring(dampingRatio = 0.95f, stiffness = 560f)
+        Fast -> spring(dampingRatio = 1f, stiffness = 1500f)
         Off -> snap()
     }
 
@@ -115,34 +115,12 @@ enum class RevoMotion(val durationMillis: Int) {
         }
 
     fun popupEnterTransition(origin: TransformOrigin = TransformOrigin(0.5f, 0f)): EnterTransition =
-        when (this) {
-            Smooth ->
-                fadeIn(tween(durationMillis = 120, easing = FastOutSlowInEasing)) +
-                    scaleIn(animationSpec = popupSpring(), initialScale = 0.86f, transformOrigin = origin)
-            Fast ->
-                fadeIn(tween(durationMillis = 60, easing = FastOutSlowInEasing)) +
-                    scaleIn(animationSpec = popupSpring(), initialScale = 0.90f, transformOrigin = origin)
-            Off -> EnterTransition.None
-        }
+        if (this == Off) EnterTransition.None
+        else fadeIn(popupSpring()) + scaleIn(popupSpring(), popupStartScale, origin)
 
     fun popupExitTransition(origin: TransformOrigin = TransformOrigin(0.5f, 0f)): ExitTransition =
-        when (this) {
-            Smooth ->
-                fadeOut(popupExitSpec()) +
-                    scaleOut(
-                        animationSpec = popupExitSpec(),
-                        targetScale = 0.88f,
-                        transformOrigin = origin,
-                    )
-            Fast ->
-                fadeOut(popupExitSpec()) +
-                    scaleOut(
-                        animationSpec = popupExitSpec(),
-                        targetScale = 0.92f,
-                        transformOrigin = origin,
-                    )
-            Off -> ExitTransition.None
-        }
+        if (this == Off) ExitTransition.None
+        else fadeOut(popupExitSpec()) + scaleOut(popupExitSpec(), popupStartScale, origin)
 
     /** 下拉箭头旋转动画规格 */
     fun chevronSpec(): FiniteAnimationSpec<Float> = when (this) {
@@ -173,3 +151,10 @@ enum class RevoMotion(val durationMillis: Int) {
         Off -> ExitTransition.None
     }
 }
+
+internal val RevoMotion.popupStartScale: Float
+    get() = when (this) {
+        RevoMotion.Smooth -> 0.94f
+        RevoMotion.Fast -> 0.97f
+        RevoMotion.Off -> 1f
+    }

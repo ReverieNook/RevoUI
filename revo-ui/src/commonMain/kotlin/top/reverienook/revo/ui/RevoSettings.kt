@@ -66,7 +66,7 @@ fun RevoRadioRow(
     val colors = RevoTheme.colors
     val source = remember { MutableInteractionSource() }
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(source).revoHover(enabled)
+        modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(source, SettingPressScale).revoHover(enabled)
             .selectable(
                 selected, enabled = enabled, role = Role.RadioButton, interactionSource = source, onClick = onClick,
             )
@@ -101,7 +101,7 @@ fun RevoExpandableCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
-    RevoSettingCard(modifier.pressScale(source)) {
+    RevoSettingCard(modifier.pressScale(source, SettingPressScale)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).revoHover()
                 .toggleable(

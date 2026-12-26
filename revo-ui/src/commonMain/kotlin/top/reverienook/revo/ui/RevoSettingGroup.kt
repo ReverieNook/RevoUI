@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,8 +31,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+internal const val SettingPressScale = 0.985f
 
 internal fun RevoCorners.settingShape(first: Boolean, last: Boolean): Shape {
     val inner = 6.dp * scale
@@ -98,6 +103,53 @@ fun RevoSettingCategoryTitle(title: String, modifier: Modifier = Modifier) {
     )
 }
 
+// Measure the action once. Wide values can move below the title without moving switches
+// and chevrons out of their usual position or querying the intrinsic size of custom content.
+@Composable
+private fun SettingRow(
+    labelLength: Int,
+    hasIcon: Boolean,
+    trailing: (@Composable () -> Unit)?,
+    label: @Composable RowScope.() -> Unit,
+) {
+    if (trailing == null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = label)
+        return
+    }
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Row(verticalAlignment = Alignment.CenterVertically, content = label)
+            Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
+        },
+    ) { children, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val action = children[1].measure(loose)
+        val gap = 12.dp.roundToPx()
+        val available = (constraints.maxWidth - action.width - gap).coerceAtLeast(0)
+        val iconWidth = if (hasIcon) 36.dp.roundToPx() else 0
+        val verticalGap = 6.dp.roundToPx()
+        val minCharacters = if (action.width > 56.dp.roundToPx()) 7 else 2
+        val minLabel = minOf(labelLength, minCharacters) * 14.sp.toPx()
+        val spaceAbove = constraints.maxHeight - action.height - verticalGap
+        val stack = available < iconWidth + minLabel && spaceAbove >= 24.sp.roundToPx()
+        val title = children[0].measure(
+            if (stack) loose.copy(maxHeight = spaceAbove) else loose.copy(maxWidth = available),
+        )
+        val width = constraints.constrainWidth(
+            if (stack) maxOf(title.width, action.width) else title.width + gap + action.width,
+        )
+        val height = constraints.constrainHeight(
+            if (stack) title.height + verticalGap + action.height else maxOf(title.height, action.height),
+        )
+        layout(width, height) {
+            title.placeRelative(0, if (stack) 0 else (height - title.height) / 2)
+            val actionY = if (stack) title.height + verticalGap else (height - action.height) / 2
+            action.placeRelative(width - action.width, actionY)
+        }
+    }
+}
+
 /** Row content for [RevoSettingGroup]. The trailing slot can contain an independent control. */
 @Composable
 fun RevoSettingItem(
@@ -121,7 +173,7 @@ fun RevoSettingItem(
         modifier.fillMaxWidth().heightIn(min = 48.dp).controlPadding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SettingRow(maxOf(title.length, summary.length), icon != null, trailing) {
             if (icon != null) {
                 val tint = if (enabled) iconColor else colors.icon.copy(alpha = 0.4f)
                 CompositionLocalProvider(LocalContentColor provides tint) {
@@ -140,10 +192,6 @@ fun RevoSettingItem(
                         fontSize = 12.sp, lineHeight = 16.sp,
                     )
                 }
-            }
-            if (trailing != null) {
-                Spacer(Modifier.width(12.dp))
-                trailing()
             }
         }
         if (below != null) {
@@ -176,7 +224,7 @@ fun RevoSettingNavigation(
             .revoHover(enabled, color = if (selected && !RevoTheme.current.dark) Color.White else Color.Unspecified)
             .semantics { if (selected) this.selected = true }
             .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .pressScale(source, pressedScale = 0.985f),
+            .pressScale(source, SettingPressScale),
         summary, icon, enabled, selected,
     ) {
         if (!badge.isNullOrBlank()) {
@@ -210,7 +258,7 @@ fun RevoSettingValue(
 ) {
     val row = if (onClick == null) modifier else {
         val source = remember { MutableInteractionSource() }
-        modifier.pressScale(source).revoHover()
+        modifier.pressScale(source, SettingPressScale).revoHover()
             .clickable(role = Role.Button, interactionSource = source, onClick = onClick)
     }
     RevoSettingItem(title, row, summary, icon) {
@@ -234,7 +282,7 @@ fun RevoSettingSwitch(
 ) {
     val source = remember { MutableInteractionSource() }
     RevoSettingItem(
-        title, modifier.pressScale(source).revoHover(enabled).toggleable(
+        title, modifier.pressScale(source, SettingPressScale).revoHover(enabled).toggleable(
             checked, enabled = enabled, role = Role.Switch, interactionSource = source, onValueChange = onCheckedChange,
         ),
         summary, icon, enabled,
@@ -259,7 +307,7 @@ fun RevoSettingCheckbox(
 ) {
     val source = remember { MutableInteractionSource() }
     RevoSettingItem(
-        title, modifier.pressScale(source).revoHover(enabled).toggleable(
+        title, modifier.pressScale(source, SettingPressScale).revoHover(enabled).toggleable(
             checked, enabled = enabled, role = Role.Checkbox,
             interactionSource = source, onValueChange = onCheckedChange,
         ),

@@ -43,7 +43,7 @@ fun RevoSettingDropdown(
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
     val scale by animateFloatAsState(
-        if (pressed || expanded) motion.cardPressScale else 1f,
+        if (motion != RevoMotion.Off && (pressed || expanded)) motion.cardPressScale else 1f,
         motion.springSpec(dampingRatio = 0.8f, stiffness = 500f), label = "triggerScale",
     )
     val background by animateColorAsState(

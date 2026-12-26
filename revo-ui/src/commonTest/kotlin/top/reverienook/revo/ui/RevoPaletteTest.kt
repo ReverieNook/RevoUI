@@ -43,6 +43,12 @@ class RevoPaletteTest {
                     assertEquals(3, themes.map { it.hairline.alpha }.distinct().size)
                     for (colors in themes) {
                         assertEquals(primary, colors.accent)
+                        if (dark) {
+                            assertTrue(colors.bg.luminance() < colors.panel.luminance())
+                            assertTrue(colors.panel.luminance() < colors.panelHi.luminance())
+                            val ratio = (colors.subText.luminance() + 0.05f) / (colors.panelHi.luminance() + 0.05f)
+                            assertTrue(ratio >= 4.5f, "$palette / $primary secondary contrast $ratio")
+                        }
                         val a = primary.luminance()
                         val b = colors.onAccent.luminance()
                         assertTrue((maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f) >= 4.5f)

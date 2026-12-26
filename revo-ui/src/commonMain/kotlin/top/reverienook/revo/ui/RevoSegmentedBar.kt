@@ -53,7 +53,8 @@ fun RevoSegmentedBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = RevoTheme.colors
-    RevoSegmentedBar(labels.size, selectedIndex, onSelect, modifier.fillMaxWidth().height(38.dp)) { i, active ->
+    val height = with(LocalDensity.current) { maxOf(38.dp, 20.sp.toDp() + 10.dp) }
+    RevoSegmentedBar(labels.size, selectedIndex, onSelect, modifier.fillMaxWidth().height(height)) { i, active ->
         Text(
             text = labels[i],
             modifier = Modifier.wrapContentHeight(unbounded = true),
