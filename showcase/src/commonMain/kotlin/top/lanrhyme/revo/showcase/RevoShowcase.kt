@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -294,7 +295,7 @@ private fun HeaderActions(
     ) { children, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val toggle = children[0].measure(loose)
-        val reset = children[1].measure(loose.copy(maxWidth = (loose.maxWidth - toggle.width).coerceAtLeast(0)))
+        val reset = children[1].measure(loose.offset(horizontal = -toggle.width))
         val width = (toggle.width + reset.width).coerceIn(constraints.minWidth, constraints.maxWidth)
         val height = maxOf(toggle.height, reset.height, constraints.minHeight)
         layout(width, height) {

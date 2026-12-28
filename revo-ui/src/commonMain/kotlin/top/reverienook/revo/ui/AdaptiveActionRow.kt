@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -40,11 +41,16 @@ internal fun AdaptiveActionRow(
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val action = children[1].measure(loose)
         val gap = spacing.roundToPx()
-        val available = (constraints.maxWidth - action.width - gap).coerceAtLeast(0)
+        // Subtracting from Infinity would produce an unrepresentable finite bound.
+        val available = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - action.width - gap).coerceAtLeast(0)
+        } else Constraints.Infinity
         val verticalGap = 6.dp.roundToPx()
         val minCharacters = if (action.width > 56.dp.roundToPx()) minInlineChars else 2
         val minLabel = minOf(labelLength, minCharacters) * 14.sp.toPx()
-        val spaceAbove = constraints.maxHeight - action.height - verticalGap
+        val spaceAbove = if (constraints.hasBoundedHeight) {
+            constraints.maxHeight - action.height - verticalGap
+        } else Constraints.Infinity
         val stack = available < leadingWidth.roundToPx() + minLabel && spaceAbove >= 24.sp.roundToPx()
         val title = children[0].measure(
             if (stack) loose.copy(maxHeight = spaceAbove) else loose.copy(maxWidth = available),

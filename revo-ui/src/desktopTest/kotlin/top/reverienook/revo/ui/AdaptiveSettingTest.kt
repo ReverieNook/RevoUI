@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -23,6 +26,36 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class AdaptiveSettingTest {
+    @Test
+    fun wideActionWrapsInVerticalScrollAndStaysInlineInHorizontalScroll() {
+        for (vertical in listOf(true, false)) {
+            var title = Rect.Zero
+            var action = Rect.Zero
+            val scene = ImageComposeScene(180, 160, Density(1f)) {
+                val scroll = rememberScrollState()
+                Box(if (vertical) Modifier.verticalScroll(scroll) else Modifier.horizontalScroll(scroll)) {
+                    AdaptiveActionRow(
+                        labelLength = 8,
+                        trailing = {
+                            Box(Modifier.size(120.dp, 84.dp).onGloballyPositioned { action = it.boundsInRoot() })
+                        },
+                    ) {
+                        Box(Modifier.size(40.dp, 24.dp).onGloballyPositioned { title = it.boundsInRoot() })
+                    }
+                }
+            }
+            try {
+                scene.render().close()
+                assertEquals(40f, title.width)
+                assertEquals(120f, action.width)
+                if (vertical) assertEquals(title.bottom + 6f, action.top)
+                else assertEquals(title.right + 12f, action.left)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
     @Test
     fun onlyWideActionsWrapBelowTheLabelWhenSpaceRunsOut() {
         for (direction in LayoutDirection.entries) {
