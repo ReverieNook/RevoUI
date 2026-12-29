@@ -2,6 +2,10 @@
 
 [接入依赖](../README.md#接入组件) · [组件指南](COMPONENTS.md) · [发布检查](PUBLISHING.md#无密钥检查)
 
+## 从 0.1.1 升级到 0.1.2
+
+将共享依赖改为 `io.github.reverienook:revo-ui:0.1.2`，修复滚动容器内设置项和提示条测量时可能发生的崩溃，公开接口及自适应换行规则不变
+
 ## 从 0.1.0 升级到 0.1.1
 
 将共享依赖改为 `io.github.reverienook:revo-ui:0.1.1`，已有导入和调用方式继续有效
