@@ -204,9 +204,9 @@ fun RevoPanel(
         AnimatedVisibility(
             visibleState = state,
             enter = if (motion == RevoMotion.Off) EnterTransition.None
-            else fadeIn(motion.popupSpring()) + slideInVertically(motion.popupSpring()) { it / 5 },
+            else fadeIn(motion.effects(115)) + slideInVertically(motion.popupSpring()) { it / 5 },
             exit = if (motion == RevoMotion.Off) ExitTransition.None
-            else fadeOut(motion.popupExitSpec()) + slideOutVertically(motion.popupExitSpec()) { it / 5 },
+            else fadeOut(motion.effects(105)) + slideOutVertically(motion.popupExitSpec()) { it / 5 },
         ) {
             Column(
                 modifier.widthIn(max = 560.dp).fillMaxWidth().clip(shape)

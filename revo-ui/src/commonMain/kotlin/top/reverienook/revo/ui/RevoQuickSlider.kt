@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 /**
@@ -99,9 +98,13 @@ fun RevoQuickSlider(
     val animate by rememberUpdatedState(motion != RevoMotion.Off)
     LaunchedEffect(dragging && speed > 0f && animate) {
         if (!animate) speed = 0f
+        if (!dragging || speed <= 0f) return@LaunchedEffect
+        var lastTime = withFrameNanos { it }
         while (dragging && animate && speed > 0f) {
-            delay(16)
-            speed = (speed * 0.82f).takeIf { it >= 0.05f } ?: 0f
+            withFrameNanos { now ->
+                speed = decayQuickDrag(speed, now - lastTime)
+                lastTime = now
+            }
         }
     }
 

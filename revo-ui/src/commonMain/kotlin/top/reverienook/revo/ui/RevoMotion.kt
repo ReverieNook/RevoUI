@@ -5,7 +5,7 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.animation.core.snap
@@ -18,6 +18,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.graphics.TransformOrigin
+import kotlin.math.PI
+import kotlin.math.roundToInt
 
 /** Motion presets for transitions and springs. Off resolves motion to its final state immediately. */
 enum class RevoMotion(val durationMillis: Int) {
@@ -25,30 +27,51 @@ enum class RevoMotion(val durationMillis: Int) {
 
     val cardPressScale: Float = 0.96f
 
+    /**
+     * Spring for position, size and shape. [durationMillis] is the undamped period, not a timer.
+     * A stationary element covers 90% of a step in about 62% of this period at zero [bounce].
+     * Reserve positive bounce for soft surfaces. Non-positive durations and [Off] settle immediately.
+     */
+    fun <T> spatial(
+        durationMillis: Int = 300,
+        bounce: Float = 0f,
+        visibilityThreshold: T? = null,
+    ): FiniteAnimationSpec<T> {
+        if (this == Off || durationMillis <= 0) return snap()
+        val amount = if (bounce.isFinite()) bounce.coerceIn(0f, 0.65f) else 0f
+        return spring(1f - amount, spatialStiffness(durationMillis), visibilityThreshold)
+    }
+
+    internal fun spatialStiffness(durationMillis: Int): Float {
+        val period = if (this == Fast) durationMillis * 0.48 else durationMillis.toDouble()
+        val omega = (2000.0 * PI / period.coerceIn(32.0, 10_000.0)).toFloat()
+        return omega * omega
+    }
+
+    /** Bounded interpolation for opacity, light and color. Keeps relative timings in [Fast] mode. */
+    fun <T> effects(durationMillis: Int = 140): FiniteAnimationSpec<T> {
+        if (this == Off || durationMillis <= 0) return snap()
+        val duration = if (this == Fast) (durationMillis * 0.45f).roundToInt().coerceAtLeast(1) else durationMillis
+        return tween(durationMillis = duration, easing = EffectEasing)
+    }
+
     val snapBouncy: AnimationSpec<Float>
-        get() = when (this) {
-            Smooth -> spring(dampingRatio = 0.55f, stiffness = 400f)
-            Fast -> spring(dampingRatio = 0.70f, stiffness = 1200f)
-            Off -> snap()
-        }
+        get() = spatial(225, bounce = if (this == Fast) 0.25f else 0.32f)
 
     val springSoft: AnimationSpec<Float>
-        get() = when (this) {
-            Smooth -> spring(dampingRatio = 0.85f, stiffness = 350f)
-            Fast -> spring(dampingRatio = 0.90f, stiffness = 1200f)
-            Off -> snap()
-        }
+        get() = spatial(310, bounce = 0.12f)
 
     internal val touchSpring: FloatSpringSpec
-        get() = if (this == Fast) FloatSpringSpec(0.95f, 1500f) else FloatSpringSpec(0.90f, 500f)
+        get() = FloatSpringSpec(0.94f, spatialStiffness(235))
 
     internal val reboundSpring: FloatSpringSpec
-        get() = if (this == Fast) FloatSpringSpec(0.65f, 1000f) else FloatSpringSpec(0.45f, 260f)
+        // A 4% press on a 240 px card needs about 21% overshoot to clear both pixel edges.
+        get() = FloatSpringSpec(if (this == Fast) 0.65f else 0.43f, spatialStiffness(265))
 
     val springSnap: AnimationSpec<Float>
         get() = if (this == Off) snap() else touchSpring
 
-    /** 果冻回弹：低阻尼晃 2-3 周期（软体容器松手回正） */
+    /** 松手时保留一次明显的回弹，之后快速收稳。 */
     val springJelly: AnimationSpec<Float>
         get() = if (this == Off) snap() else reboundSpring
 
@@ -65,47 +88,23 @@ enum class RevoMotion(val durationMillis: Int) {
         Off -> snap()
     }
 
-    /** 面板出入场入场用泛型版本 */
-    fun <T> enterSpring(): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> spring(dampingRatio = 0.80f, stiffness = 460f)
-        Fast -> spring(dampingRatio = 0.88f, stiffness = 1300f)
-        Off -> snap()
-    }
+    /** Quick, critically damped movement for controls and small entrances. */
+    fun <T> enterSpring(): FiniteAnimationSpec<T> = spatial(220)
 
-    /** 面板出场退场用泛型版本（标准模式下 160ms 干脆减速，极速模式 70ms <= 0.1s，关闭模式直接 snap） */
-    fun <T> exitTween(baseMillis: Int = 160): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> tween(baseMillis, easing = FastOutSlowInEasing)
-        Fast -> tween(70, easing = FastOutSlowInEasing)
-        Off -> snap()
-    }
+    /** Existing callers can keep specifying the normal-speed fade duration. */
+    fun <T> exitTween(baseMillis: Int = 160): FiniteAnimationSpec<T> = effects(baseMillis)
 
     /** 弹层从锚点轻微缩放，避免文字反复回弹 */
-    fun <T> popupSpring(): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> spring(dampingRatio = 0.95f, stiffness = 560f)
-        Fast -> spring(dampingRatio = 1f, stiffness = 1500f)
-        Off -> snap()
-    }
+    fun <T> popupSpring(): FiniteAnimationSpec<T> = spatial(240)
 
-    /** 锚点弹层退场曲线（干脆减速收回，与 FlClash prism_ui 一致） */
-    fun <T> popupExitSpec(): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> tween(durationMillis = 150, easing = FastOutSlowInEasing)
-        Fast -> tween(durationMillis = 65, easing = FastOutSlowInEasing)
-        Off -> snap()
-    }
+    /** A shorter spring lets a closing popup change direction without restarting its ease-in. */
+    fun <T> popupExitSpec(): FiniteAnimationSpec<T> = spatial(170)
 
     /** 状态色彩过渡规格（选项高亮、文字和描边渐变） */
-    fun <T> colorSpec(): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> tween(durationMillis = 160, easing = FastOutSlowInEasing)
-        Fast -> tween(durationMillis = 70, easing = FastOutSlowInEasing)
-        Off -> snap()
-    }
+    fun <T> colorSpec(): FiniteAnimationSpec<T> = effects()
 
     /** 弹层动态圆角变形规格（入场约 70ms 后由紧致小圆角平滑过渡至卡片圆角） */
-    fun <T> popupCornerSpec(): FiniteAnimationSpec<T> = when (this) {
-        Smooth -> spring(dampingRatio = 0.78f, stiffness = 420f)
-        Fast -> tween(durationMillis = 70, easing = FastOutSlowInEasing)
-        Off -> snap()
-    }
+    fun <T> popupCornerSpec(): FiniteAnimationSpec<T> = spatial(240)
 
     val popupCornerDelayMillis: Long
         get() = when (this) {
@@ -116,40 +115,22 @@ enum class RevoMotion(val durationMillis: Int) {
 
     fun popupEnterTransition(origin: TransformOrigin = TransformOrigin(0.5f, 0f)): EnterTransition =
         if (this == Off) EnterTransition.None
-        else fadeIn(popupSpring()) + scaleIn(popupSpring(), popupStartScale, origin)
+        else fadeIn(effects(115)) + scaleIn(popupSpring(), popupStartScale, origin)
 
     fun popupExitTransition(origin: TransformOrigin = TransformOrigin(0.5f, 0f)): ExitTransition =
         if (this == Off) ExitTransition.None
-        else fadeOut(popupExitSpec()) + scaleOut(popupExitSpec(), popupStartScale, origin)
+        else fadeOut(effects(105)) + scaleOut(popupExitSpec(), popupStartScale, origin)
 
     /** 下拉箭头旋转动画规格 */
-    fun chevronSpec(): FiniteAnimationSpec<Float> = when (this) {
-        Smooth -> spring(dampingRatio = 0.82f, stiffness = 520f)
-        Fast -> spring(dampingRatio = 0.90f, stiffness = 1400f)
-        Off -> snap()
-    }
+    fun chevronSpec(): FiniteAnimationSpec<Float> = spatial(220)
 
     /** 条件区域展开过渡 */
-    fun expandEnter(): EnterTransition = when (this) {
-        Smooth ->
-            fadeIn(tween(durationMillis = 150, easing = FastOutSlowInEasing)) +
-                expandVertically(animationSpec = enterSpring())
-        Fast ->
-            fadeIn(tween(durationMillis = 65, easing = FastOutSlowInEasing)) +
-                expandVertically(animationSpec = enterSpring())
-        Off -> EnterTransition.None
-    }
+    fun expandEnter(): EnterTransition = if (this == Off) EnterTransition.None
+    else fadeIn(effects(150)) + expandVertically(animationSpec = spatial(285))
 
     /** 条件区域收起过渡 */
-    fun collapseExit(): ExitTransition = when (this) {
-        Smooth ->
-            fadeOut(tween(durationMillis = 120, easing = FastOutSlowInEasing)) +
-                shrinkVertically(animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing))
-        Fast ->
-            fadeOut(tween(durationMillis = 55, easing = FastOutSlowInEasing)) +
-                shrinkVertically(animationSpec = tween(durationMillis = 65, easing = FastOutSlowInEasing))
-        Off -> ExitTransition.None
-    }
+    fun collapseExit(): ExitTransition = if (this == Off) ExitTransition.None
+    else fadeOut(effects(120)) + shrinkVertically(animationSpec = spatial(225))
 }
 
 internal val RevoMotion.popupStartScale: Float
@@ -158,3 +139,6 @@ internal val RevoMotion.popupStartScale: Float
         RevoMotion.Fast -> 0.97f
         RevoMotion.Off -> 1f
     }
+
+// Start the light change alongside the initial movement, then ease gently into the settled color.
+private val EffectEasing = CubicBezierEasing(0.24f, 0f, 0.16f, 1f)

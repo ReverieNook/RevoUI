@@ -139,7 +139,7 @@ fun <T> RevoReorderable(
                     }
                 }
             } else {
-                Modifier.animateItem(null, motion.springSpec(), null)
+                Modifier.animateItem(null, motion.spatial(), null)
             }
             Box(
                 effect.fillMaxWidth().onKeyEvent {

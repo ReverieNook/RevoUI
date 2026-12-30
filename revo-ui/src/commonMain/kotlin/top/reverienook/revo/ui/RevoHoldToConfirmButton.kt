@@ -3,7 +3,6 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -54,7 +53,7 @@ fun RevoHoldToConfirmButton(
     LaunchedEffect(holding, holdMillis) {
         if (!holding) {
             if (progress == 0f || motion == RevoMotion.Off) progress = 0f
-            else animate(progress, 0f, animationSpec = tween(140)) { fraction, _ -> progress = fraction }
+            else animate(progress, 0f, animationSpec = motion.effects()) { fraction, _ -> progress = fraction }
             return@LaunchedEffect
         }
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

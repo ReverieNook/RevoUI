@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Density
+import top.reverienook.revo.ui.RevoEdge
 import top.reverienook.revo.ui.RevoMotion
 import top.reverienook.revo.ui.RevoSnackbarHostState
 import top.reverienook.revo.ui.RevoStyle
@@ -29,6 +32,29 @@ class ComponentCatalogTest {
         }
         assertTrue("RevoTopRightScrollIndicator" in Component.ScrollIndicator.relatedApis)
         assertEquals("Modifier.glassBorder", Component.GlassBorder.api)
+    }
+
+    @Test
+    fun motionCardsExposeTheMatchingFunctionsAndCurrentArguments() {
+        val flight = Component.FlightHost
+        val highlighted = flight.highlightCalls(flight.sample, Color.Blue)
+        assertEquals(flight.sample, highlighted.text)
+        val marked = highlighted.spanStyles.map { highlighted.text.substring(it.start, it.end) }
+        for (api in listOf("flightSource", "launchFlight", "flightTarget", "sourceClear")) {
+            assertTrue(flight.relatedApis.any { it.substringAfterLast('.') == api } && api in marked, api)
+        }
+        assertTrue(flight.sample.indexOf("launchFlight(id)") < flight.sample.indexOf("notes = listOf(id)"))
+        assertTrue("key(id)" in flight.sample)
+        assertTrue("RevoFloatingPanel" in Component.PanelElement.sample)
+        assertTrue("revoPanelElement(\"ink\")" in Component.PanelElement.sample)
+        assertTrue("val linked = false" in flightSnippet(linked = false))
+        assertTrue("enabled = false" in panelSnippet(liquid = false))
+        val travel = curveSnippet(Component.Spatial, 430, 27)
+        assertTrue("durationMillis = 430" in travel && "bounce = 0.27f" in travel)
+        val fade = curveSnippet(Component.Effects, 250)
+        assertTrue("durationMillis = 250" in fade && "bounce" !in fade)
+        assertTrue("edge = RevoEdge.Start" in entranceSnippet(RevoEdge.Start))
+        assertTrue("mutableIntStateOf(108)" in numberSnippet(108))
     }
 
     @Test
@@ -53,8 +79,8 @@ class ComponentCatalogTest {
         try {
             var frame = 0L
             for (entry in Component.entries) {
-                selected.value = entry
                 height = 0
+                Snapshot.withMutableSnapshot { selected.value = entry }
                 repeat(2) { scene.render(++frame * 16_000_000L).close() }
                 assertTrue(height in 1..479, "${entry.api} height=$height dark=$dark fontScale=$fontScale")
             }

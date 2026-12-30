@@ -3,6 +3,7 @@
 package top.reverienook.revo.ui
 
 import kotlin.math.abs
+import kotlin.math.pow
 
 /** Track and thumb appearance for RevoQuickSlider. All styles use the same normalized fraction. */
 enum class RevoQuickSliderStyle { Classic, PillKnob, PillFill, Capy }
@@ -56,6 +57,13 @@ internal fun RevoQuickSliderStyle.fillFraction(
 }
 
 internal fun quickDragSpeed(previous: Float, deltaDp: Float, elapsedMillis: Long): Float {
-    val velocity = abs(deltaDp) * 1000f / elapsedMillis.coerceIn(4L, 64L)
-    return maxOf(previous * 0.7f, ((velocity - 60f) / 45f).coerceIn(0f, 16f))
+    val dt = elapsedMillis.coerceIn(4L, 64L)
+    val velocity = abs(deltaDp) * 1000f / dt
+    return maxOf(previous * 0.7f.pow(dt / 16f), ((velocity - 60f) / 45f).coerceIn(0f, 16f))
+}
+
+/** Speed in between pointer samples. Keep the same relaxation time at every refresh rate. */
+internal fun decayQuickDrag(speed: Float, nanos: Long): Float {
+    val next = speed * 0.82f.pow(nanos.coerceAtLeast(0L) / 16_000_000f)
+    return if (next >= 0.05f) next else 0f
 }

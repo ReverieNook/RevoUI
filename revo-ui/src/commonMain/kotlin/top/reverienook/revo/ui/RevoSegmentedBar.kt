@@ -238,9 +238,8 @@ fun RevoSegmentedBar(
             .drawWithContent {
                 if (size.width <= 1f || size.height <= 1f) return@drawWithContent
                 val slot = size.width / count
-                val velocity = physics.visualVelocity / 10f
-                val sx = physics.scaleX / (1f - (velocity * 0.55f).coerceIn(-0.14f, 0.14f))
-                val sy = physics.scaleY * (1f - (velocity * 0.18f).coerceIn(-0.14f, 0.14f))
+                val sx = physics.stretchedWidth
+                val sy = physics.stretchedHeight
                 val x = (physics.curValue + 0.5f) * slot
                 val cx = if (rtl) size.width - x else x
                 val hw = slot * 0.5f * sx

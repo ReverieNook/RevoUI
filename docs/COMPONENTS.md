@@ -10,7 +10,7 @@
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
 | 列表与输入 | [编辑与列表交互](#编辑与列表交互) · [数字输入器](#数字输入器) · [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
-| 反馈与动画 | [面板缩放过渡](#面板缩放过渡) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+| 反馈与动画 | [动效曲线](#动效曲线) · [面板缩放过渡](#面板缩放过渡) · [跨容器发送](#跨容器发送) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 编辑与列表交互
 
@@ -243,6 +243,23 @@ RevoHsvPicker(
 - 传入 `previousColor` 后，拖动内区显示新旧色对比，松手或手势取消后触发 `onInteractionEnd`
 - 聚焦后用左右键调饱和度，上下键调明度，按住 Shift 再按左右键调色相
 
+## 动效曲线
+
+以下新增接口适用于[当前源码](API.md#源码中的动效接口)。在「动画 → 基础曲线」拖动滑块，曲线与预览使用同一份 Compose 动画规格。点卡片标题或代码图标，可复制带当前参数的 Kotlin 示例
+
+```kotlin
+val motion = RevoTheme.motion
+val position by animateFloatAsState(
+    if (selected) 1f else 0f,
+    motion.spatial(durationMillis = 300, bounce = 0f, visibilityThreshold = 0.001f),
+)
+val opacity by animateFloatAsState(if (selected) 1f else 0.5f, motion.effects(140))
+```
+
+- `spatial` 控制位移、尺寸与形状，默认周期 300 ms。从静止出发且 `bounce = 0f` 时，约 186 ms 走完 90% 的距离。周期和到位时间不同，收尾还受初速度、距离和阈值影响
+- 面板、文字与列表停靠用默认值。按钮或色块的局部反馈可提高 `bounce`，库内限制在 0 到 0.65，快速改向时让同一个动画接收新目标
+- `effects` 用于透明度、颜色和高光，曲线始终在两个端点之间。极速档缩短周期和渐变时长，关闭动效或传入非正时长会直接到位
+
 ## 面板缩放过渡
 
 在「组件 → 动效 → 面板缩放过渡」点击预览图或旁边的按钮，试试在收拢途中再次展开
@@ -265,6 +282,52 @@ Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.TopCent
 - 在父容器选择对齐位置，给两个内容插槽各自的自然尺寸，公共背景和裁剪传给 `modifier`
 - 展开内容按原尺寸布局，绘制时跟随容器等比缩放，过渡结束后移除旧内容
 - 将需保留的选项和输入状态放在组件外部，点击、拖动和位置记忆由调用方决定
+
+要让同一枚色块在面板与色球之间连续移动，在两个插槽中各放一次相同的 `revoPanelElement`。共享键只在当前面板内配对，修饰符放在尺寸与背景之前。拖动面板时两个插槽一起移动，内部过渡只处理色块在面板内的位置与尺寸
+
+```kotlin
+val ink = RevoTheme.colors.accent
+RevoPanelTransition(
+    collapsed = compact,
+    collapsedContent = {
+        Box(Modifier.revoPanelElement("ink").size(34.dp).background(ink, CircleShape))
+    },
+) {
+    Row(Modifier.padding(14.dp)) {
+        Box(Modifier.revoPanelElement("ink").size(18.dp).background(ink, CircleShape))
+        Text("Palette")
+    }
+}
+```
+
+## 跨容器发送
+
+在「动画 → 跨容器发送」点箭头或连发三条。一个 `RevoFlightHost` 包住同一 Compose 窗口中的发送区和接收区，支持一个起点和多个独立的在途条目。它在宿主层绘制目标内容，可以越过内部列表的裁剪边界
+
+```kotlin
+var notes by remember { mutableStateOf(emptyList<Int>()) }
+RevoFlightHost {
+    Column {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+            notes.forEach { id ->
+                key(id) { Text("Note " + id, Modifier.flightTarget(id)) }
+            }
+        }
+        val next = (notes.lastOrNull() ?: 0) + 1
+        Text("Note " + next, Modifier.flightSource().alpha(if (sourceClear) 1f else 0f))
+        RevoTextButton({
+            val id = (notes.lastOrNull() ?: 0) + 1
+            launchFlight(id)
+            notes = notes.takeLast(2) + id
+        }) { Text("Send") }
+    }
+}
+```
+
+1. 用 `flightSource()` 标记发送内容，起点和目标按左上角对齐。保留发送按钮和真实输入的交互，用 `sourceClear` 控制下一条占位提示
+2. 在插入数据前调用 `launchFlight(id)`，随即提交状态。给新条目稳定且唯一的键，列表可用 `items(..., key = { it.id })`
+3. 把 `flightTarget(id)` 放在布局偏移之后、背景和内边距之前。移动中的旧条目会跟随列表让位，参见[连发示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/MotionPlayground.kt)
+4. 起点不可见、目标没有及时进入布局、目标已移除或动效关闭时，数据更新照常完成。不同窗口的 Dialog 和 Popup 不能共享这个宿主
 
 ## 浮动面板
 

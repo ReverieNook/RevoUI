@@ -62,7 +62,7 @@ fun RevoIconButton(
     val baseTint = tint ?: if (selected == true) colors.accent else colors.icon
     val tintColor by animateColorAsState(
         baseTint,
-        RevoTheme.motion.springSpec(dampingRatio = 0.90f, stiffness = 500f),
+        RevoTheme.motion.effects(),
         label = "iconTintCustom",
     )
     val targetScale = if (emphasizeColorIconOnSelect) {

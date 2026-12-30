@@ -6,13 +6,8 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -27,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -59,6 +55,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -98,8 +95,7 @@ private suspend fun Animatable<Float, AnimationVector1D>.releasePress(motion: Re
     // A scrollable parent can deliver both interactions in one frame. Let a tap travel
     // through the press first, instead of snapping slightly away from rest and back.
     if (value < 0.8f) {
-        val duration = if (motion == RevoMotion.Fast) 40 else 85
-        animateTo(1f, tween((duration * (1f - value)).roundToInt().coerceAtLeast(1)))
+        animateTo(1f, motion.effects((85 * (1f - value)).roundToInt().coerceAtLeast(1)))
     }
     animateTo(0f, motion.springJelly)
 }
@@ -130,20 +126,22 @@ fun Modifier.revoBounce(trigger: Any?, strength: Float = 0.09f, enabled: Boolean
     val motion = RevoTheme.motion
     val amplitude = if (strength.isFinite()) strength.coerceIn(0f, 0.3f) else 0f
     if (!enabled || amplitude == 0f || motion == RevoMotion.Off) return@composed this
-    val scale = remember { Animatable(1f) }
-    var previous by remember { mutableStateOf(trigger) }
-    LaunchedEffect(trigger, motion, amplitude) {
-        if (trigger == previous) {
-            scale.snapTo(1f)
-            return@LaunchedEffect
+    val displacement = remember(motion) { Animatable(0f, visibilityThreshold = 0.001f) }
+    val current by rememberUpdatedState(trigger)
+    LaunchedEffect(motion) {
+        val spec = motion.spatial<Float>(255, bounce = 0.60f, visibilityThreshold = 0.001f)
+        val impulse = if (motion == RevoMotion.Fast) 66f else 32f
+        snapshotFlow { current }.drop(1).collect {
+            // Apply an impulse at the current position, even during the previous rebound.
+            launch {
+                val velocity = (displacement.velocity - impulse).coerceAtLeast(-impulse)
+                displacement.animateTo(0f, spec, initialVelocity = velocity)
+            }
         }
-        previous = trigger
-        scale.snapTo(1f - amplitude * 0.6f)
-        scale.animateTo(1f, motion.springJelly, initialVelocity = amplitude * 36f)
     }
     graphicsLayer {
-        scaleX = scale.value
-        scaleY = scale.value
+        scaleX = 1f + amplitude * displacement.value.coerceIn(-1f, 1f)
+        scaleY = scaleX
     }
 }
 
@@ -184,18 +182,6 @@ fun Modifier.liquidLean(source: MutableInteractionSource, maxOffset: Dp = 8.dp):
         .followLayer(touch)
 }
 
-private fun RevoMotion.liquidPressSpec(): AnimationSpec<Float> = when (this) {
-    RevoMotion.Smooth -> tween(durationMillis = 110, easing = FastOutSlowInEasing)
-    RevoMotion.Fast -> tween(durationMillis = 55, easing = FastOutSlowInEasing)
-    RevoMotion.Off -> snap()
-}
-
-private fun RevoMotion.liquidReleaseSpec(): AnimationSpec<Float> = when (this) {
-    RevoMotion.Smooth -> tween(durationMillis = 220, easing = FastOutSlowInEasing)
-    RevoMotion.Fast -> tween(durationMillis = 90, easing = FastOutSlowInEasing)
-    RevoMotion.Off -> snap()
-}
-
 // Scrollable parents can dispatch Press and Release in the same frame. Finish the fade-in
 // on a tap, but interrupt it on a cancelled scroll. A new press never queues behind a fade.
 private suspend fun InteractionSource.trackHighlight(
@@ -212,7 +198,7 @@ private suspend fun InteractionSource.trackHighlight(
                 fade?.cancel()
                 rise?.cancel()
                 onPress(event.pressPosition)
-                rise = launch { progress.animateTo(1f, speed.liquidPressSpec()) }
+                rise = launch { progress.animateTo(1f, speed.effects(110)) }
             }
             is PressInteraction.Release, is PressInteraction.Cancel -> {
                 val pending = rise
@@ -221,8 +207,7 @@ private suspend fun InteractionSource.trackHighlight(
                 fade?.cancel()
                 fade = launch {
                     pending?.join()
-                    val spec = if (cancelled) speed.liquidPressSpec() else speed.liquidReleaseSpec()
-                    progress.animateTo(0f, spec)
+                    progress.animateTo(0f, speed.effects(if (cancelled) 110 else 220))
                 }
             }
         }
@@ -455,9 +440,7 @@ fun Modifier.liquidSheen(trigger: Any?): Modifier = composed {
             return@LaunchedEffect
         }
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(durationMillis = if (motion == RevoMotion.Fast) 90 else 550,
-            easing = CubicBezierEasing(0.2f, 0f, 0.15f, 1f),
-        ))
+        progress.animateTo(1f, motion.effects(420))
     }
 
     drawWithContent {

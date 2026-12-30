@@ -182,6 +182,18 @@ public final class top/reverienook/revo/ui/RevoEdge : java/lang/Enum {
 	public static fun values ()[Ltop/reverienook/revo/ui/RevoEdge;
 }
 
+public final class top/reverienook/revo/ui/RevoFlightKt {
+	public static final fun RevoFlightHost (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoFlightScope {
+	public static final field $stable I
+	public final fun flightSource (Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+	public final fun flightTarget (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public final fun getSourceClear ()Z
+	public final fun launchFlight (Ljava/lang/Object;)V
+}
+
 public final class top/reverienook/revo/ui/RevoFloatingPanelKt {
 	public static final fun RevoFloatingPanel-ikN4xI4 (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ltop/reverienook/revo/ui/RevoFloatingPanelState;FFLjava/lang/String;Ljava/lang/Float;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
@@ -318,6 +330,8 @@ public final class top/reverienook/revo/ui/RevoMotion : java/lang/Enum {
 	public final fun chevronSpec ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun collapseExit ()Landroidx/compose/animation/ExitTransition;
 	public final fun colorSpec ()Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public final fun effects (I)Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public static synthetic fun effects$default (Ltop/reverienook/revo/ui/RevoMotion;IILjava/lang/Object;)Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun enterSpring ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun exitTween (I)Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public static synthetic fun exitTween$default (Ltop/reverienook/revo/ui/RevoMotion;IILjava/lang/Object;)Landroidx/compose/animation/core/FiniteAnimationSpec;
@@ -337,6 +351,8 @@ public final class top/reverienook/revo/ui/RevoMotion : java/lang/Enum {
 	public final fun popupExitTransition-__ExYCQ (J)Landroidx/compose/animation/ExitTransition;
 	public static synthetic fun popupExitTransition-__ExYCQ$default (Ltop/reverienook/revo/ui/RevoMotion;JILjava/lang/Object;)Landroidx/compose/animation/ExitTransition;
 	public final fun popupSpring ()Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public final fun spatial (IFLjava/lang/Object;)Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public static synthetic fun spatial$default (Ltop/reverienook/revo/ui/RevoMotion;IFLjava/lang/Object;ILjava/lang/Object;)Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun springSpec (FF)Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public static synthetic fun springSpec$default (Ltop/reverienook/revo/ui/RevoMotion;FFILjava/lang/Object;)Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public static fun valueOf (Ljava/lang/String;)Ltop/reverienook/revo/ui/RevoMotion;
@@ -392,6 +408,7 @@ public final class top/reverienook/revo/ui/RevoPalette : java/lang/Enum {
 
 public final class top/reverienook/revo/ui/RevoPanelTransitionKt {
 	public static final fun RevoPanelTransition (ZLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun revoPanelElement (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 }
 
 public final class top/reverienook/revo/ui/RevoProgressKt {

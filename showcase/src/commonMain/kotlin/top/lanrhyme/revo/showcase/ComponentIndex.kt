@@ -101,6 +101,10 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Sheen(ComponentGroup.Motion, Res.string.demo_sheen),
     Expand(ComponentGroup.Motion, Res.string.demo_expand),
     PanelTransition(ComponentGroup.Motion, Res.string.demo_paneltransition),
+    PanelElement(ComponentGroup.Motion, Res.string.demo_panel_element),
+    FlightHost(ComponentGroup.Motion, Res.string.demo_flight_host),
+    Spatial(ComponentGroup.Motion, Res.string.demo_spatial),
+    Effects(ComponentGroup.Motion, Res.string.demo_effects),
     EdgeEntrance(ComponentGroup.Motion, Res.string.demo_edgeentrance),
     Bounce(ComponentGroup.Motion, Res.string.demo_bounce);
 
@@ -116,6 +120,14 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         GlassCard -> listOf("Modifier.liquidJelly")
         NumberInput -> listOf("RevoNumberInputPopup", "RevoNumberInputLabels")
         FloatingPanel -> listOf("RevoFloatingPanelState", "rememberRevoFloatingPanelState", "RevoPanelTransition")
+        PanelElement -> listOf("RevoPanelTransition", "RevoFloatingPanel", "Modifier.revoBounce")
+        FlightHost -> listOf(
+            "RevoFlightScope", "Modifier.flightSource", "RevoFlightScope.launchFlight",
+            "Modifier.flightTarget", "RevoFlightScope.sourceClear",
+            "RevoGlassCard", "Modifier.revoBounce", "RevoTheme.motion.spatial",
+        )
+        Spatial -> listOf("RevoTheme.motion.spatial", "bounce", "visibilityThreshold")
+        Effects -> listOf("RevoTheme.motion.effects", "colorSpec")
         GlassSurface -> listOf("RevoGlassHost", "RevoTheme")
         ScrollIndicator -> listOf("RevoTopRightScrollIndicator", "ScrollState", "LazyListState", "LazyGridState")
         Button, TextButton -> listOf("Modifier.liquidHighlight", "Modifier.pressScale", "Modifier.pressGrow")
@@ -132,6 +144,9 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     }
 
     val api: String get() = when (this) {
+        PanelElement -> "Modifier.revoPanelElement"
+        Spatial -> "RevoMotion.spatial"
+        Effects -> "RevoMotion.effects"
         Bounce -> "Modifier.revoBounce"
         GlassBorder -> "Modifier.glassBorder"
         Hover -> "Modifier.revoHover"

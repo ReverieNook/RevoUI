@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -228,10 +229,15 @@ private fun Header(
     onReset: () -> Unit,
 ) {
     val wide = width >= TwoPaneWidth
+    val compact = !wide && width < with(LocalDensity.current) { 64.dp + 300.sp.toDp() }
     val tabs = listOf(
-        if (wide) Res.string.components else Res.string.controls_short,
+        when {
+            wide -> Res.string.components
+            compact -> Res.string.catalog_tiny
+            else -> Res.string.controls_short
+        },
         if (wide) Res.string.animations else Res.string.motion_short,
-        Res.string.examples,
+        if (compact) Res.string.examples_short else Res.string.examples,
         Res.string.theme_page,
     ).map { stringResource(it) }
     val icons = listOf(Res.drawable.ic_shapes, Res.drawable.ic_play, Res.drawable.ic_layers, Res.drawable.ic_palette)
@@ -259,7 +265,7 @@ private fun Header(
                 Text(
                     stringResource(Res.string.brand),
                     color = RevoTheme.colors.text,
-                    fontSize = 26.sp,
+                    fontSize = if (compact) 20.sp else 26.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.8).sp,
                 )

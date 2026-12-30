@@ -47,7 +47,7 @@ suspend fun PagerState.revoScrollToPage(page: Int, motion: RevoMotion) {
     if (pageCount <= 0) return
     val target = page.coerceIn(0, pageCount - 1)
     if (motion == RevoMotion.Off) scrollToPage(target)
-    else animateScrollToPage(target, animationSpec = motion.springSpec(0.92f, 440f))
+    else animateScrollToPage(target, animationSpec = motion.spatial(300))
 }
 
 /** Supply stable [key] values when pages can be removed or reordered. */
@@ -224,10 +224,10 @@ private fun BoxScope.TabUnderline(count: Int, selected: Int) {
     val target = selected.toFloat()
     // 两端追同一个目标，弹簧响应差决定伸长量，连续切换时沿用各自的位置和速度
     val head by animateFloatAsState(
-        target, motion.springSpec(0.86f, 860f), visibilityThreshold = 0.0005f, label = "tabHead",
+        target, motion.spatial(210, visibilityThreshold = 0.0005f), label = "tabHead",
     )
     val tail by animateFloatAsState(
-        target, motion.springSpec(0.91f, 265f), visibilityThreshold = 0.0005f, label = "tabTail",
+        target, motion.spatial(355, visibilityThreshold = 0.0005f), label = "tabTail",
     )
     Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)) {
         val width = size.width / count

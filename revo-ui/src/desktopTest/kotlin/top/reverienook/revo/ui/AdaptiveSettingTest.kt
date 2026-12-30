@@ -57,6 +57,59 @@ class AdaptiveSettingTest {
     }
 
     @Test
+    fun wideActionsStackInsideScrollingContainersAtLargeFontScale() {
+        val actions = Array(3) { Rect.Zero }
+        val rows = Array(3) { Rect.Zero }
+        val scene = ImageComposeScene(720, 1560, Density(2.25f, 1.3f)) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                Column(Modifier.width(288.dp).verticalScroll(rememberScrollState())) {
+                    for (i in actions.indices) {
+                        val row = Modifier.onGloballyPositioned { rows[i] = it.boundsInRoot() }
+                        val button = Modifier.size(206.dp, 32.dp).onGloballyPositioned {
+                            actions[i] = it.boundsInRoot()
+                        }
+                        when (i) {
+                            0 -> RevoSettingItem("Preview motion", row) { Box(button) }
+                            1 -> RevoBanner("Send across containers", row, trailing = { Box(button) })
+                            else -> RevoSnackbar("Changes applied", row) { Box(button) }
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            scene.render().close()
+            for (i in actions.indices) {
+                assertTrue(actions[i].center.y > rows[i].center.y)
+                assertTrue(actions[i].bottom <= rows[i].bottom)
+                assertEquals(464f, actions[i].width)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun horizontalScrollLeavesTheLabelWidthUnbounded() {
+        var width = 0
+        val scene = ImageComposeScene(268, 120) {
+            RevoTheme {
+                Box(Modifier.horizontalScroll(rememberScrollState())) {
+                    AdaptiveActionRow(8, { Box(Modifier.size(70.dp, 36.dp)) }) {
+                        Box(Modifier.size(212.dp, 32.dp).onSizeChanged { width = it.width })
+                    }
+                }
+            }
+        }
+        try {
+            scene.render().close()
+            assertEquals(212, width)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun onlyWideActionsWrapBelowTheLabelWhenSpaceRunsOut() {
         for (direction in LayoutDirection.entries) {
             for (scale in listOf(1f, 2f)) {

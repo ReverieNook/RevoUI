@@ -140,6 +140,8 @@
 
 [展示应用](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/FloatingPanelSample.kt) 在面板内组合色块与滑块，显隐、操作按钮、画布避让和绘画工具状态由宿主处理
 
+当前源码为浮窗与独立过渡增加可选的 [`revoPanelElement`](COMPONENTS.md#面板缩放过渡)。原来的内容插槽继续工作。迁移时把拖动偏移留在过渡容器外，给两个插槽中的色块设置同一个键。需要从输入区发送至列表时使用独立的 [`RevoFlightHost`](COMPONENTS.md#跨容器发送)，业务层继续持有条目和标识
+
 ## 配色与圆角
 
 - 以现有预设色 `#879ED1` 作为首个演示种子，保留莫兰迪染色、中性、暖土色和鲜明四种风格对应的原始配色计算
@@ -201,6 +203,9 @@
 - [横拖测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/LiquidBarDragTest.kt) 覆盖横拖后上下越界、抬手坐标更新、纵向滚动及拖过槽位时的图标重组和测量次数
 - [渐隐测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/FeatherEdgeTest.kt) 对比纯色背景的边缘渐变与离屏遮罩的渲染结果
 - [浮动面板测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoFloatingPanelTest.kt) 覆盖鼠标与触摸拖动、缩放、收起、贴边展开和父列表滚动冲突
+- [面板过渡测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoPanelTransitionTest.kt) 逐帧核对过渡反向和拖动时的共享元素位置
+- [跨容器发送测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoFlightTest.kt) 覆盖列表裁剪、连续发送、目标移动与移除以及中途关闭动效
+- [动效曲线测试](../revo-ui/src/commonTest/kotlin/top/reverienook/revo/ui/RevoMotionTest.kt) 检查响应时间、回弹、光色边界与关闭动效
 - [导航栏测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/NavigationBarTest.kt) 逐帧检查轻点当前项时胶囊的抬升与复位，覆盖双向布局的点击、拖动、禁用项和纵向滚动取消
 - [状态回弹测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/RevoBounceTest.kt) 覆盖压缩、越过原尺寸、归位与关闭动效
 - [标签栏测试](../revo-ui/src/desktopTest/kotlin/top/reverienook/revo/ui/TabRowTest.kt) 对比相邻和跨项切换的拉伸幅度，检查中途反向、左右布局、关闭动效与标签数量变化

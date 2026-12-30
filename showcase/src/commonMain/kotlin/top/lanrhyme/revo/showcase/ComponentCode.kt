@@ -351,18 +351,27 @@ internal val Component.sample: String
             }
         """
         Component.FloatingPanel -> """
-            val panel = rememberRevoFloatingPanelState(216.dp, 120.dp)
-            Box(Modifier.fillMaxWidth().height(256.dp)) {
+            val panel = rememberRevoFloatingPanelState(230.dp, 132.dp)
+            val ink = RevoTheme.colors.accent
+            Box(Modifier.fillMaxWidth().height(236.dp)) {
                 RevoFloatingPanel(
                     gripDescription = if (panel.collapsed) "Expand" else "Move or collapse",
                     state = panel,
                     resizeDescription = "Resize",
-                    collapsedContent = { Text("Aa") },
+                    collapsedContent = {
+                        Box(Modifier.revoPanelElement("ink").size(34.dp).background(ink, CircleShape))
+                    },
                 ) {
-                    Text("Typography", Modifier.padding(16.dp))
+                    Row(Modifier.padding(12.dp)) {
+                        Box(Modifier.revoPanelElement("ink").size(16.dp).background(ink, CircleShape))
+                        Text("Palette")
+                    }
                 }
             }
         """
+        Component.PanelElement -> panelSnippet()
+        Component.FlightHost -> flightSnippet()
+        Component.Spatial, Component.Effects -> curveSnippet(this)
         Component.GlassSurface -> """
             RevoGlassHost(
                 Modifier.fillMaxWidth().height(140.dp),

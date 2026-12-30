@@ -62,6 +62,15 @@ class QuickSliderTest {
     }
 
     @Test
+    fun dragSamplesAndDisplayFramesDecayInRealTime() {
+        assertEquals(quickDragSpeed(10f, 0f, 16), quickDragSpeed(quickDragSpeed(10f, 0f, 8), 0f, 8), 0.0001f)
+        val at60 = decayQuickDrag(12f, 16_666_666)
+        val at120 = decayQuickDrag(decayQuickDrag(12f, 8_333_333), 8_333_333)
+        assertEquals(at60, at120, 0.0001f)
+        assertEquals(0f, decayQuickDrag(at60, 2_000_000_000))
+    }
+
+    @Test
     fun tooltipTracksTheThumbOnBothAxes() {
         val window = IntSize(400, 400)
         val anchor = IntRect(100, 100, 300, 300)

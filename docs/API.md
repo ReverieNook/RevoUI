@@ -2,6 +2,17 @@
 
 [接入依赖](../README.md#接入组件) · [组件指南](COMPONENTS.md) · [发布检查](PUBLISHING.md#无密钥检查)
 
+## 源码中的动效接口
+
+以下接口尚未包含在 Maven Central 的 `0.1.2` 中。已有调用保持兼容，使用当前源码时可在展示应用的「动画」页点函数名查看完整调用
+
+| 用途 | 入口 | 关键参数 |
+| --- | --- | --- |
+| 位置、大小和形状 | [`RevoTheme.motion.spatial<T>()`](COMPONENTS.md#动效曲线) | `durationMillis` 表示弹簧周期，`bounce` 默认 0，`visibilityThreshold` 决定收尾精度 |
+| 透明度与光色 | [`RevoTheme.motion.effects<T>()`](COMPONENTS.md#动效曲线) | `durationMillis` 表示渐变时长，默认 140 ms |
+| 面板两种形态间的同一元素 | [`Modifier.revoPanelElement(key)`](COMPONENTS.md#面板缩放过渡) | 两个插槽使用相同的局部键 |
+| 同一窗口内发送到另一个容器 | [`RevoFlightHost`](COMPONENTS.md#跨容器发送) | `RevoFlightScope` 提供 `flightSource`、`launchFlight`、`flightTarget` 和 `sourceClear` |
+
 ## 从 0.1.1 升级到 0.1.2
 
 将共享依赖改为 `io.github.reverienook:revo-ui:0.1.2`，修复滚动容器内设置项和提示条测量时可能发生的崩溃，公开接口及自适应换行规则不变

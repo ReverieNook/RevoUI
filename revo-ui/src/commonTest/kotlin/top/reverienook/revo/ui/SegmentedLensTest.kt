@@ -47,6 +47,69 @@ class SegmentedLensTest {
     }
 
     @Test
+    fun aShortTapHasTheSameLiftAcrossRefreshRates() {
+        for (motion in listOf(RevoMotion.Smooth, RevoMotion.Fast)) {
+            val peaks = listOf(60, 90, 120, 144, 240).map { hz ->
+                val lens = SegmentedLensPhysics(0, 1.06f)
+                lens.onGesturePressHold()
+                repeat(hz / 20) { lens.stepFrame(1f / hz, motion, 2) }
+                lens.onGestureEnd(0, tapPulse = true)
+                (1..hz).maxOf {
+                    lens.stepFrame(1f / hz, motion, 2)
+                    lens.scaleX
+                }
+            }
+            assertTrue(peaks.min() > 1.03f, "$motion peaks $peaks")
+            assertTrue(peaks.max() - peaks.min() < 0.004f, "$motion peaks $peaks")
+        }
+    }
+
+    @Test
+    fun mirroredTravelHasEqualStretchAndReversesWithoutTeleporting() {
+        for (dock in listOf(true, false)) {
+            val right = SegmentedLensPhysics(0, 1.06f, dock)
+            val left = SegmentedLensPhysics(3, 1.06f, dock)
+            right.onExternalChange(3)
+            left.onExternalChange(0)
+            repeat(9) {
+                right.stepFrame(1f / 120, RevoMotion.Smooth, 3)
+                left.stepFrame(1f / 120, RevoMotion.Smooth, 3)
+                assertEquals(3f, left.curValue + right.curValue, 0.0001f)
+                assertEquals(right.stretchedWidth, left.stretchedWidth, 0.0001f)
+                assertEquals(right.stretchedHeight, left.stretchedHeight, 0.0001f)
+            }
+            assertTrue(right.stretchedWidth > right.scaleX)
+            val before = right.curValue
+            right.onExternalChange(0)
+            assertEquals(before, right.curValue)
+            right.stepFrame(1f / 240, RevoMotion.Smooth, 3)
+            assertTrue(right.curValue > before)
+            settle(right, RevoMotion.Smooth, 120)
+            assertEquals(0f, right.curValue)
+        }
+    }
+
+    @Test
+    fun holdingStillCanSleepAndTheNextPointerSampleWakesIt() {
+        val lens = SegmentedLensPhysics(0, 1.06f, dock = true)
+        lens.onGestureDrag(1.5f, 4f)
+        settle(lens, RevoMotion.Smooth, 60)
+        assertFalse(lens.needsStepping())
+        assertEquals(1.5f, lens.curValue, 0.001f)
+        lens.onGestureDrag(Float.NaN)
+        assertFalse(lens.needsStepping())
+        lens.onGestureDrag(2.3f, -3f)
+        assertTrue(lens.needsStepping())
+        lens.stepFrame(Float.NaN, RevoMotion.Smooth, 3)
+        lens.stepFrame(2f, RevoMotion.Smooth, 3)
+        assertTrue(lens.curValue in 1.5f..2.3f)
+        lens.onGestureEnd(0)
+        assertTrue(lens.stepFrame(0f, RevoMotion.Off, 3))
+        assertEquals(0f, lens.dragOffsetPx)
+        assertEquals(0f, lens.curValue)
+    }
+
+    @Test
     fun rubberBandIsBoundedEvenWithOneSlot() {
         assertEquals(0.7f, dampSegment(0.7f, 2))
         assertEquals(-0.08f, dampSegment(-100f, 2))

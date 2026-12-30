@@ -3,8 +3,10 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.LocalContentColor
@@ -38,7 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,35 +140,27 @@ internal fun DropdownSurface(
 ) {
     require(minWidth >= 0.dp && maxWidth >= minWidth)
     // Defer animation and placement state until the menu opens, keeping it through exit.
-    var keepMounted by remember { mutableStateOf(expanded) }
-    if (!expanded && !keepMounted) return
-
     val motion = RevoTheme.motion
-    val progress = remember { Animatable(0f) }
+    // Forget the old transition when closing instantly. Re-enabling motion must not mount
+    // an invisible, focusable popup to finish an exit that was already dismissed.
+    if (!expanded && motion == RevoMotion.Off) return
+    val visibility = remember { MutableTransitionState(false) }
+    if (!expanded && !visibility.currentState && visibility.isIdle) return
+
     val scroll = scrollState ?: rememberScrollState()
     var positioned by remember { mutableStateOf(false) }
-
     var resolvedOrigin by remember { mutableStateOf(TransformOrigin.Center) }
 
-    LaunchedEffect(expanded, positioned, motion) {
-        if (expanded) {
-            keepMounted = true
-            if (!positioned) return@LaunchedEffect
-            if (motion == RevoMotion.Off) {
-                progress.snapTo(1f)
-            } else {
-                progress.animateTo(1f, motion.popupSpring())
-            }
-        } else if (keepMounted) {
-            if (!positioned || motion == RevoMotion.Off) {
-                progress.snapTo(0f)
-            } else {
-                progress.animateTo(0f, motion.popupExitSpec())
-            }
-            keepMounted = false
-            positioned = false
-        }
-    }
+    visibility.targetState = expanded && positioned
+    val transition = rememberTransition(visibility, "dropdown")
+    val progress by transition.animateFloat(
+        transitionSpec = { if (targetState) motion.popupSpring() else motion.popupExitSpec() },
+        label = "menuBounds",
+    ) { if (it) 1f else 0f }
+    val opacity by transition.animateFloat(
+        transitionSpec = { motion.effects(if (targetState) 115 else 105) },
+        label = "menuOpacity",
+    ) { if (it) 1f else 0f }
 
     val colors = RevoTheme.colors
     val density = LocalDensity.current
@@ -201,8 +194,8 @@ internal fun DropdownSurface(
 
     val startCorner = RevoTheme.corners.sm
     val endCorner = RevoTheme.corners.lg
-    val morphCorner by remember(startCorner, endCorner) {
-        derivedStateOf { lerp(startCorner, endCorner, progress.value.coerceIn(0f, 1f)) }
+    val morphCorner by remember(startCorner, endCorner, transition) {
+        derivedStateOf { lerp(startCorner, endCorner, progress.coerceIn(0f, 1f)) }
     }
     val effectiveShape = shape ?: RevoSmoothCornerShape(morphCorner)
     val spotShadowColor = Color.Black.copy(alpha = if (isDark) 0.36f else 0.14f)
@@ -219,11 +212,11 @@ internal fun DropdownSurface(
                 modifier = Modifier
                     .graphicsLayer {
                         // Use the same transform in both directions, including a mid-exit reopen.
-                        val p = if (positioned) progress.value.coerceIn(0f, 1f) else 0f
+                        val p = if (positioned) progress.coerceIn(0f, 1f) else 0f
                         scaleX = motion.popupStartScale + (1f - motion.popupStartScale) * p
                         scaleY = scaleX
                         this.transformOrigin = resolvedOrigin
-                        alpha = p
+                        alpha = if (positioned) opacity.coerceIn(0f, 1f) else 0f
                     }
                     .shadow(
                         elevation = 12.dp,

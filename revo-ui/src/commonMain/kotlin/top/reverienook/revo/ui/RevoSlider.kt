@@ -72,7 +72,7 @@ fun RevoSlider(
 
     val currentFraction by animateFloatAsState(
         targetValue = fraction,
-        animationSpec = if (interacting) snap() else motion.springSpec(dampingRatio = 0.94f, stiffness = 780f),
+        animationSpec = if (interacting) snap() else motion.spatial(220),
         label = "sliderPosition",
     )
     val safeRange = if (valid) valueRange else 0f..1f

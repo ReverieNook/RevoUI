@@ -61,7 +61,7 @@ fun RevoEdgeReveal(
     AnimatedVisibility(state, modifier, enter = EnterTransition.None, exit = ExitTransition.None) {
         val progress by transition.animateFloat(
             transitionSpec = {
-                if (targetState == EnterExitState.Visible) motion.enterSpring() else motion.exitTween(140)
+                if (targetState == EnterExitState.Visible) motion.enterSpring() else motion.spatial(180)
             },
             label = "edgeReveal",
         ) { if (it == EnterExitState.Visible) 1f else 0f }
@@ -170,10 +170,10 @@ fun RevoAnimatedNumber(
                         contentAlignment = Alignment.Center,
                         transitionSpec = {
                             val sign = if (targetState > initialState) 1 else -1
-                            val enter = slideInVertically(motion.enterSpring()) { it * sign } +
-                                fadeIn(motion.colorSpec())
-                            val exit = slideOutVertically(motion.exitTween()) { -it * sign } +
-                                fadeOut(motion.exitTween())
+                            val enter = slideInVertically(motion.spatial(300)) { it * sign } +
+                                fadeIn(motion.effects())
+                            val exit = slideOutVertically(motion.spatial(300)) { -it * sign } +
+                                fadeOut(motion.effects(110))
                             (enter togetherWith exit).using(null)
                         },
                         label = "rollingDigit",

@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
@@ -44,16 +45,21 @@ internal fun FloatingPanelSample() {
                 resizeDescription = stringResource(Res.string.floating_resize),
                 opacity = opacity,
                 collapsedContent = {
-                    Box(Modifier.size(34.dp).background(swatches[selected].color, CircleShape))
+                    Box(Modifier.revoPanelElement("ink").size(34.dp).background(swatches[selected].color, CircleShape))
                 },
             ) {
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.revoPanelElement("ink").size(16.dp)
+                                .background(swatches[selected].color, CircleShape),
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            stringResource(Res.string.card_palette), fontSize = 14.sp,
+                            stringResource(Res.string.card_palette), Modifier.weight(1f), fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1,
                         )
                         Caption(stringResource(swatches[selected].name))

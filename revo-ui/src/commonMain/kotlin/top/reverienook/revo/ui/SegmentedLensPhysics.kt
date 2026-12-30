@@ -3,6 +3,7 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.channels.Channel
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -43,9 +44,20 @@ internal class SegmentedLensPhysics(
     private var dragOffsetVelocity = 0f
     private var isHolding = false
     private var isDragging = false
-    private var holdPulseFrames = 0
+    private var pulseSeconds = 0f
 
     private val wakeChannel = Channel<Unit>(Channel.CONFLATED)
+    private var waiting = false
+
+    // Speed changes the aspect ratio. The sign only affects the direction of travel.
+    private val stretch: Float
+        get() = abs(visualVelocity) * 0.1f
+
+    val stretchedWidth: Float
+        get() = scaleX / (1f - min(stretch * (if (dock) 0.70f else 0.55f), if (dock) 0.16f else 0.14f))
+
+    val stretchedHeight: Float
+        get() = scaleY * (1f - min(stretch * (if (dock) 0.22f else 0.18f), if (dock) 0.16f else 0.14f))
 
     val liftFraction: Float
         get() {
@@ -55,24 +67,31 @@ internal class SegmentedLensPhysics(
         }
 
     private fun wake() {
-        wakeChannel.trySend(Unit)
+        if (waiting) wakeChannel.trySend(Unit)
     }
 
     suspend fun awaitWake() {
-        if (needsStepping()) return
-        wakeChannel.receive()
+        while (!needsStepping()) {
+            waiting = true
+            try {
+                wakeChannel.receive()
+            } finally {
+                waiting = false
+            }
+        }
     }
 
     fun needsStepping(): Boolean {
-        return isHolding ||
-            holdPulseFrames > 0 ||
+        val restScale = if (isHolding) pressedScale else 1f
+        return pulseSeconds > 0f ||
             abs(targetValue - curValue) > 0.0008f ||
             abs(posVelocity) > 0.008f ||
             abs(visualVelocity) > 0.01f ||
-            abs(scaleX - 1f) > 0.001f ||
+            abs(scaleX - restScale) > 0.001f ||
             abs(scaleXVelocity) > 0.008f ||
-            abs(scaleY - 1f) > 0.001f ||
-            abs(scaleYVelocity) > 0.008f || (dock && abs(dragOffsetPx) > 0.15f)
+            abs(scaleY - restScale) > 0.001f ||
+            abs(scaleYVelocity) > 0.008f ||
+            (dock && (abs(dragOffsetPx - targetDragOffsetPx) > 0.15f || abs(dragOffsetVelocity) > 0.5f))
     }
 
     fun snapAllToRest(index: Int) {
@@ -90,7 +109,7 @@ internal class SegmentedLensPhysics(
         targetDragOffsetPx = 0f
         isHolding = false
         isDragging = false
-        holdPulseFrames = 0
+        pulseSeconds = 0f
     }
 
     fun onGesturePressHold() {
@@ -102,25 +121,24 @@ internal class SegmentedLensPhysics(
     fun onDockDown(slot: Int) {
         targetValue = slot.toFloat()
         targetDragOffsetPx = 0f
-        holdPulseFrames = 6
+        pulseSeconds = TapPulseSeconds
         onGesturePressHold()
     }
 
     fun onGestureDragStart() {
         isHolding = true
         isDragging = true
-        holdPulseFrames = 6
+        pulseSeconds = TapPulseSeconds
         wake()
     }
 
     fun onGestureDrag(dampedPos: Float, dragDx: Float = 0f) {
-        val wasHolding = isHolding
+        if (!dampedPos.isFinite() || !dragDx.isFinite()) return
         targetDragOffsetPx = dragDx
         isHolding = true
         isDragging = true
         targetValue = dampedPos
-        // A held lens already has a frame pending. Sample only the latest target on that frame.
-        if (!wasHolding) wake()
+        wake()
     }
 
     fun onGestureEnd(finalTargetIndex: Int, tapPulse: Boolean = false) {
@@ -128,7 +146,7 @@ internal class SegmentedLensPhysics(
         isDragging = false
         targetDragOffsetPx = 0f
         if (tapPulse) {
-            holdPulseFrames = 6
+            pulseSeconds = TapPulseSeconds
         }
         targetValue = finalTargetIndex.toFloat()
         wake()
@@ -138,60 +156,32 @@ internal class SegmentedLensPhysics(
         val t = newIndex.toFloat()
         if (!isHolding && abs(targetValue - t) > 0.001f) {
             targetValue = t
-            holdPulseFrames = 6
+            pulseSeconds = TapPulseSeconds
             wake()
         }
     }
 
     fun stepFrame(dt: Float, speed: RevoMotion, maxIndex: Int): Boolean {
         if (speed == RevoMotion.Off) {
-            snapAllToRest(targetValue.roundToInt().coerceIn(0, maxIndex))
+            snapAllToRest(targetValue.roundToInt().coerceIn(0, maxIndex.coerceAtLeast(0)))
             return true
         }
-
-        if (holdPulseFrames > 0) {
-            holdPulseFrames -= 1
-        }
-
-        val posDist = abs(targetValue - curValue)
-        val inLaunchPhase = posDist > (if (dock) 0.38f else 0.35f)
-        val wantPressed = isHolding || holdPulseFrames > 0 || inLaunchPhase
-
-        val scaleTarget = if (wantPressed) pressedScale else 1f
+        if (dt <= 0f || !dt.isFinite()) return !needsStepping()
         val fast = speed == RevoMotion.Fast
-
-        val posK = when {
-            isDragging -> 1600f
-            dock -> if (fast) 1200f else 420f
-            fast -> 1250f
-            else -> 460f
+        // Critically damped travel. Only the soft shell rebounds.
+        val omega = when {
+            isDragging -> 40f
+            fast -> 38f
+            dock -> 21f
+            else -> 22.5f
         }
-        val posC = when {
-            isDragging -> 80f
-            dock -> if (fast) 66f else 36.5f
-            fast -> 68f
-            else -> 38.5f
-        }
-
-        val scaleK: Float
-        val scaleXC: Float
-        val scaleYC: Float
-        if (fast) {
-            scaleK = 900f
-            scaleXC = 52f
-            scaleYC = 54f
-        } else if (wantPressed) {
-            scaleK = 350f
-            scaleXC = 22.5f
-            scaleYC = 25.4f
-        } else {
-            scaleK = 380f
-            scaleXC = 34.3f
-            scaleYC = 35.8f
-        }
-
-        val steps = ceil((dt * 240f).toDouble()).toInt().coerceIn(1, 8)
-        val h = dt / steps
+        val posK = omega * omega
+        val posC = 2f * omega
+        val elapsed = dt.coerceAtMost(0.05f)
+        val steps = ceil(elapsed * 240f).toInt()
+        val h = elapsed / steps
+        val pulseStep = if (fast) h * 2f else h
+        val launchDistance = if (dock) 0.38f else 0.35f
 
         var curVal = curValue
         var pVelPos = posVelocity
@@ -207,12 +197,19 @@ internal class SegmentedLensPhysics(
         val targetVal = targetValue
 
         for (i in 0 until steps) {
+            // Sample in elapsed time, including the part of a pulse inside a long frame.
+            val lifted = isHolding || pulseSeconds > pulseStep * 0.5f || abs(targetVal - curVal) > launchDistance
+            pulseSeconds = (pulseSeconds - pulseStep).coerceAtLeast(0f)
+            val scaleTarget = if (lifted) pressedScale else 1f
+            val scaleK = if (fast) 900f else if (lifted) 350f else 380f
+            val scaleXC = if (fast) 52f else if (lifted) 22.5f else 34.3f
+            val scaleYC = if (fast) 54f else if (lifted) 25.4f else 35.8f
             val posAcc = posK * (targetVal - curVal) - posC * pVelPos
             pVelPos += posAcc * h
             curVal += pVelPos * h
 
-            val clampedVel = if (wantPressed) pVelPos.coerceIn(-10f, 10f) else (pVelPos * 0.55f).coerceIn(-6f, 6f)
-            val velFollowRate = if (wantPressed) 22f else 30f
+            val clampedVel = if (lifted) pVelPos.coerceIn(-10f, 10f) else (pVelPos * 0.55f).coerceIn(-6f, 6f)
+            val velFollowRate = if (lifted) 22f else 30f
             visVel += (clampedVel - visVel) * min(1f, h * velFollowRate)
 
             val sxAcc = scaleK * (scaleTarget - sX) - scaleXC * sXVel
@@ -241,11 +238,13 @@ internal class SegmentedLensPhysics(
             dragOffsetPx = drag
             dragOffsetVelocity = dragVelocity
         }
-        val settled = !wantPressed && !needsStepping()
-        if (settled) snapAllToRest(targetVal.roundToInt())
+        val settled = !needsStepping()
+        if (settled && !isHolding) snapAllToRest(targetVal.roundToInt())
         return settled
     }
 }
+
+private const val TapPulseSeconds = 0.075f
 
 /** X is in track coordinates (inset removed, mirrored for RTL when required). */
 internal class LensDrag(width: Float, count: Int, downX: Float) {
@@ -276,10 +275,12 @@ internal fun RunLensAnimation(physics: SegmentedLensPhysics, motion: RevoMotion,
             var lastNanos = 0L
             while (true) {
                 val now = withFrameNanos { it }
+                val factor = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
                 val dt = if (lastNanos == 0L) 1f / 120f else ((now - lastNanos) / 1e9).toFloat()
-                    .coerceIn(1f / 240f, 0.04f)
                 lastNanos = now
-                if (physics.stepFrame(dt, motion, count - 1)) break
+                val enabled = factor.isFinite() && factor > 0f
+                val scaled = if (enabled) dt / factor else 0f
+                if (physics.stepFrame(scaled, if (enabled) motion else RevoMotion.Off, count - 1)) break
             }
         }
     }

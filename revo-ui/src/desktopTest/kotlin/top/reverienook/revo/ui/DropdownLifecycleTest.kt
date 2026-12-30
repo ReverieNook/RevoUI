@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -43,6 +44,41 @@ class DropdownLifecycleTest {
                 if (delta.x in 94.1f..99.9f) intermediate = true
             }
             assertTrue(intermediate)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun motionChangesCannotRemountAMenuDismissedWhileAnimationsAreOff() {
+        val open = mutableStateOf(true)
+        val motion = mutableStateOf(RevoMotion.Off)
+        var mounts = 0
+        var mounted = false
+        val scene = ImageComposeScene(420, 320) {
+            RevoTheme(RevoStyle(motion = motion.value)) {
+                RevoDropdownMenu(open.value, {}) {
+                    DisposableEffect(Unit) {
+                        mounts++
+                        mounted = true
+                        onDispose { mounted = false }
+                    }
+                    Box(Modifier.size(160.dp, 80.dp))
+                }
+            }
+        }
+        try {
+            var frame = 0L
+            fun render(frames: Int) = repeat(frames) { scene.render(++frame * 16_000_000L).close() }
+            render(8)
+            assertTrue(mounted)
+            Snapshot.withMutableSnapshot { open.value = false }
+            render(2)
+            assertFalse(mounted)
+            Snapshot.withMutableSnapshot { motion.value = RevoMotion.Smooth }
+            render(6)
+            assertEquals(1, mounts)
+            assertFalse(mounted)
         } finally {
             scene.close()
         }

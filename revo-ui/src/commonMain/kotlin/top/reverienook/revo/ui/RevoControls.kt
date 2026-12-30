@@ -151,7 +151,7 @@ fun RevoSwitch(
         animationSpec = if (dragProgress != null) {
             motion.springSpec(dampingRatio = 1f, stiffness = 2400f)
         } else {
-            motion.springSpec(dampingRatio = 0.68f, stiffness = 520f)
+            motion.spatial(220)
         },
         label = "switchThumb",
     )

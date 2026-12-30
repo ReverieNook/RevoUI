@@ -61,7 +61,7 @@ internal fun BoxScope.QuickSliderTrack(
     val colors = RevoTheme.colors
     val dark = RevoTheme.current.dark
     val position by animateFloatAsState(
-        fraction, if (dragging) snap() else motion.springSpec(0.88f, 620f), label = "quickPosition",
+        fraction, if (dragging) snap() else motion.spatial(220), label = "quickPosition",
     )
     val grow by animateFloatAsState(
         when {
@@ -103,7 +103,7 @@ internal fun BoxScope.QuickSliderTrack(
             PillKnob -> if (dragging) 0.98f else 0.90f
             else -> if (dragging) 0.94f else 0.78f
         },
-        motion.springSpec(0.80f, 460f), label = "thumbAlpha",
+        motion.effects(), label = "thumbAlpha",
     )
 
     BoxWithConstraints(Modifier.matchParentSize().trackAxis(vertical), contentAlignment = Alignment.Center) {

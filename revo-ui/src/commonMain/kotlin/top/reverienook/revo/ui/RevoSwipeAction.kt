@@ -92,7 +92,7 @@ fun RevoSwipeAction(
     var drag by remember(revealed, startWidth, endWidth, rtl) { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onRevealChange)
     val offset by animateFloatAsState(
-        drag ?: target, if (drag != null) snap() else RevoTheme.motion.springSnap, label = "swipeReveal",
+        drag ?: target, if (drag != null) snap() else RevoTheme.motion.spatial(240), label = "swipeReveal",
     )
     fun invoke(option: RevoSwipeOption) {
         change(RevoSwipeSide.Closed)

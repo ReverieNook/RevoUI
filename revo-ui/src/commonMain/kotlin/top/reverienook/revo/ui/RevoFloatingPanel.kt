@@ -2,6 +2,8 @@
 // Adapted from ReveriePaint ui/painting/{FloatingPillHandle,FloatingPanelTransition,MixingPaletteWindow}.kt
 package top.reverienook.revo.ui
 
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -11,12 +13,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 
 /**
  * Non-modal overlay. [modifier] defines the available area, not the size of the glass body.
@@ -53,8 +57,8 @@ fun RevoFloatingPanel(
             SideEffect { state.settleExpanded(bounds) }
         }
         CompositionLocalProvider(LocalContentColor provides colors.text) {
-            transition.PanelTransitionContent(
-                modifier = Modifier.layout { measurable, constraints ->
+            Box(
+                Modifier.layout { measurable, constraints ->
                     val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                     val measured = DpSize(child.width.toDp(), child.height.toDp())
                     // Read drag offsets during placement only. Never recompose panel content on a move.
@@ -63,24 +67,30 @@ fun RevoFloatingPanel(
                         child.place(at.x.roundToPx(), at.y.roundToPx())
                     }
                 },
-                collapsedContent = {
-                    Box(
-                        Modifier.size(bounds.bubble).glassSurface(RevoGlass.Popup, CircleShape, alpha)
-                            .panelGrip(gripDescription, { state.collapsed = false }) { state.move(bounds, true, it) },
-                        contentAlignment = Alignment.Center,
-                    ) { collapsedContent?.invoke(this) }
-                },
             ) {
-                Column(Modifier.size(expanded), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PanelHandle(bounds, expanded.width, gripDescription, state)
-                    Box(
-                        Modifier.fillMaxSize().glassSurface(RevoGlass.Popup, shape, alpha)
-                            .pointerInput(Unit) { detectTapGestures {} },
-                    ) {
-                        content()
-                        if (resizeDescription != null) {
-                            PanelResizeHandle(resizeDescription, Modifier.align(AbsoluteAlignment.BottomRight)) {
-                                state.resize(bounds, it)
+                PanelGlass(transition, bounds, alpha)
+                transition.PanelTransitionContent(
+                    modifier = Modifier,
+                    collapsedContent = {
+                        Box(
+                            Modifier.size(bounds.bubble).clip(CircleShape)
+                                .panelGrip(gripDescription, { state.collapsed = false }) {
+                                    state.move(bounds, true, it)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) { collapsedContent?.invoke(this) }
+                    },
+                ) {
+                    Column(Modifier.size(expanded), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PanelHandle(bounds, expanded.width, gripDescription, state)
+                        Box(
+                            Modifier.fillMaxSize().clip(shape).pointerInput(Unit) { detectTapGestures {} },
+                        ) {
+                            content()
+                            if (resizeDescription != null) {
+                                PanelResizeHandle(resizeDescription, Modifier.align(AbsoluteAlignment.BottomRight)) {
+                                    state.resize(bounds, it)
+                                }
                             }
                         }
                     }
@@ -88,4 +98,23 @@ fun RevoFloatingPanel(
             }
         }
     }
+}
+
+/** Keep a single blur sample and rim throughout the morph, independent of the two content fades. */
+@Composable
+private fun BoxScope.PanelGlass(transition: Transition<Boolean>, bounds: PanelBounds, opacity: Float?) {
+    val motion = RevoTheme.motion
+    val progress = if (motion == RevoMotion.Off) {
+        if (transition.targetState) 0f else 1f
+    } else {
+        transition.animateFloat(
+            transitionSpec = { motion.spatial(PanelPeriod, visibilityThreshold = 0.001f) },
+            label = "panelGlass",
+        ) { if (it) 0f else 1f }.value.coerceIn(0f, 1f)
+    }
+    val radius = lerp(bounds.bubble.width / 2, RevoTheme.corners.lg, progress)
+    Spacer(
+        Modifier.matchParentSize().padding(top = bounds.grip * progress)
+            .glassSurface(RevoGlass.Popup, RevoSmoothCornerShape(radius), opacity),
+    )
 }

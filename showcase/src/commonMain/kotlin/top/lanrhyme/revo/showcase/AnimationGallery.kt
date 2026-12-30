@@ -49,10 +49,7 @@ internal fun AnimationGallery(
         Res.string.lower_left to Offset(0f, 1f),
     )
     val wave: @Composable () -> Unit = {
-        Title(Res.string.wave_reveal)
         WaveScene(night, { night = !night }, origins[origin].second, wide, preview::open)
-        Spacer(Modifier.height(12.dp))
-        RevoSettingCard { MotionChoice(onMotionChange) }
         Spacer(Modifier.height(12.dp))
         RevoExpandableCard(
             title = stringResource(Res.string.wave_origin), expanded = expanded,
@@ -67,14 +64,14 @@ internal fun AnimationGallery(
         }
     }
     val examples: @Composable () -> Unit = {
-        Title(Res.string.staggered)
         StaggeredCards(edge) { edge = it }
         Spacer(Modifier.height(20.dp))
-        Title(Res.string.rolling_digits)
         NumberDemo(count) { count = it }
         Spacer(Modifier.height(20.dp))
-        Title(Res.string.pulsing_dots)
         RevoSettingCard {
+            ApiHeader(Component.LoadingDots, title = stringResource(Res.string.pulsing_dots)) {
+                loadingSnippet(loading)
+            }
             val status = stringResource(if (loading) Res.string.loading else Res.string.completed)
             RevoSettingRow(status, Modifier.heightIn(min = 74.dp)) {
                 if (loading) {
@@ -91,6 +88,22 @@ internal fun AnimationGallery(
             }
         }
     }
+    Title(Res.string.motion_lab)
+    MotionPlayground(wide, onMotionChange)
+    Spacer(Modifier.height(20.dp))
+    Title(Res.string.motion_curves)
+    if (wide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            MotionCurveCard(Component.Spatial, Modifier.weight(1f))
+            MotionCurveCard(Component.Effects, Modifier.weight(1f))
+        }
+    } else {
+        MotionCurveCard(Component.Spatial)
+        Spacer(Modifier.height(16.dp))
+        MotionCurveCard(Component.Effects)
+    }
+    Spacer(Modifier.height(20.dp))
+    Title(Res.string.motion_transitions)
     if (wide) {
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(Modifier.weight(1.1f)) { wave() }
@@ -122,6 +135,8 @@ private fun WaveScene(
     val daytime = Postcard("", sky = Sky.Day, sunHeight = SunHeight)
     val evening = Postcard("", swatch = 1, sky = Sky.Night, birds = false, stars = true, sunHeight = SunHeight)
     RevoSettingCard {
+        ApiHeader(Component.WaveReveal, title = stringResource(Res.string.wave_reveal)) { waveSnippet(origin) }
+        Spacer(Modifier.height(12.dp))
         Box(
             Modifier.fillMaxWidth().height(if (wide) 252.dp else 202.dp)
                 .onGloballyPositioned { bounds = Rect(it.positionInRoot(), it.size.toSize()) }
@@ -146,7 +161,10 @@ private fun WaveScene(
                 val icon = if (night) Res.drawable.ic_moon else Res.drawable.ic_sun
                 Icon(painterResource(icon), null, Modifier.fillMaxSize())
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 RevoTextButton({ onPreview(bounds, if (night) evening else daytime) }) {
                     Text(stringResource(Res.string.full_screen))
                 }
@@ -169,6 +187,7 @@ private fun StaggeredCards(edge: RevoEdge, onSelect: (RevoEdge) -> Unit) {
         )
     }
     RevoSettingCard {
+        ApiHeader(Component.EdgeEntrance, title = stringResource(Res.string.staggered)) { entranceSnippet(edge) }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth().clip(RevoTheme.current.smoothCardShape), Arrangement.spacedBy(7.dp)) {
                 scenes.forEachIndexed { i, card ->
@@ -218,6 +237,9 @@ private fun NumberDemo(count: Int, onChange: (Int) -> Unit) {
         ) { tint, size -> Icon(painterResource(icon), null, Modifier.size(size), tint) }
     }
     RevoSettingCard {
+        ApiHeader(
+            Component.AnimatedNumber, title = stringResource(Res.string.rolling_digits), onReset = { onChange(99) },
+        ) { numberSnippet(count) }
         Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                 Spacer(Modifier.weight(0.3f))

@@ -181,8 +181,8 @@ fun RevoNavigationBar(
                 if (active) {
                     val slot = size.width / slots.size
                     val cx = (lens.curValue + 0.5f) * slot
-                    val hw = slot * 0.5f * lens.dockScaleX
-                    val hh = center.y * lens.dockScaleY
+                    val hw = slot * 0.5f * lens.stretchedWidth
+                    val hh = center.y * lens.stretchedHeight
                     val rect = Rect(cx - hw, center.y - hh, cx + hw, center.y + hh)
                     cutout.reset()
                     cutout.addRoundRect(RoundRect(rect, CornerRadius(minOf(hw, hh))))
@@ -222,12 +222,6 @@ private fun SyncDockSelection(dock: Dock, lens: SegmentedLensPhysics, motion: Re
     }
 }
 
-private val SegmentedLensPhysics.dockScaleX: Float
-    get() = scaleX / (1f - (visualVelocity / 10f * 0.70f).coerceIn(-0.16f, 0.16f))
-
-private val SegmentedLensPhysics.dockScaleY: Float
-    get() = scaleY * (1f - (visualVelocity / 10f * 0.22f).coerceIn(-0.16f, 0.16f))
-
 @Composable
 private fun HighlightedLabels(lens: SegmentedLensPhysics, slots: List<Destination>, cutout: Path) {
     val order = if (LocalLayoutDirection.current == LayoutDirection.Rtl) slots.asReversed() else slots
@@ -261,8 +255,8 @@ private fun FloatingPill(lens: SegmentedLensPhysics, count: Int) {
         Modifier.fillMaxHeight().fillMaxWidth(1f / count)
             .graphicsLayer {
                 translationX = lens.curValue * size.width
-                scaleX = lens.dockScaleX
-                scaleY = lens.dockScaleY
+                scaleX = lens.stretchedWidth
+                scaleY = lens.stretchedHeight
                 shape = CircleShape
                 val lift = lens.liftFraction.coerceIn(0f, 1f)
                 shadowElevation = 2.dp.toPx() + 12.dp.toPx() * lift

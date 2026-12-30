@@ -2,14 +2,19 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -21,6 +26,31 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class RevoFloatingPanelTest {
+    @Test
+    fun aSingleGlassBackgroundKeepsItsTintWhileTheContentChanges() {
+        val panel = RevoFloatingPanelState(200.dp, 125.dp)
+        val scene = ImageComposeScene(400, 300) {
+            RevoTheme {
+                RevoFloatingPanel("Grip", state = panel, opacity = 0.72f, collapsedContent = {}) {}
+            }
+        }
+        try {
+            var time = 0L
+            fun render() = scene.render(++time * 16_000_000L).use {
+                // y=110 is inside both the glass body and the bubble, clear of the moving grip.
+                val pixel = it.toComposeImageBitmap().toPixelMap()[200, 110]
+                assertEquals(0.72f, pixel.alpha, 0.01f, "frame $time")
+            }
+            repeat(3) { render() }
+            for (compact in listOf(true, false)) {
+                Snapshot.withMutableSnapshot { panel.collapsed = compact }
+                repeat(46) { render() }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
     private class Preview(val pointer: PointerType, motion: RevoMotion = RevoMotion.Off) {
         val panel = RevoFloatingPanelState(200.dp, 125.dp)
         val scroll = ScrollState(0)
@@ -40,7 +70,10 @@ class RevoFloatingPanelTest {
                         RevoFloatingPanel(
                             "Grip", state = panel, resizeDescription = if (extras) "Resize" else null,
                             collapsedContent = if (extras) {
-                                { Box(Modifier.fillMaxSize().onGloballyPositioned { bubble = it.positionInRoot() }) }
+                                {
+                                    Box(Modifier.fillMaxSize().onGloballyPositioned { bubble = it.positionInRoot() })
+                                    Box(Modifier.revoPanelElement("ink").size(34.dp).background(Color.Red))
+                                }
                             } else null,
                         ) {
                             SideEffect { compositions++ }
@@ -49,7 +82,9 @@ class RevoFloatingPanelTest {
                                     body = it.positionInRoot()
                                     contentSize = it.size
                                 }.clickable { tapped++ },
-                            )
+                            ) {
+                                Box(Modifier.padding(12.dp).revoPanelElement("ink").size(18.dp).background(Color.Red))
+                            }
                         }
                     }
                     Spacer(Modifier.height(400.dp))
@@ -58,6 +93,28 @@ class RevoFloatingPanelTest {
         }
 
         fun render(n: Int = 1) = repeat(n) { scene.render(++frame * 16_000_000L).close() }
+
+        fun checkInkOnDrag(start: Offset, moves: List<Offset>) {
+            scene.sendPointerEvent(PointerEventType.Press, start, type = pointer)
+            render()
+            for (point in moves) {
+                scene.sendPointerEvent(PointerEventType.Move, point, type = pointer)
+                scene.render(++frame * 16_000_000L).use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    val center = if (panel.collapsed) bubble + Offset(23f, 23f) else body + Offset(21f, 21f)
+                    val y = center.y.toInt()
+                    val ink = (0 until 400).filter { x ->
+                        val pixel = pixels[x, y]
+                        pixel.red > 0.95f && pixel.green < 0.1f && pixel.alpha > 0.9f
+                    }
+                    val label = "$pointer at $point expected $center ink=${ink.firstOrNull()}..${ink.lastOrNull()}"
+                    assertEquals(if (panel.collapsed) 34 else 18, ink.size, label)
+                    assertEquals(center.x, (ink.first() + ink.last() + 1) / 2f, 0.5f, label)
+                }
+            }
+            scene.sendPointerEvent(PointerEventType.Release, moves.last(), type = pointer)
+            render(4)
+        }
 
         fun gesture(points: List<Offset>) {
             points.forEachIndexed { index, point ->
@@ -144,6 +201,26 @@ class RevoFloatingPanelTest {
         assertEquals(Offset(200f, 175f), body)
         tap(300, 170)
         assertEquals(Offset(277f, 160f), bubble)
+    }
+
+    @Test
+    fun swatchNeverLagsBehindTheBubbleOrHeaderWhenDraggedAcrossBothEdges() = checkBoth(RevoMotion.Smooth) {
+        // Drag just as the outline appears settled, while the shared element is still animating.
+        // Waiting for the transition to be fully idle masks a second spring following the pointer.
+        tap(200, 90)
+        render(24)
+        assertTrue(panel.collapsed)
+        checkInkOnDrag(
+            Offset(200f, 103f),
+            listOf(Offset(95f, 120f), Offset(28f, 40f), Offset(350f, 60f), Offset(378f, 85f), Offset(205f, 95f)),
+        )
+        tap(205, 95)
+        render(24)
+        assertFalse(panel.collapsed)
+        checkInkOnDrag(
+            body + Offset(100f, -7f),
+            listOf(Offset(130f, 80f), Offset(250f, 115f), Offset(302f, 40f), Offset(180f, 55f)),
+        )
     }
 
     @Test

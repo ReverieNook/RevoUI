@@ -109,6 +109,8 @@
     <string name="simulate_loading">模拟加载</string>
     <string name="light">光影</string>
     <string name="controls_short">组件</string>
+    <string name="catalog_tiny">组件</string>
+    <string name="examples_short">示例</string>
     <string name="glass_navigation">玻璃导航栏</string>
     <string name="light_layers">光效图层</string>
     <string name="all_layers">全部图层</string>
@@ -189,6 +191,7 @@
     <string name="catalog_copy">复制代码</string>
     <string name="catalog_copied">已复制</string>
     <string name="catalog_reset">重置示例</string>
+    <string name="catalog_wrap">代码自动换行</string>
     <string name="catalog_primary">主要</string>
     <string name="catalog_secondary">次要</string>
     <string name="catalog_disabled">禁用</string>
@@ -280,6 +283,23 @@
     <string name="demo_edgereveal">边缘滑入</string>
     <string name="demo_wavereveal">光波揭幕</string>
     <string name="demo_bounce">弹动反馈</string>
+    <string name="demo_panel_element">面板共享元素</string>
+    <string name="demo_flight_host">跨容器发送</string>
+    <string name="demo_spatial">位移弹簧</string>
+    <string name="demo_effects">光色渐变</string>
+    <string name="panel_element_hint">在 RevoFloatingPanel 或 RevoPanelTransition 的两个状态中给同一元素使用相同的 key，把 revoPanelElement 放在尺寸与背景之前</string>
+    <string name="flight_host_hint">用 flightSource 标记起点，插入数据前调用 launchFlight，新条目用同一 key 绑定 flightTarget。sourceClear 用于控制下一条提示何时出现</string>
+    <string name="spatial_hint">durationMillis 指弹簧周期。bounce 为 0 时平稳停靠，增大后会越过终点再回落。图中虚线是目标值</string>
+    <string name="effects_hint">durationMillis 控制渐变时长，适合颜色和透明度。虚线是目标值，曲线始终保持在起点与终点之间</string>
+    <string name="motion_curves">基础曲线</string>
+    <string name="motion_transitions">转场与反馈</string>
+    <string name="motion_period">弹簧周期</string>
+    <string name="motion_fade_time">渐变时长</string>
+    <string name="motion_bounce">回弹</string>
+    <string name="motion_elapsed">%1$d ms</string>
+    <string name="motion_settle">约 %1$d ms 到位</string>
+    <string name="motion_bounded">适合透明度和颜色，平滑到达目标值</string>
+    <string name="motion_still">动效已关闭</string>
     <string name="switch_on">开启</string>
     <string name="switch_off">关闭</string>
     <string name="demo_scrollindicator">滚动条</string>
@@ -381,4 +401,11 @@
     <string name="reverse_stops">反转</string>
     <string name="delete_stop">删除</string>
     <string name="save_as">另存为</string>
+    <string name="motion_lab">动效实验室</string>
+    <string name="motion_compact">收成色球</string>
+    <string name="motion_full">展开调色板</string>
+    <string name="motion_burst">连发三条</string>
+    <string name="motion_send">发送当前颜色</string>
+    <string name="motion_connected">连续衔接</string>
+    <string name="motion_liquid">液态反馈</string>
 </resources>
