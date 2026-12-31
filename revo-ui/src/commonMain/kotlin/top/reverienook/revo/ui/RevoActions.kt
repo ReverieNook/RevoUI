@@ -2,8 +2,6 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -60,7 +58,7 @@ fun RevoIconButton(
     val colors = RevoTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val baseTint = tint ?: if (selected == true) colors.accent else colors.icon
-    val tintColor by animateColorAsState(
+    val tintColor by revoColor(
         baseTint,
         RevoTheme.motion.effects(),
         label = "iconTintCustom",
@@ -70,9 +68,9 @@ fun RevoIconButton(
     } else {
         1f
     }
-    val iconScale by animateFloatAsState(
+    val iconScale by revoFloat(
         targetValue = targetScale,
-        animationSpec = RevoTheme.motion.springSpec(dampingRatio = 0.72f, stiffness = 460f),
+        animationSpec = RevoTheme.motion.spatial(260, bounce = 0.25f),
         label = "icon_select_scale",
     )
     val targetAlpha = when {
@@ -80,7 +78,7 @@ fun RevoIconButton(
         emphasizeColorIconOnSelect && selected != true -> 0.62f
         else -> 1f
     }
-    val iconAlpha by animateFloatAsState(
+    val iconAlpha by revoFloat(
         targetValue = targetAlpha,
         animationSpec = RevoTheme.motion.exitTween(160),
         label = "icon_select_alpha",
@@ -196,11 +194,11 @@ private fun ChipContent(
     val shape = if (filter) CircleShape else RevoSmoothCornerShape(RevoTheme.corners.md)
     val motion = RevoTheme.motion
     val activeFill = lerp(colors.panelHi, colors.accent, 0.22f)
-    val fill by animateColorAsState(
+    val fill by revoColor(
         if (selected) activeFill else colors.panelHi,
         motion.colorSpec(), label = "chipFill",
     )
-    val ink by animateColorAsState(
+    val ink by revoColor(
         if (selected) colors.tintedText(activeFill) else colors.text,
         motion.colorSpec(), label = "chipText",
     )
@@ -218,7 +216,7 @@ private fun ChipContent(
             .controlPadding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val check = animateFloatAsState(if (filter && selected) 1f else 0f, motion.springSnap, label = "chipCheck")
+        val check = revoFloat(if (filter && selected) 1f else 0f, motion.springSnap, label = "chipCheck")
         if (filter) {
             MenuMark(
                 isCheck = true,
@@ -258,9 +256,9 @@ fun RevoColorDot(
 ) {
     val colors = RevoTheme.colors
     val dotInteraction = remember { MutableInteractionSource() }
-    val selectedScale by animateFloatAsState(if (selected) 1.06f else 1f, RevoTheme.motion.springSnap, label = "dotSel")
+    val selectedScale by revoFloat(if (selected) 1.06f else 1f, RevoTheme.motion.springSnap, label = "dotSel")
     val innerShape = RevoTheme.corners.smoothShape((size - 6.dp).coerceAtLeast(0.dp) / 4)
-    val ring by animateColorAsState(
+    val ring by revoColor(
         colors.accentHi.copy(alpha = if (selected) 1f else 0f), RevoTheme.motion.colorSpec(), label = "dotRing",
     )
     Box(
@@ -298,7 +296,7 @@ fun RevoMenuItem(
     val colors = RevoTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
-    val cardBg by animateColorAsState(
+    val cardBg by revoColor(
         targetValue = when {
             RevoTheme.current.dark -> colors.panelHi.copy(alpha = if (isPressed) 0.95f else 0.6f)
             isPressed -> lerp(colors.panelHi, colors.accent, 0.08f)
@@ -307,12 +305,12 @@ fun RevoMenuItem(
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reMenuItemBg",
     )
-    val animatedIconTint by animateColorAsState(
+    val animatedIconTint by revoColor(
         targetValue = if (isPressed) colors.accent else iconColor,
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reMenuItemIcon",
     )
-    val animatedTextColor by animateColorAsState(
+    val animatedTextColor by revoColor(
         targetValue = if (isPressed) colors.accent else textColor,
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reMenuItemText",

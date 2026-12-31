@@ -23,6 +23,8 @@ public final class top/reverienook/revo/ui/LiquidKt {
 	public static synthetic fun pressScale$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSource;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static final fun revoBounce (Landroidx/compose/ui/Modifier;Ljava/lang/Object;FZ)Landroidx/compose/ui/Modifier;
 	public static synthetic fun revoBounce$default (Landroidx/compose/ui/Modifier;Ljava/lang/Object;FZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun revoShake-d8LSEHM (Landroidx/compose/ui/Modifier;Ljava/lang/Object;FZ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun revoShake-d8LSEHM$default (Landroidx/compose/ui/Modifier;Ljava/lang/Object;FZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
 public final class top/reverienook/revo/ui/RevoActionsKt {
@@ -411,6 +413,11 @@ public final class top/reverienook/revo/ui/RevoPanelTransitionKt {
 	public static final fun revoPanelElement (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 }
 
+public final class top/reverienook/revo/ui/RevoPlacementKt {
+	public static final fun revoPlacement (Landroidx/compose/ui/Modifier;ZILandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun revoResize (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment;IZLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
 public final class top/reverienook/revo/ui/RevoProgressKt {
 	public static final fun RevoCircularProgressIndicator-eaDK9VM (Ljava/lang/Float;Landroidx/compose/ui/Modifier;JJLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoLinearProgressIndicator-eaDK9VM (Ljava/lang/Float;Landroidx/compose/ui/Modifier;JJLandroidx/compose/runtime/Composer;II)V
@@ -597,6 +604,10 @@ public final class top/reverienook/revo/ui/RevoStyle {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class top/reverienook/revo/ui/RevoSwapKt {
+	public static final fun RevoSwap-jIwJxvA (Ljava/lang/Object;Landroidx/compose/ui/Modifier;Ltop/reverienook/revo/ui/RevoEdge;FLandroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class top/reverienook/revo/ui/RevoSwipeActionKt {
 	public static final fun RevoSwipeAction (Ltop/reverienook/revo/ui/RevoSwipeSide;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ltop/reverienook/revo/ui/RevoSwipeOption;Ltop/reverienook/revo/ui/RevoSwipeOption;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun RevoSwipeAction (Ltop/reverienook/revo/ui/RevoSwipeSide;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -658,6 +669,21 @@ public final class top/reverienook/revo/ui/RevoTooltipPlacement : java/lang/Enum
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ltop/reverienook/revo/ui/RevoTooltipPlacement;
 	public static fun values ()[Ltop/reverienook/revo/ui/RevoTooltipPlacement;
+}
+
+public final class top/reverienook/revo/ui/RevoTraceBorderKt {
+	public static final fun revoTraceBorder-q9LK7_k (Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;JFLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
+public final class top/reverienook/revo/ui/RevoTrail {
+	public static final field $stable I
+	public final fun getCenter ()F
+	public final fun getHead ()F
+	public final fun getTail ()F
+}
+
+public final class top/reverienook/revo/ui/RevoTrailKt {
+	public static final fun rememberRevoTrail (FIILandroidx/compose/runtime/Composer;II)Ltop/reverienook/revo/ui/RevoTrail;
 }
 
 public final class top/reverienook/revo/ui/RevoWaveRevealKt {

@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/home/SettingsWidgets.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,7 +36,7 @@ fun RevoSettingDropdown(
     val source = remember { MutableInteractionSource() }
     val colors = RevoTheme.colors
     val value = options.getOrNull(selectedIndex) ?: placeholder
-    val tint by animateColorAsState(
+    val tint by revoColor(
         when {
             !active -> colors.subText.copy(alpha = 0.5f)
             expanded -> colors.accent
@@ -57,10 +56,9 @@ fun RevoSettingDropdown(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (value.isNotBlank()) {
-                    Text(
-                        value, Modifier.weight(1f, fill = false), color = tint, fontSize = 13.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    RevoSwap(value, Modifier.weight(1f, fill = false), contentAlignment = Alignment.CenterEnd) {
+                        Text(it, color = tint, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 RevoChevronIcon(expanded, tint = tint, size = 16.dp)
             }

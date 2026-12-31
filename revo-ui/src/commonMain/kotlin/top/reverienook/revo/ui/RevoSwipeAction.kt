@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -91,9 +89,7 @@ fun RevoSwipeAction(
     }
     var drag by remember(revealed, startWidth, endWidth, rtl) { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onRevealChange)
-    val offset by animateFloatAsState(
-        drag ?: target, if (drag != null) snap() else RevoTheme.motion.spatial(240), label = "swipeReveal",
-    )
+    val offset by revoPosition(drag ?: target, drag != null, "swipeReveal", period = 240, threshold = 0.1f)
     fun invoke(option: RevoSwipeOption) {
         change(RevoSwipeSide.Closed)
         option.onClick()

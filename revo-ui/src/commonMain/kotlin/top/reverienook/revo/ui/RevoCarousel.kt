@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
@@ -153,6 +151,7 @@ fun RevoPageIndicator(state: PagerState, modifier: Modifier = Modifier) {
     val visible = minOf(7, count)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val colors = RevoTheme.colors
+    val stretch = RevoTheme.motion != RevoMotion.Off
     Canvas(modifier.size((visible * 16 + 12).dp, 16.dp)) {
         val spacing = size.width / (visible + 0.75f)
         val radius = minOf(spacing * 0.2f, size.height / 2f)
@@ -164,7 +163,9 @@ fun RevoPageIndicator(state: PagerState, modifier: Modifier = Modifier) {
         repeat(visible) { i ->
             drawCircle(colors.subText.copy(alpha = 0.32f), radius, Offset(centerX(i.toFloat()), center.y))
         }
-        val half = spacing * 0.62f
+        // Stretch between stops without adding a second animation behind the moving pager.
+        val phase = if (stretch) page % 1f else 0f
+        val half = spacing * (0.62f + 4f * phase * (1f - phase) * 0.24f)
         drawRoundRect(
             colors.accent, Offset(centerX(index) - half, center.y - radius),
             Size(half * 2f, radius * 2f), CornerRadius(radius),
@@ -190,7 +191,7 @@ fun RevoTabRow(
                 val source = remember { MutableInteractionSource() }
                 val focused by source.collectIsFocusedAsState()
                 val current = index == selected
-                val tint by animateColorAsState(
+                val tint by revoColor(
                     if (current) colors.accent else colors.subText, motion.colorSpec(), label = "tabInk",
                 )
                 Box(
@@ -219,22 +220,14 @@ fun RevoTabRow(
 
 @Composable
 private fun BoxScope.TabUnderline(count: Int, selected: Int) {
-    val motion = RevoTheme.motion
     val color = RevoTheme.colors.accent
-    val target = selected.toFloat()
-    // 两端追同一个目标，弹簧响应差决定伸长量，连续切换时沿用各自的位置和速度
-    val head by animateFloatAsState(
-        target, motion.spatial(210, visibilityThreshold = 0.0005f), label = "tabHead",
-    )
-    val tail by animateFloatAsState(
-        target, motion.spatial(355, visibilityThreshold = 0.0005f), label = "tabTail",
-    )
+    val trail = rememberRevoTrail(selected.toFloat())
     Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)) {
         val width = size.width / count
         val half = minOf(18.dp.toPx(), width * 0.3f)
         fun centerOf(index: Float) = ((index + 0.5f) * width).coerceIn(half, size.width - half)
-        val a = centerOf(if (motion == RevoMotion.Off) target else head)
-        val b = centerOf(if (motion == RevoMotion.Off) target else tail)
+        val a = centerOf(trail.head)
+        val b = centerOf(trail.tail)
         val start = minOf(a, b) - half
         val end = maxOf(a, b) + half
         val left = if (layoutDirection == LayoutDirection.Rtl) size.width - end else start

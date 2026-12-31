@@ -7,6 +7,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -160,14 +163,24 @@ fun RevoAnimatedNumber(
         return
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        // Share the transition across columns. Leading places enter from zero width and
+        // stay mounted until the outgoing digit (or minus sign) has finished rolling away.
+        val counter = updateTransition(value, label = "revoCounter")
+        val places = maxOf(number.length, counter.currentState.toString().length)
         Row(semantics, verticalAlignment = Alignment.CenterVertically) {
-            for (place in number.indices.reversed()) {
+            for (place in places - 1 downTo 0) {
                 key(place) {
-                    AnimatedContent(
-                        targetState = value,
-                        modifier = Modifier.clipToBounds(),
+                    val width = counter.animateFloat(
+                        transitionSpec = { motion.spatial(245) }, label = "placeWidth",
+                    ) { if (place < it.toString().length) 1f else 0f }
+                    counter.AnimatedContent(
+                        modifier = Modifier.clipToBounds().layout { measurable, constraints ->
+                            val digit = measurable.measure(constraints)
+                            val w = (digit.width * width.value.coerceIn(0f, 1f)).roundToInt()
+                            layout(w, digit.height) { digit.placeRelative(w - digit.width, 0) }
+                        },
                         contentKey = { it.toString().digitFromRight(place) },
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.CenterEnd,
                         transitionSpec = {
                             val sign = if (targetState > initialState) 1 else -1
                             val enter = slideInVertically(motion.spatial(300)) { it * sign } +
@@ -176,7 +189,6 @@ fun RevoAnimatedNumber(
                                 fadeOut(motion.effects(110))
                             (enter togetherWith exit).using(null)
                         },
-                        label = "rollingDigit",
                     ) { target ->
                         val char = target.toString().digitFromRight(place)
                         if (char != null) Text(char.toString(), color = color, style = style, maxLines = 1)

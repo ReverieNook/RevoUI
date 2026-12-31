@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
@@ -111,9 +110,9 @@ internal fun Modifier.fieldInteractions(
 @Composable
 internal fun fieldEdge(source: MutableInteractionSource, enabled: Boolean, focused: Boolean): Color {
     val hovered by source.collectIsHoveredAsState()
-    return animateColorAsState(
+    return revoColor(
         RevoTheme.colors.accent.copy(alpha = when {
-            enabled && focused -> 1f
+            enabled && focused -> 0.42f
             enabled && hovered -> 0.35f
             else -> 0f
         }),
@@ -144,12 +143,12 @@ fun RevoTextInput(
     val lines = maxLines.coerceAtLeast(1)
     val singleLine = lines == 1
     val caption = label?.takeIf { it.isNotBlank() }
-    val surface by animateColorAsState(
+    val surface by revoColor(
         if (enabled) colors.fieldSurface(focused) else colors.panelHi.copy(alpha = 0.5f),
         motion.colorSpec(), label = "inputSurface",
     )
     val edge = fieldEdge(source, enabled, focused)
-    val detail by animateColorAsState(
+    val detail by revoColor(
         when {
             !enabled -> colors.subText.copy(alpha = 0.6f)
             focused -> colors.accent
@@ -183,6 +182,7 @@ fun RevoTextInput(
             Modifier.fillMaxWidth()
                 .heightIn(min = if (caption == null) 44.dp else LabeledFieldHeight)
                 .clip(shape).background(surface).border(1.dp, edge, shape)
+                .revoTraceBorder(enabled && focused, shape, width = 1.dp)
                 .padding(start = 14.dp, end = if (trailingIcon == null) 14.dp else 6.dp),
             verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
         ) {

@@ -58,6 +58,60 @@ class ComponentCatalogTest {
     }
 
     @Test
+    fun embeddedMotionLinksAndSnippetsUseTheActualCurrentSelection() {
+        val entries = Component.entries
+        for (entry in entries) {
+            val links = entry.motionExamples
+            assertEquals(links.distinct(), links, entry.api)
+            assertTrue(links.all { it != entry && it.group == ComponentGroup.Motion }, entry.api)
+        }
+        assertEquals(listOf(Component.Trail, Component.Swap), Component.Pagination.motionExamples)
+        assertTrue(Component.Resize in Component.Panel.motionExamples)
+        assertTrue(Component.TraceBorder in Component.TextInput.motionExamples)
+        assertTrue(Component.Shake in Component.NumberInput.motionExamples)
+        assertTrue(Component.Placement in Component.SettingGroup.motionExamples)
+        assertTrue("headMillis = 195, tailMillis = 305" in Component.Trail.motionSampleFor(Component.Pagination))
+        val spring = Component.Spatial.motionSampleFor(Component.Switch)
+        assertTrue("durationMillis = 276" in spring && "bounce = 0.32f" in spring)
+        assertTrue("distance = 3.dp" in Component.Shake.motionSampleFor(Component.NumberInput))
+        assertTrue("val period = 225" in Component.Placement.motionSampleFor(Component.ColorGrid))
+        assertEquals(6, advancedMotions.distinct().size)
+        for (entry in advancedMotions) {
+            assertTrue(entries.any { entry in it.motionExamples }, entry.api)
+            val code = advancedMotionSnippet(entry, 1, listOf(2, 0, 1))
+            val highlighted = entry.highlightCalls(code, Color.Blue)
+            val tokens = highlighted.spanStyles.map { code.substring(it.start, it.end) }
+            assertTrue(entry.api.substringAfterLast('.') in tokens, entry.api)
+            when (entry) {
+                Component.Placement -> assertTrue("listOf(3, 1, 2)" in code && "key" in tokens)
+                Component.Resize -> assertTrue("mutableStateOf(true)" in code && "alignment" in tokens)
+                Component.Trail -> assertTrue(listOf("head", "tail", "center").all { it in tokens })
+                else -> assertTrue("mutableIntStateOf(1)" in code)
+            }
+        }
+    }
+
+    @Test
+    fun linkedCurvesMatchTheirGalleryExamplesAndControls() {
+        fun checkPeriod(entry: Component, parameter: String) {
+            val start = entry.sample.substringAfter("$parameter = ")
+            val period = start.takeWhile { it.isDigit() }.toInt()
+            assertTrue(Component.Spatial in entry.motionExamples)
+            val curve = Component.Spatial.motionSampleFor(entry)
+            assertTrue("durationMillis = $period," in curve, entry.api)
+        }
+        checkPeriod(Component.Placement, "period")
+        checkPeriod(Component.Trail, "headMillis")
+        checkPeriod(Component.Resize, "durationMillis")
+        assertEquals(listOf(Component.Spatial), Component.TraceBorder.motionExamples)
+        assertTrue("durationMillis = 160" in Component.Effects.motionSampleFor(Component.Switch))
+        assertTrue("strength = 0.06f" in Component.Bounce.motionSampleFor(Component.Badge))
+        assertTrue("strength = 0.14f" in Component.Bounce.motionSampleFor(Component.Checkbox))
+        assertTrue("radius = 18.dp" in Component.Highlight.motionSampleFor(Component.IconButton))
+        assertTrue("pressGrow(source, 0.03f)" in Component.Highlight.motionSampleFor(Component.Button))
+    }
+
+    @Test
     fun everyPreviewFitsInACompactCard() {
         checkPreviews(dark = false, fontScale = 1f)
         checkPreviews(dark = true, fontScale = 1.3f)

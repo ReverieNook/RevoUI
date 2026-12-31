@@ -73,8 +73,10 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
             else -> ""
         }
         label.contains(term, ignoreCase = true) || entry.api.contains(term, ignoreCase = true) ||
-            alias.contains(term, ignoreCase = true) || entry.relatedApis.any { it.contains(term, ignoreCase = true) }
+            alias.contains(term, ignoreCase = true) || entry.relatedApis.any { it.contains(term, ignoreCase = true) } ||
+            entry.motionExamples.any { it.api.contains(term, ignoreCase = true) }
     }
+    val ordered = if (term.isEmpty()) matches else matches.sortedBy { !it.api.contains(term, ignoreCase = true) }
     Column(modifier.fillMaxWidth()) {
         CatalogToolbar(
             query, { query = it; grid.requestScrollToItem(0) },
@@ -94,8 +96,8 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
                 },
             )
         } else {
-            val heights = remember(matches, wide) {
-                if (wide) List(matches.size) { mutableIntStateOf(0) } else emptyList()
+            val heights = remember(ordered, wide) {
+                if (wide) List(ordered.size) { mutableIntStateOf(0) } else emptyList()
             }
             Box(Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
@@ -106,7 +108,7 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    itemsIndexed(matches, key = { _, entry -> entry.name }) { index, entry ->
+                    itemsIndexed(ordered, key = { _, entry -> entry.name }) { index, entry ->
                         val neighbor = heights.getOrNull(index xor 1)
                         val preview = if (neighbor == null) Modifier else Modifier.pairHeight(heights[index], neighbor)
                         SampleCard(entry, feedback, preview)
@@ -121,7 +123,8 @@ internal fun ComponentCatalog(wide: Boolean, feedback: RevoSnackbarHostState, mo
 // Standalone filters sit directly on the page. Give them the same light backing as the samples.
 @Composable
 internal fun Modifier.toolbarPanel(): Modifier =
-    if (RevoTheme.current.dark) this else background(RevoTheme.colors.panel, RevoTheme.current.smoothCardShape).padding(8.dp)
+    if (RevoTheme.current.dark) this
+    else background(RevoTheme.colors.panel, RevoTheme.current.smoothCardShape).padding(8.dp)
 
 @Composable
 private fun CatalogToolbar(
@@ -186,7 +189,7 @@ private fun CatalogToolbar(
 }
 
 // Report the natural height inside the extra space so a collapsed preview can shrink its row again.
-private fun Modifier.pairHeight(own: MutableIntState, neighbor: IntState): Modifier =
+internal fun Modifier.pairHeight(own: MutableIntState, neighbor: IntState): Modifier =
     layout { measurable, constraints ->
         val preview = measurable.measure(constraints)
         val height = maxOf(preview.height, neighbor.intValue).coerceAtMost(constraints.maxHeight)
@@ -197,6 +200,10 @@ private fun Modifier.pairHeight(own: MutableIntState, neighbor: IntState): Modif
 private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState, preview: Modifier) {
     if (entry == Component.Spatial || entry == Component.Effects) {
         MotionCurveCard(entry, preview = preview)
+        return
+    }
+    if (entry in advancedMotions) {
+        AdvancedMotionCard(entry, preview = preview)
         return
     }
     var revision by rememberSaveable { mutableIntStateOf(0) }
@@ -220,13 +227,18 @@ internal fun ApiHeader(
     sample: () -> String = { entry.sample },
 ) {
     var code by remember(entry) { mutableStateOf(false) }
+    var detail by remember(entry) { mutableStateOf(entry) }
+    fun open() {
+        detail = entry
+        code = true
+    }
     val showCode = stringResource(Res.string.catalog_code, title)
     Row(
         modifier.fillMaxWidth().padding(start = 18.dp, top = 12.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.weight(1f).clickable(onClickLabel = showCode) { code = true },
+            Modifier.weight(1f).clickable(onClickLabel = showCode, onClick = ::open),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(title, fontSize = 16.sp, color = RevoTheme.colors.text, fontWeight = FontWeight.SemiBold)
@@ -239,21 +251,28 @@ internal fun ApiHeader(
                 maxLines = 1,
             )
         }
-        RevoIconButton(showCode, { code = true }) { tint, size ->
+        RevoIconButton(showCode, ::open) { tint, size ->
             Icon(painterResource(Res.drawable.ic_code), null, Modifier.size(size), tint)
         }
     }
     RevoPanel(
-        code, entry.api, stringResource(Res.string.close), { code = false }, modifier = Modifier.width(840.dp),
+        code, detail.api, stringResource(Res.string.close), { code = false }, modifier = Modifier.width(840.dp),
     ) {
         val reset: (() -> Unit)? = onReset?.let { action -> { action(); code = false } }
-        CodePanel(entry, sample(), reset)
+        val source = if (entry == detail) sample() else detail.motionSampleFor(entry)
+        CodePanel(entry, detail, source, if (entry == detail) reset else null) { detail = it }
     }
 }
 
 @Suppress("DEPRECATION")
 @Composable
-private fun CodePanel(entry: Component, sample: String, onReset: (() -> Unit)?) {
+private fun CodePanel(
+    origin: Component,
+    entry: Component,
+    sample: String,
+    onReset: (() -> Unit)?,
+    onSelect: (Component) -> Unit,
+) {
     val clipboard = LocalClipboardManager.current
     var copied by remember(sample) { mutableStateOf(false) }
     var wrap by remember { mutableStateOf(true) }
@@ -287,19 +306,46 @@ private fun CodePanel(entry: Component, sample: String, onReset: (() -> Unit)?) 
         }
     }
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().verticalScroll(key(entry) { rememberScrollState() })
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val linked = origin.motionExamples
+        if (linked.isNotEmpty()) {
+            Text(stringResource(Res.string.motion_used), color = catalogCaptionColor(), fontSize = 12.sp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (item in listOf(origin) + linked) {
+                    RevoChip(item.api, { onSelect(item) }, selected = entry == item)
+                }
+            }
+        }
         val hint = when (entry) {
+            Component.Trail -> Res.string.trail_hint
+            Component.Swap -> Res.string.swap_hint
+            Component.Placement -> Res.string.placement_hint
+            Component.Resize -> Res.string.resize_hint
+            Component.TraceBorder -> Res.string.trace_border_hint
+            Component.Shake -> Res.string.shake_hint
             Component.PanelElement -> Res.string.panel_element_hint
             Component.FlightHost -> Res.string.flight_host_hint
-            Component.Spatial -> Res.string.spatial_hint
-            Component.Effects -> Res.string.effects_hint
+            Component.Spatial -> when (origin) {
+                Component.Spatial -> Res.string.spatial_hint
+                Component.Switch -> Res.string.switch_spatial_hint
+                else -> Res.string.control_spatial_hint
+            }
+            Component.Effects -> when (origin) {
+                Component.Effects -> Res.string.effects_hint
+                Component.Switch -> Res.string.switch_effects_hint
+                else -> Res.string.control_effects_hint
+            }
             else -> Res.string.catalog_code_hint
         }
         Text(stringResource(hint), fontSize = 13.sp, color = catalogCaptionColor())
         SelectionContainer {
-            val scroll = rememberScrollState()
+            val scroll = key(entry) { rememberScrollState() }
             Text(
                 display,
                 Modifier.fillMaxWidth().background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md))

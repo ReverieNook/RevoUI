@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/painting/panels/{ColorWheelPage,ColorComponents}.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -67,9 +66,9 @@ fun RevoHsvPicker(
     val end by rememberUpdatedState(onInteractionEnd)
     var picking by remember { mutableStateOf(false) }
     val compare = previousColor?.takeUnless { it == Color.Unspecified }
-    val progress by animateFloatAsState(
+    val progress by revoFloat(
         targetValue = if (picking && compare != null) 1f else 0f,
-        animationSpec = RevoTheme.motion.springSpec(0.72f, 620f),
+        animationSpec = RevoTheme.motion.spatial(225, bounce = 0.24f),
         label = "hsvPreview",
     )
     val mask = shape.mask()

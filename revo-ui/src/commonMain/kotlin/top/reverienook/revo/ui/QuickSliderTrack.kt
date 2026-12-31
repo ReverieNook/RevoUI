@@ -2,20 +2,17 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -60,44 +57,38 @@ internal fun BoxScope.QuickSliderTrack(
     val motion = RevoTheme.motion
     val colors = RevoTheme.colors
     val dark = RevoTheme.current.dark
-    val position by animateFloatAsState(
-        fraction, if (dragging) snap() else motion.spatial(220), label = "quickPosition",
-    )
-    val grow by animateFloatAsState(
+    val position by revoPosition(fraction, dragging, "quickPosition")
+    val grow by revoFloat(
         when {
             dragging -> 1.06f
             hovered -> 1.035f
             else -> 1f
         },
-        motion.springSpec(0.68f, 480f), label = "quickGrow",
+        motion.spatial(245, bounce = 0.27f), label = "quickGrow",
     )
-    val stretch by animateFloatAsState(
+    val stretch by revoFloat(
         if (dragging) (speed * 0.9f).coerceIn(0f, 14f) else 0f,
-        motion.springSpec(0.70f, 560f), label = "quickStretch",
+        motion.spatial(200, bounce = 0.16f), label = "quickStretch",
     )
     val knob = knobDiameter(thickness)
-    val length by animateFloatAsState(
-        when (style) {
-            PillKnob -> if (dragging) knob + 1.5f + stretch * 0.55f else knob
-            Capy -> if (dragging) 8f + stretch * 0.45f else CapyThumb
-            PillFill -> 0f
-            Classic -> if (dragging) 10f + stretch else 3.5f
-        },
-        motion.springSpec(0.68f, 480f), label = "thumbLength",
+    val pressure by revoFloat(
+        if (dragging) 1f else 0f, motion.spatial(245, bounce = 0.27f), label = "quickPressure",
     )
-    val breadth by animateFloatAsState(
-        when (style) {
-            PillKnob -> if (dragging) (knob + 1.5f - stretch * 0.14f).coerceAtLeast(12f) else knob
-            Capy -> {
-                val base = (thickness - 3f).coerceAtLeast(16f)
-                if (dragging) (base + 2f - stretch * 0.12f).coerceAtLeast(14f) else base
-            }
-            PillFill -> 0f
-            Classic -> if (dragging) (thickness + 2f - stretch * 0.35f).coerceAtLeast(10f) else thickness - 2f
-        },
-        motion.springSpec(0.68f, 480f), label = "thumbBreadth",
-    )
-    val alpha by animateFloatAsState(
+    // Speed and pressure are independent inputs. Feeding one animated value into
+    // a second spring used to lag behind rapid reversals and recompose the entire track.
+    fun length(): Float = when (style) {
+        PillKnob -> knob + pressure * 1.5f + stretch * 0.55f
+        Capy -> CapyThumb + pressure * (8f - CapyThumb) + stretch * 0.45f
+        PillFill -> 0f
+        Classic -> 3.5f + pressure * 6.5f + stretch
+    }
+    fun breadth(): Float = when (style) {
+        PillKnob -> (knob + pressure * 1.5f - stretch * 0.14f).coerceAtLeast(12f)
+        Capy -> ((thickness - 3f).coerceAtLeast(16f) + pressure * 2f - stretch * 0.12f).coerceAtLeast(14f)
+        PillFill -> 0f
+        Classic -> (thickness - 2f + pressure * 4f - stretch * 0.35f).coerceAtLeast(10f)
+    }
+    val alpha by revoFloat(
         when (style) {
             Capy -> if (dragging) 0.98f else 0.92f
             PillKnob -> if (dragging) 0.98f else 0.90f
@@ -108,9 +99,7 @@ internal fun BoxScope.QuickSliderTrack(
 
     BoxWithConstraints(Modifier.matchParentSize().trackAxis(vertical), contentAlignment = Alignment.Center) {
         val axis = maxWidth.value
-        val f = position.unitFraction()
-        val thumbWidth = length.coerceIn(0f, axis)
-        val fill = style.fillFraction(f, axis, thumbWidth)
+        val fill = { style.fillFraction(position, axis, length().coerceIn(0f, axis)) }
         val track = Modifier.fillMaxWidth().height(thickness.dp).graphicsLayer { scaleY = grow }
         if (style == Capy) {
             CapyRail(track.padding(horizontal = 2.dp), fill, tapered)
@@ -119,17 +108,14 @@ internal fun BoxScope.QuickSliderTrack(
             val background = if (dark) Color.Black.copy(alpha = 0.25f) else colors.panelHi
             val edge = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
             val inner = if (style == PillFill) Modifier.padding(PillPadding.dp).clip(CircleShape) else Modifier
-            val fillColor = if (style == PillFill) {
-                lerp(colors.accent, colors.text, if (dragging) 0.30f else 0.20f)
-                    .copy(alpha = if (dragging) 0.96f else 0.86f)
-            } else {
-                colors.accent.copy(alpha = 0.24f)
-            }
             Box(track.clip(shape).background(background).border(0.5.dp, edge, shape).then(inner)) {
-                Box(
-                    Modifier.fillMaxHeight().fillMaxWidth(fill).align(AbsoluteAlignment.CenterLeft)
-                        .background(fillColor),
-                )
+                Spacer(Modifier.matchParentSize().drawBehind {
+                    val ink = if (style == PillFill) {
+                        val amount = pressure.revoFraction() * 0.10f
+                        lerp(colors.accent, colors.text, 0.20f + amount).copy(alpha = 0.86f + amount)
+                    } else colors.accent.copy(alpha = 0.24f)
+                    drawRect(ink, size = Size(size.width * fill(), size.height))
+                })
             }
         }
         if (style != PillFill) {
@@ -139,19 +125,31 @@ internal fun BoxScope.QuickSliderTrack(
                 Capy -> 0.20f
                 else -> 0.45f
             }
-            val travel = (axis - thumbWidth - 2f * style.thumbPadding).coerceAtLeast(0f)
-            Box(
-                Modifier.graphicsLayer { translationX = ((f - 0.5f) * travel).dp.toPx() }
-                    .size(thumbWidth.dp, breadth.coerceAtLeast(0f).dp)
-                    .shadow(if (dragging) 3.5.dp else 1.5.dp, shape, spotColor = Color.Black.copy(alpha = 0.22f))
-                    .background(lerp(colors.text, colors.accent, tint).copy(alpha = alpha), shape),
+            val ink = lerp(colors.text, colors.accent, tint)
+            Spacer(
+                Modifier.layout { child, constraints ->
+                    val w = length().dp.roundToPx().coerceIn(0, constraints.maxWidth)
+                    val h = breadth().dp.roundToPx().coerceIn(0, constraints.maxHeight)
+                    val thumb = child.measure(Constraints.fixed(w, h))
+                    val room = constraints.maxWidth - w
+                    val travel = (room - (2f * style.thumbPadding).dp.toPx()).coerceAtLeast(0f)
+                    layout(constraints.maxWidth, h) {
+                        thumb.placeWithLayer(0, 0) {
+                            translationX = room * 0.5f + (position.unitFraction() - 0.5f) * travel
+                            shadowElevation = (1.5f + 2f * pressure).dp.toPx().coerceAtLeast(0f)
+                            spotShadowColor = Color.Black.copy(alpha = 0.22f)
+                            this.shape = shape
+                            clip = true
+                        }
+                    }
+                }.drawBehind { drawRect(ink, alpha = alpha) },
             )
         }
     }
 }
 
 @Composable
-private fun CapyRail(modifier: Modifier, fill: Float, tapered: Boolean) {
+private fun CapyRail(modifier: Modifier, fill: () -> Float, tapered: Boolean) {
     val colors = RevoTheme.colors
     val dark = RevoTheme.current.dark
     Spacer(
@@ -172,8 +170,9 @@ private fun CapyRail(modifier: Modifier, fill: Float, tapered: Boolean) {
                 val base = if (dark) Color.White.copy(alpha = 0.24f) else colors.panelHi
                 onDrawBehind {
                     drawPath(path, base)
-                    if (fill > 0f) {
-                        clipPath(path) { drawRect(colors.accent.copy(alpha = 0.42f), size = Size(w * fill, h)) }
+                    val amount = fill()
+                    if (amount > 0f) {
+                        clipPath(path) { drawRect(colors.accent.copy(alpha = 0.42f), size = Size(w * amount, h)) }
                     }
                 }
             } else {

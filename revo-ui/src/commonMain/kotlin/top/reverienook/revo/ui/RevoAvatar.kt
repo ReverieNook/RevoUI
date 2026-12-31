@@ -55,14 +55,16 @@ fun RevoAvatar(
         if (image != null) {
             image()
         } else {
-            BasicText(
-                initials, Modifier.padding(end = LocalAvatarOverlap.current).fillMaxWidth(0.8f), maxLines = 1,
-                style = TextStyle(
-                    color = colors.tintedText(fill, tint), fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center, fontFeatureSettings = "tnum",
-                ),
-                autoSize = TextAutoSize.StepBased(6.sp, maxOf(6f, size.value * 0.40f).sp),
-            )
+            RevoSwap(initials, distance = 5.dp, contentAlignment = Alignment.Center) { label ->
+                BasicText(
+                    label, Modifier.padding(end = LocalAvatarOverlap.current).fillMaxWidth(0.8f), maxLines = 1,
+                    style = TextStyle(
+                        color = colors.tintedText(fill, tint), fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center, fontFeatureSettings = "tnum",
+                    ),
+                    autoSize = TextAutoSize.StepBased(6.sp, maxOf(6f, size.value * 0.40f).sp),
+                )
+            }
         }
     }
 }

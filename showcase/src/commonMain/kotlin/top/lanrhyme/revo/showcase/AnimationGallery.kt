@@ -42,7 +42,6 @@ internal fun AnimationGallery(
     var expanded by rememberSaveable { mutableStateOf(true) }
     var edge by rememberSaveable { mutableStateOf(RevoEdge.Bottom) }
     var loading by rememberSaveable { mutableStateOf(true) }
-    var count by rememberSaveable { mutableIntStateOf(99) }
     val origins = listOf(
         Res.string.from_sun to sunCenter(SunHeight),
         Res.string.center to Offset(0.5f, 0.5f),
@@ -66,7 +65,7 @@ internal fun AnimationGallery(
     val examples: @Composable () -> Unit = {
         StaggeredCards(edge) { edge = it }
         Spacer(Modifier.height(20.dp))
-        NumberDemo(count) { count = it }
+        NumberDemo()
         Spacer(Modifier.height(20.dp))
         RevoSettingCard {
             ApiHeader(Component.LoadingDots, title = stringResource(Res.string.pulsing_dots)) {
@@ -74,10 +73,9 @@ internal fun AnimationGallery(
             }
             val status = stringResource(if (loading) Res.string.loading else Res.string.completed)
             RevoSettingRow(status, Modifier.heightIn(min = 74.dp)) {
-                if (loading) {
-                    GalleryLoadingDots(preview)
-                } else {
-                    Icon(
+                RevoSwap(loading, contentAlignment = Alignment.Center) { active ->
+                    if (active) GalleryLoadingDots(preview)
+                    else Icon(
                         painterResource(Res.drawable.ic_check), null, Modifier.size(22.dp),
                         tint = RevoTheme.colors.accent,
                     )
@@ -102,6 +100,9 @@ internal fun AnimationGallery(
         Spacer(Modifier.height(16.dp))
         MotionCurveCard(Component.Effects)
     }
+    Spacer(Modifier.height(20.dp))
+    Title(Res.string.motion_advanced)
+    AdvancedMotionGallery(wide)
     Spacer(Modifier.height(20.dp))
     Title(Res.string.motion_transitions)
     if (wide) {
@@ -222,7 +223,8 @@ private fun StaggeredCards(edge: RevoEdge, onSelect: (RevoEdge) -> Unit) {
 }
 
 @Composable
-private fun NumberDemo(count: Int, onChange: (Int) -> Unit) {
+private fun NumberDemo() {
+    var count by rememberSaveable { mutableIntStateOf(99) }
     val colors = RevoTheme.colors
     val label = stringResource(Res.string.number_range)
     @Composable
@@ -231,14 +233,14 @@ private fun NumberDemo(count: Int, onChange: (Int) -> Unit) {
         val description = stringResource(if (add) Res.string.increase else Res.string.decrease)
         val icon = if (add) Res.drawable.ic_plus else Res.drawable.ic_minus
         RevoIconButton(
-            description, { onChange((count + step).coerceIn(0, 200)) },
+            description, { count = (count + step).coerceIn(0, 200) },
             Modifier.background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md)),
             enabled = count + step in 0..200,
         ) { tint, size -> Icon(painterResource(icon), null, Modifier.size(size), tint) }
     }
     RevoSettingCard {
         ApiHeader(
-            Component.AnimatedNumber, title = stringResource(Res.string.rolling_digits), onReset = { onChange(99) },
+            Component.AnimatedNumber, title = stringResource(Res.string.rolling_digits), onReset = { count = 99 },
         ) { numberSnippet(count) }
         Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
@@ -256,7 +258,7 @@ private fun NumberDemo(count: Int, onChange: (Int) -> Unit) {
                 Spacer(Modifier.weight(0.3f))
             }
             RevoSlider(
-                count.toFloat(), { onChange(it.roundToInt()) }, Modifier.semantics { contentDescription = label },
+                count.toFloat(), { count = it.roundToInt() }, Modifier.semantics { contentDescription = label },
                 valueRange = 0f..200f,
             )
             Text(stringResource(Res.string.roll_hint), fontSize = 13.sp, color = colors.subText)

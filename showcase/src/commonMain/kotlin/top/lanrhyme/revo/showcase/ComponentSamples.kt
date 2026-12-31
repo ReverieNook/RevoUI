@@ -105,6 +105,8 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.PanelElement -> PanelElementSample()
         Component.FlightHost -> FlightSample()
         Component.Spatial, Component.Effects -> MotionCurveCard(entry)
+        Component.Trail, Component.Swap, Component.Placement, Component.Resize,
+        Component.Shake, Component.TraceBorder -> AdvancedMotionCard(entry)
         Component.GlassBorder -> GlassBorderSample()
         Component.MenuItem -> MenuItemSample()
         Component.RadioRow -> RadioRowSample()
@@ -450,9 +452,13 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.SettingGroup -> {
             var on by rememberSaveable { mutableStateOf(true) }
             Box(Modifier.background(colors.bg, RevoTheme.current.smoothCardShape).padding(5.dp)) {
-                RevoSettingGroup(stringResource(Res.string.settings_card)) {
-                    item { RevoSettingSwitch(stringResource(Res.string.sun), on, { on = it }) }
-                    if (on) item { RevoSettingValue(stringResource(Res.string.sun_size), "50%") }
+                RevoSettingGroup(stringResource(Res.string.settings_card), Modifier.revoResize()) {
+                    item(key = "sun") { RevoSettingSwitch(stringResource(Res.string.sun), on, { on = it }) }
+                    if (on) item(key = "size") { RevoSettingValue(stringResource(Res.string.sun_size), "50%") }
+                    item(key = "sky", highlighted = !on) {
+                        val sky = stringResource(if (on) Res.string.day else Res.string.night)
+                        RevoSettingValue(stringResource(Res.string.sky), sky)
+                    }
                 }
             }
         }
@@ -478,11 +484,23 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.LinearProgressIndicator, Component.CircularProgressIndicator -> {
             var busy by rememberSaveable { mutableStateOf(false) }
-            val value = if (busy && LocalPageActive.current.value) null else 0.6f
-            Samples {
-                if (entry == Component.LinearProgressIndicator) RevoLinearProgressIndicator(value, Modifier.weight(1f))
+            var step by rememberSaveable { mutableIntStateOf(3) }
+            val value = if (busy && LocalPageActive.current.value) null else step / 5f
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (entry == Component.LinearProgressIndicator) RevoLinearProgressIndicator(value)
                 else RevoCircularProgressIndicator(value)
-                RevoChip(stringResource(Res.string.indeterminate), { busy = !busy }, selected = busy)
+                Samples {
+                    RevoIconButton(
+                        stringResource(Res.string.progress_next), { step = (step + 1) % 6 }, enabled = !busy,
+                    ) { tint, size ->
+                        Icon(painterResource(Res.drawable.ic_plus), null, Modifier.size(size), tint)
+                    }
+                    if (!busy) RevoSwap(step) { Text(stringResource(Res.string.progress_value, it * 20)) }
+                    RevoChip(stringResource(Res.string.indeterminate), { busy = !busy }, selected = busy)
+                }
             }
         }
         Component.Skeleton -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -510,7 +528,9 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 )
             } else if (!dialog) {
                 RevoPanel(open, title, stringResource(Res.string.close), { open = false }) {
-                    Landscape(Modifier.fillMaxWidth().padding(16.dp).height(180.dp).clip(RevoTheme.current.smoothCardShape))
+                    Landscape(
+                        Modifier.fillMaxWidth().padding(16.dp).height(180.dp).clip(RevoTheme.current.smoothCardShape),
+                    )
                 }
             }
         }
@@ -535,7 +555,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.Bounce -> {
             var pulse by rememberSaveable { mutableIntStateOf(0) }
             Samples {
-                Box(Modifier.revoBounce(pulse, strength = 0.22f)) { RevoMark() }
+                Box(Modifier.revoBounce(pulse, strength = DemoBounceStrength)) { RevoMark() }
                 RevoButton({ pulse++ }) { Text(stringResource(Res.string.catalog_bounce)) }
             }
         }

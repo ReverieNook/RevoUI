@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/components/ReScrollIndicator.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -630,20 +629,20 @@ private fun RevoScrollIndicatorCore(
     )
     val thumbLengthDp = with(density) { thumbLengthPx.toDp() }
 
-    val alpha by animateFloatAsState(
+    val alpha by revoFloat(
         targetValue = if (isVisible && canScroll) 1f else 0f,
         animationSpec = motion.exitTween(if (isVisible) 200 else 380),
         label = "ScrollAlpha",
     )
     if (!canScroll || (alpha <= 0.01f && !isVisible && !isInteracting)) return
 
-    val scale by animateFloatAsState(
+    val scale by revoFloat(
         targetValue = when {
             isInteracting -> 1.2f
             hovered -> 1.12f
             else -> 1f
         },
-        animationSpec = motion.springSpec(dampingRatio = 0.9f, stiffness = 600f),
+        animationSpec = motion.spatial(225, bounce = 0.10f),
         label = "ScrollExpand",
     )
     val trackWidth = 7.dp

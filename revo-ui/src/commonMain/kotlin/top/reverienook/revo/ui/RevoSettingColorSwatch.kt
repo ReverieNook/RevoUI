@@ -4,7 +4,6 @@ package top.reverienook.revo.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -52,14 +51,14 @@ fun RevoSettingColorSwatch(
             .semantics { contentDescription = description }
             .followTouch(2.dp).pressScale(source, pressedScale = 0.9f)
             .clip(CircleShape).background(fill)
-            .then(if (selected) Modifier.border(2.5.dp, colors.accent, CircleShape) else Modifier)
+            .revoTraceBorder(selected, CircleShape, width = 2.5.dp)
             .revoHover().liquidHighlight(source, Color.White)
             .then(action),
         contentAlignment = Alignment.Center,
     ) {
         if (selected || custom) {
             val ink = if (selected) foreground(fill) else colors.icon
-            Canvas(Modifier.size(if (custom) 18.dp else 16.dp)) {
+            Canvas(Modifier.size(if (custom) 18.dp else 16.dp).revoBounce(selected, 0.16f)) {
                 val unit = size.minDimension / 24f
                 fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
                     drawLine(ink, Offset(x1, y1) * unit, Offset(x2, y2) * unit, 1.7f * unit, StrokeCap.Round)

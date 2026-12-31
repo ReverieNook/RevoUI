@@ -63,13 +63,13 @@ internal fun SearchField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val stroke = fieldEdge(source, enabled, focused)
-    val surface by animateColorAsState(
+    val surface by revoColor(
         if (enabled) colors.fieldSurface(focused) else colors.panelHi.copy(alpha = 0.5f),
         motion.colorSpec(), label = "searchSurface",
     )
     val ink = if (enabled) colors.text else colors.subText.copy(alpha = 0.5f)
     val hint = if (enabled) colors.icon else colors.subText
-    val icon by animateColorAsState(if (focused) colors.accent else hint, motion.colorSpec(), label = "searchIcon")
+    val icon by revoColor(if (focused) colors.accent else hint, motion.colorSpec(), label = "searchIcon")
     BasicTextField(
         value = query, onValueChange = onQueryChange, singleLine = true, enabled = enabled,
         textStyle = TextStyle(color = ink, fontSize = if (compact) 13.sp else 14.sp),
@@ -91,6 +91,7 @@ internal fun SearchField(
             }
             .clip(shape).background(surface).glassBorder(shape, intensity = 0.6f)
             .border(1.dp, stroke, shape)
+            .revoTraceBorder(enabled && focused, shape, width = 1.dp)
             .padding(start = if (compact) 12.dp else 14.dp, end = 6.dp),
     ) { field ->
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -2,9 +2,6 @@
 // Radio ring adapted from ReveriePaint ui/home/SettingsWidgets.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,14 +59,14 @@ fun RevoTriStateCheckbox(
     val motion = RevoTheme.motion
     val shape = RevoTheme.corners.smoothShape(7.dp)
     val neutral = lerp(colors.panelHi, colors.text, colors.hairline.alpha)
-    val fill by animateColorAsState(
+    val fill by revoColor(
         if (state == ToggleableState.Off) neutral else colors.accent,
         motion.colorSpec(), label = "checkFill",
     )
-    val check by animateFloatAsState(
+    val check by revoFloat(
         if (state == ToggleableState.On) 1f else 0f, motion.enterSpring(), label = "checkStroke",
     )
-    val dash by animateFloatAsState(
+    val dash by revoFloat(
         if (state == ToggleableState.Indeterminate) 1f else 0f, motion.enterSpring(), label = "checkDash",
     )
     val mark = remember { Path() }
@@ -120,7 +117,7 @@ fun RevoRadioButton(
 ) {
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
-    val ring by animateColorAsState(
+    val ring by revoColor(
         when {
             !enabled -> colors.subText.copy(alpha = 0.30f)
             selected -> colors.accent
@@ -128,8 +125,8 @@ fun RevoRadioButton(
         },
         motion.colorSpec(), label = "radioRing",
     )
-    val width by animateDpAsState(if (selected) 5.dp else 1.5.dp, motion.enterSpring(), label = "radioWidth")
-    val fill by animateColorAsState(
+    val width by revoFloat(if (selected) 5f else 1.5f, motion.enterSpring(), label = "radioWidth")
+    val fill by revoColor(
         if (selected) colors.onAccent else Color.Transparent, motion.colorSpec(), label = "radioFill",
     )
     val input = if (onClick == null) Modifier else {
@@ -142,7 +139,7 @@ fun RevoRadioButton(
     Box(modifier.then(input), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(18.dp).revoBounce(selected, 0.14f, enabled)
-                .border(width, ring, CircleShape).background(fill, CircleShape),
+                .border(width.dp, ring, CircleShape).background(fill, CircleShape),
         )
     }
 }

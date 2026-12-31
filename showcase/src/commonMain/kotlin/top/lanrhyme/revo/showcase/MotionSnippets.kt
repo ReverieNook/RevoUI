@@ -104,6 +104,7 @@ internal fun curveSnippet(entry: Component, duration: Int = entry.defaultPeriod,
         }
         val value by animateFloatAsState(
             if (end) 1f else 0f, spec,
+            visibilityThreshold = 0.001f,
         )
         Column {
             Box(

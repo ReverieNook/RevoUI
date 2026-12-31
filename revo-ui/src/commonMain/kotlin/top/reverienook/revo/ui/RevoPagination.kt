@@ -1,31 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal fun pageWindow(page: Int, count: Int, slots: Int): IntRange {
     if (count <= 0 || slots <= 0) return IntRange.EMPTY
@@ -80,44 +83,62 @@ fun RevoPagination(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Arrow(false)
-            Row(Modifier.weight(1f).selectableGroup()) {
-                pages.forEach { index ->
-                    val selected = index == current
-                    val colors = RevoTheme.colors
-                    val source = remember { MutableInteractionSource() }
-                    val tint by animateColorAsState(
-                        if (selected) colors.onAccent else colors.text,
-                        RevoTheme.motion.colorSpec(), label = "pageInk",
-                    )
-                    val reveal = animateFloatAsState(
-                        if (selected) 1f else 0f, RevoTheme.motion.springSpec(0.74f, 560f), label = "pageFill",
-                    )
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 44.dp)
-                            .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
-                            .pressScale(source, 0.90f).followTouch(2.dp, enabled)
-                            .revoHover(enabled, shape = CircleShape)
-                            .selectable(selected, source, indication = null, enabled = enabled, role = Role.Tab) {
-                                if (!selected) onPageChange(index)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Spacer(
-                            Modifier.matchParentSize().padding(3.dp).graphicsLayer {
-                                alpha = reveal.value.coerceIn(0f, 1f)
-                                scaleX = 0.8f + 0.2f * reveal.value
-                                scaleY = scaleX
-                            }.background(colors.accent, CircleShape).glassBorder(CircleShape, intensity = 0.6f),
-                        )
-                        Text(
-                            (index + 1).toString(),
-                            Modifier.controlPadding(vertical = 8.dp).revoBounce(index, 0.08f, enabled),
-                            style = style, color = tint, maxLines = 1,
-                        )
+            val colors = RevoTheme.colors
+            val count = pages.count()
+            val trail = key(count) { rememberRevoTrail((current - pages.first).toFloat(), 195, 305) }
+            Box(Modifier.weight(1f).graphicsLayer { alpha = if (enabled) 1f else 0.42f }) {
+                PagePill(count, trail, rtl)
+                Row(Modifier.fillMaxWidth().selectableGroup()) {
+                    pages.forEach { index ->
+                        val selected = index == current
+                        val slot = index - pages.first
+                        val source = remember { MutableInteractionSource() }
+                        Box(
+                            Modifier.weight(1f).heightIn(min = 44.dp)
+                                .pressScale(source, 0.90f).followTouch(2.dp, enabled)
+                                .revoHover(enabled, shape = CircleShape)
+                                .selectable(selected, source, indication = null, enabled = enabled, role = Role.Tab) {
+                                    if (!selected) onPageChange(index)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            RevoSwap(index, Modifier.controlPadding(vertical = 8.dp), edge = RevoEdge.End) { number ->
+                                BasicText(
+                                    (number + 1).toString(), style = style, maxLines = 1,
+                                    color = {
+                                        val distance = abs(trail.center - slot)
+                                        lerp(colors.text, colors.onAccent, ((0.75f - distance) * 2f).revoFraction())
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
             Arrow(true)
         }
     }
+}
+
+// Size the pill from the measured row, including larger font scales. The row owns every
+// hit target. Moving the decorative layer never moves the numbers or the click bounds.
+@Composable
+private fun BoxScope.PagePill(count: Int, trail: RevoTrail, rtl: Boolean) {
+    Spacer(
+        Modifier.matchParentSize().layout { child, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            val cell = width.toFloat() / count
+            val pill = child.measure(Constraints.fixed(cell.roundToInt(), height))
+            layout(width, height) {
+                pill.placeWithLayer(0, 0) {
+                    val center = (trail.center + 0.5f) * cell
+                    translationX = (if (rtl) width - center else center) - pill.width / 2f
+                    val stretch = (abs(trail.head - trail.tail) * 0.55f).coerceAtMost(0.46f)
+                    scaleX = 1f + stretch
+                    scaleY = 1f - stretch * 0.14f
+                }
+            }
+        }.padding(3.dp).background(RevoTheme.colors.accent, CircleShape).glassBorder(CircleShape, intensity = 0.6f),
+    )
 }

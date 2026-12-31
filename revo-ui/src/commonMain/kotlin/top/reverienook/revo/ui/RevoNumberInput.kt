@@ -168,6 +168,7 @@ private fun NumberPad(
     var draft by remember(initialText, range, decimals) { mutableStateOf(NumberDraft(initialText)) }
     val focus = remember { FocusRequester() }
     var pending by remember(active) { mutableStateOf<Key?>(null) }
+    var rejections by remember(active, draft) { mutableIntStateOf(0) }
     // A fast reopen can reuse the popup while its exit animation is still running.
     LaunchedEffect(active) {
         if (active) {
@@ -185,7 +186,11 @@ private fun NumberPad(
                 pending = event.key
             } else if (event.type == KeyEventType.KeyUp && pending == event.key) {
                 pending = null
-                if (key == 'X') onCancel() else draft.value(range, decimals)?.let(onConfirm)
+                if (key == 'X') onCancel()
+                else {
+                    val value = draft.value(range, decimals)
+                    if (value == null) rejections++ else onConfirm(value)
+                }
             }
         } else if (event.type == KeyEventType.KeyDown) {
             if (key == '-' && range.start >= 0.0) return true
@@ -223,7 +228,10 @@ private fun NumberPad(
                     if (number != null && preview != null) {
                         Box(Modifier.size(28.dp), Alignment.Center) { preview(number) }
                     }
-                    NumberReadout(draft, number != null, Modifier.weight(1f, fill = false))
+                    NumberReadout(
+                        draft, number != null,
+                        Modifier.weight(1f, fill = false).revoShake(rejections.takeIf { it > 0 }, 3.dp),
+                    )
                     if (unit.isNotEmpty()) Text(unit, color = colors.subText, fontSize = 12.sp, maxLines = 1)
                 }
                 NumberKey('=', labels.confirm, number != null, Modifier.width(40.dp)) {

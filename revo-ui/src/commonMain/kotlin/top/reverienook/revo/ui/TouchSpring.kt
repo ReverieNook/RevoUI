@@ -2,6 +2,7 @@
 // Based on the directional response of ReveriePaint ui/components/Liquid.kt
 package top.reverienook.revo.ui
 
+import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -36,6 +37,31 @@ internal fun fixedSurface(): Boolean = LocalFixedSurface.current || inPlatformDi
 
 internal fun jellyDirection(distance: Float, radius: Float): Float = tanh(0.06f * distance / radius)
 
+/** A single spring coordinate. Keep velocity across pointer updates, reflow and reversal. */
+internal class RevoSpringAxis(private val threshold: Float = 0.001f) {
+    var position by mutableFloatStateOf(0f)
+    var target = 0f
+    private var velocity = 0f
+
+    fun finish() {
+        velocity = 0f
+        position = target
+    }
+
+    fun step(spring: FloatSpringSpec, dt: Long): Boolean {
+        val next = spring.getValueFromNanos(dt, position, target, velocity)
+        velocity = spring.getVelocityFromNanos(dt, position, target, velocity)
+        val moving = abs(next - target) > threshold || abs(velocity) > threshold * 10f
+        if (moving) position = next else finish()
+        return moving
+    }
+}
+
+internal fun frameDelta(nanos: Long, scale: Float): Long =
+    if (scale.isFinite() && scale > 0f) {
+        (nanos.coerceAtLeast(0) / scale.toDouble()).toLong().coerceAtMost(2_000_000_000L)
+    } else 2_000_000_000L
+
 /** One frame loop per moving surface. Pointer samples only replace the target, preserving velocity. */
 internal class TouchSpring(
     motion: RevoMotion,
@@ -47,24 +73,9 @@ internal class TouchSpring(
     private var spring = follow
     private var job: Job? = null
 
-    private inner class Axis {
-        var position by mutableFloatStateOf(0f)
-        var target = 0f
-        private var velocity = 0f
-
-        fun step(dt: Long): Boolean {
-            val next = spring.getValueFromNanos(dt, position, target, velocity)
-            velocity = spring.getVelocityFromNanos(dt, position, target, velocity)
-            val moving = abs(next - target) > 0.001f || abs(velocity) > 0.01f
-            position = if (moving) next else target
-            if (!moving) velocity = 0f
-            return moving
-        }
-    }
-
-    private val x = Axis()
-    private val y = Axis()
-    private val pressure = Axis()
+    private val x = RevoSpringAxis()
+    private val y = RevoSpringAxis()
+    private val pressure = RevoSpringAxis()
     val offsetX get() = x.position * radius * 1.4f
     val offsetY get() = y.position * radius * 1.4f
     val pressed get() = pressure.position
@@ -95,9 +106,9 @@ internal class TouchSpring(
             do {
                 val now = withFrameNanos { it }
                 val speed = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-                val dt = if (speed > 0f) ((now - previous) / speed).toLong() else 2_000_000_000L
+                val dt = frameDelta(now - previous, speed)
                 previous = now
-                val moving = x.step(dt) or y.step(dt) or pressure.step(dt)
+                val moving = x.step(spring, dt) or y.step(spring, dt) or pressure.step(spring, dt)
             } while (moving)
         }
     }

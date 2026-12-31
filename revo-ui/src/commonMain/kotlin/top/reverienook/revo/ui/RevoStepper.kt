@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,8 +83,8 @@ private fun StepperAction(increase: Boolean, label: String, enabled: Boolean, on
     val motion = RevoTheme.motion
     val source = remember { MutableInteractionSource() }
     var hovered by remember(enabled) { mutableStateOf(false) }
-    val scale = animateFloatAsState(if (hovered) 1.10f else 1f, motion.springSnap, label = "stepperLift")
-    val face = animateColorAsState(
+    val scale = revoFloat(if (hovered) 1.10f else 1f, motion.springSnap, label = "stepperLift")
+    val face = revoColor(
         when {
             !enabled -> colors.panel.copy(alpha = 0.3f)
             !hovered -> colors.panel.copy(alpha = 0.95f)
@@ -95,7 +93,7 @@ private fun StepperAction(increase: Boolean, label: String, enabled: Boolean, on
         },
         motion.colorSpec(), label = "stepperFace",
     )
-    val alpha = animateFloatAsState(if (enabled) 1f else 0.32f, motion.exitTween(), label = "stepperAlpha")
+    val alpha = revoFloat(if (enabled) 1f else 0.32f, motion.exitTween(), label = "stepperAlpha")
     Box(
         Modifier.size(44.dp).semantics { contentDescription = label }
             .observeMouseHover(enabled) { point, _ -> hovered = point != null }

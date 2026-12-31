@@ -151,7 +151,7 @@ fun RevoConfirmDialog(
     val colors = RevoTheme.colors
     val accent = if (isDestructive) colors.error else colors.accent
     RevoDialogSurface(onDismissRequest, modifier, maxWidth = 360.dp) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.revoResize().verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
                     Box(
@@ -211,7 +211,7 @@ fun RevoPanel(
             Column(
                 modifier.widthIn(max = 560.dp).fillMaxWidth().clip(shape)
                     .background(colors.panel.copy(alpha = opacity.coerceIn(0f, 1f)))
-                    .modalContent().navigationBarsPadding().padding(bottom = 12.dp),
+                    .modalContent().revoResize(Alignment.TopCenter).navigationBarsPadding().padding(bottom = 12.dp),
             ) {
                 Box(
                     Modifier.padding(top = 8.dp, bottom = 2.dp).align(Alignment.CenterHorizontally)
@@ -221,7 +221,9 @@ fun RevoPanel(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    RevoSwap(title, Modifier.weight(1f), distance = 6.dp) { label ->
+                        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     RevoIconButton(closeDescription, onDismissRequest) { tint, size ->
                         RevoCloseMark(tint, size)
                     }

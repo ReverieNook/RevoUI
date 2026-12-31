@@ -35,6 +35,7 @@ fun RevoBanner(
             maxOf(title.length, message.length), trailing,
             modifier.background(colors.panelHi, shape)
                 .glassBorder(shape, intensity = 0.7f)
+                .revoResize()
                 .padding(start = 16.dp, end = if (trailing == null) 16.dp else 4.dp)
                 .controlPadding(vertical = 6.dp),
             leadingWidth = if (leading != null) 32.dp else 0.dp,

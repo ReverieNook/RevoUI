@@ -10,6 +10,12 @@
 | --- | --- | --- |
 | 位置、大小和形状 | [`RevoTheme.motion.spatial<T>()`](COMPONENTS.md#动效曲线) | `durationMillis` 表示弹簧周期，`bounce` 默认 0，`visibilityThreshold` 决定收尾精度 |
 | 透明度与光色 | [`RevoTheme.motion.effects<T>()`](COMPONENTS.md#动效曲线) | `durationMillis` 表示渐变时长，默认 140 ms |
+| 弹性游标 | [`rememberRevoTrail(targetValue)`](COMPONENTS.md#组件动效) | `RevoTrail.head`、`tail` 与 `center` 沿用目标值的单位，两个端点的默认周期为 210 和 355 ms |
+| 内容切换 | [`RevoSwap(targetState)`](COMPONENTS.md#组件动效) | 用 `edge`、`distance`、`contentAlignment` 控制文字或图标的进场方向、距离和对齐方式 |
+| 同一父容器内重排 | [`Modifier.revoPlacement()`](COMPONENTS.md#组件动效) | 子项使用稳定的 `key`，默认周期 300 ms |
+| 尺寸过渡 | [`Modifier.revoResize()`](COMPONENTS.md#组件动效) | 以 `alignment` 为锚点，默认周期 280 ms。拖拽改尺寸时传 `enabled = false` |
+| 流光描边 | [`Modifier.revoTraceBorder(visible)`](COMPONENTS.md#组件动效) | 与底板共用 `shape`，默认使用强调色和 1.5 dp 线宽 |
+| 校验反馈 | [`Modifier.revoShake(trigger)`](COMPONENTS.md#组件动效) | 每次失败改变 `trigger`，传 `null` 清除反馈，默认位移上限为 5 dp |
 | 面板两种形态间的同一元素 | [`Modifier.revoPanelElement(key)`](COMPONENTS.md#面板缩放过渡) | 两个插槽使用相同的局部键 |
 | 同一窗口内发送到另一个容器 | [`RevoFlightHost`](COMPONENTS.md#跨容器发送) | `RevoFlightScope` 提供 `flightSource`、`launchFlight`、`flightTarget` 和 `sourceClear` |
 

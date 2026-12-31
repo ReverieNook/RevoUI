@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -17,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -38,7 +38,6 @@ fun RevoCompareSlider(
 ) {
     val value = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0.5f
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val split = if (rtl) 1f - value else value
     val change by rememberUpdatedState(onFractionChange)
     val current by rememberUpdatedState(value)
     fun update(target: Float): Boolean {
@@ -53,10 +52,11 @@ fun RevoCompareSlider(
     }
     val colors = RevoTheme.colors
     var dragging by remember(enabled, rtl) { mutableStateOf(false) }
+    val split by revoPosition(if (rtl) 1f - value else value, dragging, "compareSplit")
     var hovering by remember(enabled) { mutableStateOf(false) }
-    val emphasis by animateFloatAsState(
+    val emphasis by revoFloat(
         if (dragging) 1f else if (hovering) 0.55f else 0f,
-        RevoTheme.motion.springSpec(), label = "compareGrip",
+        RevoTheme.motion.spatial(225, bounce = 0.16f), label = "compareGrip",
     )
     Box(
         modifier.fillMaxWidth().height(164.dp).clip(RevoSmoothCornerShape(RevoTheme.corners.sm))
@@ -107,6 +107,7 @@ fun RevoCompareSlider(
         Box(Modifier.matchParentSize().reveal(rtl), content = after)
         Canvas(Modifier.matchParentSize()) {
             val x = size.width * split
+            if (size.minDimension <= 0f) return@Canvas
             val radius = minOf((12 + 2 * emphasis).dp.toPx(), size.minDimension / 2)
             val grip = Offset(x.coerceIn(radius, size.width - radius), center.y)
             drawLine(Color.Black.copy(alpha = 0.2f), Offset(x, 0f), Offset(x, size.height), 3.dp.toPx())
@@ -119,7 +120,7 @@ fun RevoCompareSlider(
                 val tip = grip + Offset(sign * unit * 2, 0f)
                 for (dy in -1..1 step 2) {
                     drawLine(
-                        if (emphasis > 0f) colors.accent else colors.icon, tip,
+                        lerp(colors.icon, colors.accent, emphasis.revoFraction()), tip,
                         grip + Offset(sign * unit, dy * unit), 1.4.dp.toPx(), StrokeCap.Round,
                     )
                 }

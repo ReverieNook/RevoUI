@@ -372,6 +372,8 @@ internal val Component.sample: String
         Component.PanelElement -> panelSnippet()
         Component.FlightHost -> flightSnippet()
         Component.Spatial, Component.Effects -> curveSnippet(this)
+        Component.Trail, Component.Swap, Component.Placement, Component.Resize,
+        Component.Shake, Component.TraceBorder -> advancedMotionSnippet(this)
         Component.GlassSurface -> """
             RevoGlassHost(
                 Modifier.fillMaxWidth().height(140.dp),
@@ -393,9 +395,12 @@ internal val Component.sample: String
         """
         Component.SettingGroup -> """
             var on by remember { mutableStateOf(true) }
-            RevoSettingGroup("Lighting") {
-                item { RevoSettingSwitch("Sun", on, { on = it }) }
-                if (on) item { RevoSettingValue("Size", "50%") }
+            RevoSettingGroup("Lighting", Modifier.revoResize()) {
+                item(key = "sun") { RevoSettingSwitch("Sun", on, { on = it }) }
+                if (on) item(key = "size") { RevoSettingValue("Size", "50%") }
+                item(key = "sky", highlighted = !on) {
+                    RevoSettingValue("Sky", if (on) "Day" else "Night")
+                }
             }
         """
         Component.ExpandableCard -> """
@@ -410,11 +415,18 @@ internal val Component.sample: String
         Component.Badge -> """
             RevoBadge("3")
         """
-        Component.LinearProgressIndicator -> """
-            RevoLinearProgressIndicator(0.6f, Modifier.fillMaxWidth())
-        """
-        Component.CircularProgressIndicator -> """
-            RevoCircularProgressIndicator(0.6f)
+        Component.LinearProgressIndicator, Component.CircularProgressIndicator -> """
+            var step by remember { mutableIntStateOf(3) }
+            var busy by remember { mutableStateOf(false) }
+            Column {
+                $api(if (busy) null else step / 5f)
+                Row {
+                    RevoTextButton({ step = (step + 1) % 6 }, enabled = !busy) {
+                        Text("Next")
+                    }
+                    RevoChip("Indeterminate", { busy = !busy }, selected = busy)
+                }
+            }
         """
         Component.Skeleton -> """
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -634,18 +646,7 @@ internal val Component.sample: String
                 contentAlignment = Alignment.Center,
             ) { Text("Press and drag") }
         """
-        Component.Highlight -> """
-            val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            var count by remember { mutableIntStateOf(0) }
-            Box(
-                Modifier.fillMaxWidth().height(74.dp)
-                    .clickable(source, indication = null) { count++ }
-                    .pressGrow(source).liquidLean(source)
-                    .background(RevoTheme.colors.panelHi)
-                    .liquidHighlight(source, maxAlpha = 0.38f),
-                contentAlignment = Alignment.Center,
-            ) { Text(count.toString()) }
-        """
+        Component.Highlight -> highlightSnippet()
         Component.Sheen -> """
             var pulse by remember { mutableIntStateOf(0) }
             Text(
@@ -681,11 +682,5 @@ internal val Component.sample: String
                 RevoTextButton({ replay++ }) { Text("Replay") }
             }
         """
-        Component.Bounce -> """
-            var count by remember { mutableIntStateOf(0) }
-            Text(
-                count.toString(),
-                Modifier.clickable { count++ }.revoBounce(count, strength = 0.2f),
-            )
-        """
+        Component.Bounce -> bounceSnippet()
     }.trimIndent()

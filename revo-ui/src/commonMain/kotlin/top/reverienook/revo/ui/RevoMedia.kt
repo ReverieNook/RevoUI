@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -15,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,10 +79,13 @@ fun RevoIconToggleButton(
     val colors = RevoTheme.colors
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val tint by animateColorAsState(
+    val focusScale by revoFloat(
+        if (focused && enabled) 46f / 42f else 1f, RevoTheme.motion.spatial(210), "toggleFocus",
+    )
+    val tint by revoColor(
         if (checked) colors.onAccent else colors.icon, RevoTheme.motion.colorSpec(), label = "toggleTint",
     )
-    val fill by animateColorAsState(
+    val fill by revoColor(
         if (checked) colors.accent else colors.panelHi, RevoTheme.motion.colorSpec(), label = "toggleFill",
     )
     Box(
@@ -96,7 +99,8 @@ fun RevoIconToggleButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(if (focused) 46.dp else 42.dp).revoBounce(checked, 0.10f, enabled).clip(CircleShape)
+            Modifier.size(42.dp).graphicsLayer { scaleX = focusScale; scaleY = focusScale }
+                .revoBounce(checked, 0.10f, enabled).clip(CircleShape)
                 .background(if (enabled) fill else fill.copy(alpha = 0.42f))
                 .revoHover(enabled, color = if (checked) Color.White else Color.Unspecified)
                 .liquidHighlight(source, Color.White).liquidSheen(checked),

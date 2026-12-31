@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -133,31 +131,40 @@ fun RevoRatingBar(
     ) {
         val colors = RevoTheme.colors
         val idle = lerp(colors.panelHi, colors.subText, 0.32f)
+        // One moving boundary lights the stars in order. Scrubbing still follows the finger.
+        val sweep = revoPosition(current.toFloat(), pressed != 0, "ratingSweep", period = 295)
         for (index in 1..count) {
-            val active = index <= current
-            val target = when {
-                preview != 0 && active != (index <= preview) -> lerp(idle, color, if (active) 0.38f else 0.72f)
-                active -> color
-                else -> idle
-            }
-            val tint = animateColorAsState(target, RevoTheme.motion.colorSpec(), label = "star")
-            val scale = animateFloatAsState(
+            val hint = revoFloat(
                 when {
-                    index == pressed -> 1.18f
-                    index == preview -> 1.10f
-                    active -> 1f
-                    else -> 0.89f
+                    preview == 0 -> 0f
+                    index <= preview -> 0.72f
+                    else -> -0.62f
+                }, RevoTheme.motion.effects(100), "starPreview",
+            )
+            val lift = revoFloat(
+                when {
+                    index == pressed -> 1f
+                    index == preview -> 0.72f
+                    else -> 0f
                 }, RevoTheme.motion.snapBouncy, label = "starLift",
             )
+            fun amount() = (sweep.value - (index - 1)).revoFraction()
             Spacer(
                 Modifier.weight(1f).height(32.dp)
                     .graphicsLayer {
-                        scaleX = scale.value
-                        scaleY = scale.value
+                        val fill = amount()
+                        val base = 0.89f + 0.11f * fill + 0.44f * fill * (1f - fill)
+                        scaleX = base + (1.18f - base) * lift.value
+                        scaleY = scaleX
                     }
                     .drawWithCache {
                         val star = roundedStar(size.center, size.minDimension * 0.48f)
-                        onDrawBehind { drawPath(star, tint.value) }
+                        onDrawBehind {
+                            val fill = amount()
+                            val previewTint = if (hint.value >= 0f) 1f else 0f
+                            val weight = fill + (previewTint - fill) * abs(hint.value)
+                            drawPath(star, lerp(idle, color, weight))
+                        }
                     },
             )
         }

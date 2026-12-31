@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -10,6 +9,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,19 +43,22 @@ fun RevoStepIndicator(
 ) {
     if (steps.isEmpty()) return
     val current = currentStep.coerceIn(steps.indices)
+    val position = revoFloat(
+        current.toFloat(), RevoTheme.motion.spatial(315, visibilityThreshold = 0.0005f), label = "stepPosition",
+    )
     BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
         val minStepWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val vertical = !constraints.hasBoundedWidth || maxWidth / steps.size < minStepWidth
         if (vertical) {
             Column {
                 steps.forEachIndexed { index, label ->
-                    Step(label, index, steps.lastIndex, current, onStepClick, true, Modifier.fillMaxWidth())
+                    Step(label, index, steps.lastIndex, current, position, onStepClick, true, Modifier.fillMaxWidth())
                 }
             }
         } else {
             Row {
                 steps.forEachIndexed { index, label ->
-                    Step(label, index, steps.lastIndex, current, onStepClick, false, Modifier.weight(1f))
+                    Step(label, index, steps.lastIndex, current, position, onStepClick, false, Modifier.weight(1f))
                 }
             }
         }
@@ -68,6 +71,7 @@ private fun Step(
     index: Int,
     last: Int,
     current: Int,
+    position: State<Float>,
     onClick: ((Int) -> Unit)?,
     vertical: Boolean,
     modifier: Modifier,
@@ -75,18 +79,19 @@ private fun Step(
     val colors = RevoTheme.colors
     val active = index == current
     val complete = index < current
-    val fill by animateColorAsState(
+    val completedFill = lerp(colors.panelHi, colors.accent, 0.16f)
+    val fill by revoColor(
         when {
             active -> colors.accent
-            complete -> lerp(colors.panelHi, colors.accent, 0.16f)
+            complete -> completedFill
             else -> colors.panelHi
         },
         RevoTheme.motion.colorSpec(), label = "stepFill",
     )
-    val ink by animateColorAsState(
+    val ink by revoColor(
         when {
             active -> colors.onAccent
-            complete -> colors.tintedText(fill)
+            complete -> colors.tintedText(completedFill)
             else -> colors.subText
         },
         RevoTheme.motion.colorSpec(), label = "stepInk",
@@ -112,16 +117,20 @@ private fun Step(
         }
         val edge = if (vertical) size.height / 2 else size.width / 2
         val gap = (diameter / 2 + 4.dp).toPx()
-        fun connector(direction: Float, done: Boolean) {
-            drawLine(
-                if (done) colors.accent else pendingLine,
-                center + axis * (gap * direction), center + axis * (edge * direction),
-                2.dp.toPx(), StrokeCap.Round,
-            )
+        // The two adjacent markers draw opposite halves of one continuous line.
+        fun connector(from: Float, to: Float, amount: Float) {
+            val start = center + axis * from
+            val width = 2.dp.toPx()
+            drawLine(pendingLine, start, center + axis * to, width, StrokeCap.Round)
+            if (amount > 0f) {
+                val end = from + (to - from) * amount.coerceAtMost(1f)
+                drawLine(colors.accent, start, center + axis * end, width, StrokeCap.Round)
+            }
         }
         if (edge > gap) {
-            if (index > 0) connector(-1f, index <= current)
-            if (index < last) connector(1f, complete)
+            val offset = (position.value - index) * 2f
+            if (index > 0) connector(-edge, -gap, offset + 1f)
+            if (index < last) connector(gap, edge, offset)
         }
     }.then(interaction).padding(6.dp)
     @Composable
@@ -130,17 +139,23 @@ private fun Step(
             Modifier.size(diameter).background(fill, CircleShape).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            if (complete) MenuMark(true, ink, Modifier.size(diameter * 0.68f))
-            else Text(
-                (index + 1).toString(), color = ink, fontSize = 13.sp, lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 1,
-            )
+            RevoSwap(complete, distance = 5.dp, contentAlignment = Alignment.Center) { done ->
+                if (done) MenuMark(true, ink, Modifier.size(diameter * 0.68f))
+                else Text(
+                    (index + 1).toString(), color = ink, fontSize = 13.sp, lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1,
+                )
+            }
         }
     }
     @Composable
     fun Label() {
+        val tint by revoColor(
+            if (active) colors.accent else if (complete) colors.text else colors.subText,
+            label = "stepLabel",
+        )
         Text(
-            label, color = if (active) colors.accent else if (complete) colors.text else colors.subText,
+            label, color = tint,
             fontSize = 13.sp, lineHeight = 18.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             textAlign = if (vertical) TextAlign.Start else TextAlign.Center,
             maxLines = if (vertical) 2 else 1, overflow = TextOverflow.Ellipsis,

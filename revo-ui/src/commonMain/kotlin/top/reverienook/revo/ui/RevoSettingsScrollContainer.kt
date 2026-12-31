@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
@@ -75,8 +74,8 @@ private fun Modifier.feather(
 ): Modifier {
     if (!edgeHeight.value.isFinite() || edgeHeight <= 0.dp) return this
     val motion = RevoTheme.motion
-    val top by animateFloatAsState(if (showTop) 1f else 0f, motion.exitTween(160), label = "featherTop")
-    val bottom by animateFloatAsState(if (showBottom) 1f else 0f, motion.exitTween(160), label = "featherBottom")
+    val top by revoFloat(if (showTop) 1f else 0f, motion.exitTween(160), label = "featherTop")
+    val bottom by revoFloat(if (showBottom) 1f else 0f, motion.exitTween(160), label = "featherBottom")
     val opaque = backgroundColor != Color.Unspecified && backgroundColor.alpha == 1f
     // A solid backdrop can be painted over just the two edge strips. DstOut is still needed
     // over artwork or glass, and its mask must stay isolated from the background and thumb.
@@ -98,7 +97,9 @@ private fun Modifier.feather(
         onDrawWithContent {
             drawContent()
             if (top > 0f) drawRect(upper, size = strip, alpha = top, blendMode = mode)
-            if (bottom > 0f) drawRect(lower, topLeft = Offset(0f, start), size = strip, alpha = bottom, blendMode = mode)
+            if (bottom > 0f) {
+                drawRect(lower, topLeft = Offset(0f, start), size = strip, alpha = bottom, blendMode = mode)
+            }
         }
     }
 }

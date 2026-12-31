@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,9 +68,9 @@ fun RevoRangeSlider(
     var hoverStart by remember { mutableStateOf<Boolean?>(null) }
     val startDrag by startSource.collectIsDraggedAsState()
     val endDrag by endSource.collectIsDraggedAsState()
-    val thickness by animateFloatAsState(
+    val thickness by revoFloat(
         if (active && (startDrag || endDrag)) 14f else 13f,
-        RevoTheme.motion.springSpec(0.85f, 500f), label = "rangeTrackHeight",
+        RevoTheme.motion.spatial(245, bounce = 0.14f), label = "rangeTrackHeight",
     )
 
     // Keep the accessibility actions and touch handling of both underlying thumbs.
@@ -113,13 +112,13 @@ fun RevoRangeSlider(
 @Composable
 private fun RangeThumb(color: Color, dragging: Boolean, source: MutableInteractionSource, hovered: Boolean) {
     val focused by source.collectIsFocusedAsState()
-    val scale by animateFloatAsState(
+    val scale by revoFloat(
         when {
             dragging || focused -> 1.22f
             hovered -> 1.12f
             else -> 1f
         },
-        RevoTheme.motion.springSpec(0.56f, 520f), label = "rangeThumbScale",
+        RevoTheme.motion.spatial(245, bounce = 0.32f), label = "rangeThumbScale",
     )
     Box(Modifier.size(12.dp, 44.dp), contentAlignment = Alignment.Center) {
         Box(

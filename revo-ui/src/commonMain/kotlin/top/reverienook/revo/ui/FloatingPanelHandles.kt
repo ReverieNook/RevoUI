@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/painting/{FloatingPillHandle,FloatingResizeHandle}.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +36,7 @@ internal fun PanelHandle(
     val touch = minOf(width, maxOf(64.dp, visual + 24.dp))
     var pressed by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
+    val scale by revoFloat(
         if (pressed) 0.92f else 1f, RevoTheme.motion.snapBouncy, label = "floatingGrip",
     )
     Box(

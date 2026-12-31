@@ -7,13 +7,13 @@ package top.reverienook.revo.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,11 +48,13 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -126,23 +129,63 @@ fun Modifier.revoBounce(trigger: Any?, strength: Float = 0.09f, enabled: Boolean
     val motion = RevoTheme.motion
     val amplitude = if (strength.isFinite()) strength.coerceIn(0f, 0.3f) else 0f
     if (!enabled || amplitude == 0f || motion == RevoMotion.Off) return@composed this
-    val displacement = remember(motion) { Animatable(0f, visibilityThreshold = 0.001f) }
-    val current by rememberUpdatedState(trigger)
-    LaunchedEffect(motion) {
-        val spec = motion.spatial<Float>(255, bounce = 0.60f, visibilityThreshold = 0.001f)
-        val impulse = if (motion == RevoMotion.Fast) 66f else 32f
-        snapshotFlow { current }.drop(1).collect {
-            // Apply an impulse at the current position, even during the previous rebound.
-            launch {
-                val velocity = (displacement.velocity - impulse).coerceAtLeast(-impulse)
-                displacement.animateTo(0f, spec, initialVelocity = velocity)
-            }
-        }
-    }
+    val displacement = rememberBounceImpulse(trigger, motion)
     graphicsLayer {
         scaleX = 1f + amplitude * displacement.value.coerceIn(-1f, 1f)
         scaleY = scaleX
     }
+}
+
+@Composable
+internal fun rememberBounceImpulse(trigger: Any?, motion: RevoMotion) =
+    rememberImpulse(trigger, motion, 255, 0.60f, -1.30f)
+
+// A switch travels as it lifts. The inward impulse used for a button would visibly
+// cancel the thumb's stretch in the middle of the track.
+@Composable
+internal fun rememberSwitchLift(checked: Boolean, motion: RevoMotion) =
+    rememberImpulse(checked, motion, 375, 0.55f, 1.72f)
+
+/**
+ * A brief lateral response for a rejected command or validation error. Change [trigger] for
+ * each rejection. A null trigger clears the error without starting another shake.
+ * It never changes layout or consumes input. Keep the error message visible separately.
+ */
+fun Modifier.revoShake(trigger: Any?, distance: Dp = 5.dp, enabled: Boolean = true): Modifier = composed {
+    val motion = RevoTheme.motion
+    if (!enabled || motion == RevoMotion.Off || !distance.value.isFinite() || distance <= 0.dp) return@composed this
+    val travel = with(LocalDensity.current) { distance.coerceAtMost(24.dp).toPx() }
+    val shift = rememberImpulse(trigger, motion, 175, 0.65f, -1.48f, clearOnNull = true)
+    graphicsLayer { translationX = shift.value.coerceIn(-1f, 1f) * travel }
+}
+
+@Composable
+private fun rememberImpulse(
+    trigger: Any?,
+    motion: RevoMotion,
+    period: Int,
+    bounce: Float,
+    strength: Float,
+    clearOnNull: Boolean = false,
+): Animatable<Float, AnimationVector1D> {
+    val displacement = remember(motion) { Animatable(0f, visibilityThreshold = 0.001f) }
+    val current by rememberUpdatedState(trigger)
+    LaunchedEffect(motion) {
+        val spec = motion.spatial<Float>(period, bounce, visibilityThreshold = 0.001f)
+        // Scale the launch velocity with frequency so Fast changes time, not amplitude.
+        val impulse = strength * sqrt(motion.spatialStiffness(period))
+        snapshotFlow { current }.drop(1).collect { value ->
+            launch {
+                if (clearOnNull && value == null) {
+                    displacement.animateTo(0f, motion.spatial(130), initialVelocity = 0f)
+                } else {
+                    val velocity = (displacement.velocity + impulse).coerceIn(-abs(impulse), abs(impulse))
+                    displacement.animateTo(0f, spec, initialVelocity = velocity)
+                }
+            }
+        }
+    }
+    return displacement
 }
 
 /** 按压微放大（大按钮，LiquidButton 参数模型：lerp(1, 1+growFraction, progress)） */
@@ -366,11 +409,11 @@ fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = composed 
     val spring = if (held) motion.springSnap else motion.springJelly
     val nx = target.x
     val ny = target.y
-    val leanX by animateFloatAsState(maxPx * nx * 1.4f, spring, label = "Jelly X")
-    val leanY by animateFloatAsState(maxPx * ny * 1.4f, spring, label = "Jelly Y")
-    val squashX by animateFloatAsState(1f - 0.022f * abs(ny) - 0.012f * abs(nx), spring, label = "Jelly width")
-    val squashY by animateFloatAsState(1f - 0.022f * abs(nx) - 0.06f * abs(ny), spring, label = "Jelly height")
-    val glowAlpha by animateFloatAsState(
+    val leanX by revoFloat(maxPx * nx * 1.4f, spring, label = "Jelly X")
+    val leanY by revoFloat(maxPx * ny * 1.4f, spring, label = "Jelly Y")
+    val squashX by revoFloat(1f - 0.022f * abs(ny) - 0.012f * abs(nx), spring, label = "Jelly width")
+    val squashY by revoFloat(1f - 0.022f * abs(nx) - 0.06f * abs(ny), spring, label = "Jelly height")
+    val glowAlpha by revoFloat(
         if (held) 0.14f else 0f, if (held) motion.springSnap else motion.springSoft, label = "Jelly glow",
     )
 
@@ -428,38 +471,36 @@ fun Modifier.liquidJelly(maxOffset: Dp, clipShape: Shape?): Modifier = composed 
  * 用于选中态切换的「光擦过」反馈。放在 clip 之后、背景之后调用。
  */
 fun Modifier.liquidSheen(trigger: Any?): Modifier = composed {
-    val progress = remember { Animatable(1f) } // 1f = 完成/隐藏
-    var previousTrigger by remember { mutableStateOf(trigger) }
-
     val motion = RevoTheme.motion
-    LaunchedEffect(trigger, motion) {
-        val changed = trigger != previousTrigger
-        previousTrigger = trigger
-        if (!changed || motion == RevoMotion.Off) {
-            progress.snapTo(1f)
-            return@LaunchedEffect
+    if (motion == RevoMotion.Off) return@composed this
+    val progress = remember { Animatable(1f) }
+    val current by rememberUpdatedState(trigger)
+    val speed by rememberUpdatedState(motion)
+    LaunchedEffect(progress) {
+        snapshotFlow { current }.drop(1).collectLatest {
+            progress.snapTo(0f)
+            progress.animateTo(1f, speed.effects(420))
         }
-        progress.snapTo(0f)
-        progress.animateTo(1f, motion.effects(420))
     }
 
-    drawWithContent {
-        drawContent()
-        val p = progress.value
-        if (p < 0.999f && size.width > 0f) {
-            val bandX = size.width * (p * 2.2f - 0.6f)
-            val half = size.width * 0.22f
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = 0.30f * (1f - p)),
-                        Color.Transparent,
-                    ),
-                    start = Offset(bandX - half, 0f),
-                    end = Offset(bandX + half, size.height),
-                ),
-            )
+    drawWithCache {
+        if (size.isEmpty()) return@drawWithCache onDrawWithContent { drawContent() }
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val half = size.width * (if (rtl) -0.22f else 0.22f)
+        val sheen = Brush.linearGradient(
+            colors = listOf(Color.Transparent, Color.White, Color.Transparent),
+            start = Offset(-half, 0f),
+            end = Offset(half, minOf(size.height, abs(half))),
+        )
+        onDrawWithContent {
+            drawContent()
+            val p = progress.value
+            if (p >= 0.999f) return@onDrawWithContent
+            val x = size.width * ((if (rtl) 1f - p else p) * 2.2f - 0.6f)
+            // Move the cached shader without moving the rectangle or allocating a new brush each frame.
+            translate(x, 0f) {
+                drawRect(sheen, topLeft = Offset(-x, 0f), size = size, alpha = 0.30f * (1f - p))
+            }
         }
     }
 }

@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -21,6 +23,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -42,12 +46,26 @@ private fun lightPhase(active: Boolean): State<Float>? {
 private fun Modifier.progress(value: Float?): Modifier =
     if (value == null) progressSemantics() else progressSemantics(value)
 
-private fun DrawScope.drawTip(point: Offset, width: Float, color: Color, opacity: Float = 1f) {
-    val radius = width * 1.6f
-    drawCircle(
-        Brush.radialGradient(listOf(color.copy(alpha = opacity * 0.35f), Color.Transparent), point, radius),
-        radius, point,
-    )
+// Keep the accessible value current. Only the painted length follows the spring. The
+// determinate branch starts at the first reported amount, including after a loading loop.
+@Composable
+private fun progressLength(value: Float?): State<Float>? {
+    if (value == null) return null
+    return revoFloat(value, RevoTheme.motion.spatial(235, visibilityThreshold = 0.0005f), "progressLength")
+}
+
+@Composable
+private fun rememberTip(color: Color) = remember(color) {
+    Brush.radialGradient(listOf(color.copy(alpha = 0.35f), Color.Transparent), Offset.Zero, 1f)
+}
+
+private fun DrawScope.drawTip(point: Offset, width: Float, glow: Brush, opacity: Float = 1f) {
+    // Move the unit glow, keeping the same shader for every progress update and loop frame.
+    translate(point.x, point.y) {
+        scale(width * 1.6f, pivot = Offset.Zero) {
+            drawCircle(glow, radius = 1f, center = Offset.Zero, alpha = opacity)
+        }
+    }
     drawCircle(Color.White.copy(alpha = opacity * 0.75f), width * 0.24f, point)
 }
 
@@ -61,6 +79,8 @@ fun RevoLinearProgressIndicator(
 ) {
     val value = progress?.revoFraction()
     val phase = lightPhase(value == null)
+    val lengthState = progressLength(value)
+    val glow = rememberTip(color)
     Canvas(modifier.progress(value).fillMaxWidth().height(16.dp)) {
         if (size.minDimension <= 0f) return@Canvas
         val width = minOf(6.dp.toPx(), size.minDimension)
@@ -70,14 +90,13 @@ fun RevoLinearProgressIndicator(
             return Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, center.y)
         }
         drawLine(trackColor, point(0f), point(1f), width, StrokeCap.Round)
-        if (value == 0f) return@Canvas
         val position = (phase?.value ?: 0.5f) * 1.35f
         val start = if (value == null) (position - 0.35f).revoFraction() else 0f
-        val end = value ?: position.revoFraction()
+        val end = lengthState?.value?.revoFraction() ?: position.revoFraction()
         if (start >= end) return@Canvas
         val opacity = if (value == null) ((end - start) / 0.2f).revoFraction() else 1f
         drawLine(color, point(start), point(end), width, StrokeCap.Round, alpha = opacity)
-        drawTip(point(end), width, color, opacity)
+        drawTip(point(end), width, glow, opacity)
     }
 }
 
@@ -91,13 +110,15 @@ fun RevoCircularProgressIndicator(
 ) {
     val value = progress?.revoFraction()
     val phase = lightPhase(value == null)
+    val lengthState = progressLength(value)
+    val glow = rememberTip(color)
     Canvas(modifier.progress(value).size(40.dp)) {
         val diameter = size.minDimension
         if (diameter <= 0f) return@Canvas
         val width = minOf(4.dp.toPx(), diameter * 0.14f)
         val radius = diameter * 0.5f - width
         val start = (phase?.value ?: 0f) * 360f - 90f
-        val sweep = (value ?: 0.28f) * 360f
+        val sweep = (lengthState?.value?.revoFraction() ?: 0.28f) * 360f
         val stroke = Stroke(width, cap = StrokeCap.Round)
         drawCircle(trackColor, radius, style = stroke)
         if (sweep <= 0f) return@Canvas
@@ -106,7 +127,7 @@ fun RevoCircularProgressIndicator(
             style = stroke,
         )
         val angle = (start + sweep) * PI / 180
-        drawTip(center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius, width, color)
+        drawTip(center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius, width, glow)
     }
 }
 
@@ -120,17 +141,19 @@ fun RevoSkeleton(
     val phase = lightPhase(animate)
     val colors = RevoTheme.colors
     val highlight = colors.accent.copy(alpha = 0.14f)
-    Canvas(modifier.size(width = 96.dp, height = 14.dp).clip(shape)) {
-        drawRect(colors.panelHi)
-        if (phase == null || size.minDimension <= 0f) return@Canvas
-        val position = if (layoutDirection == LayoutDirection.Rtl) 1f - phase.value else phase.value
-        val x = size.width * (position * 2f - 0.5f)
-        val half = size.width * 0.48f
-        drawRect(
-            Brush.linearGradient(
-                listOf(Color.Transparent, highlight, Color.Transparent),
-                Offset(x - half, size.height), Offset(x + half, 0f),
-            ),
-        )
-    }
+    Spacer(
+        modifier.size(width = 96.dp, height = 14.dp).clip(shape).drawWithCache {
+            if (phase == null || size.minDimension <= 0f) return@drawWithCache onDrawBehind { drawRect(colors.panelHi) }
+            val half = size.width * 0.48f
+            val brush = Brush.linearGradient(
+                listOf(Color.Transparent, highlight, Color.Transparent), Offset(-half, size.height), Offset(half, 0f),
+            )
+            onDrawBehind {
+                drawRect(colors.panelHi)
+                val position = if (layoutDirection == LayoutDirection.Rtl) 1f - phase.value else phase.value
+                val x = size.width * (position * 2f - 0.5f)
+                translate(x, 0f) { drawRect(brush, topLeft = Offset(-x, 0f), size = size) }
+            }
+        },
+    )
 }

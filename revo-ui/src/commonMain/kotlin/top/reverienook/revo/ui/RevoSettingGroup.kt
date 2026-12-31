@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/home/SettingsWidgets.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -80,6 +79,7 @@ fun RevoSettingGroup(
             rows.forEachIndexed { index, row ->
                 key(row.key != null, row.key ?: index) {
                     RevoSettingCard(
+                        modifier = Modifier.revoPlacement(enabled = row.key != null),
                         first = index == 0,
                         last = index == rows.lastIndex,
                         highlighted = row.highlighted,
@@ -113,10 +113,10 @@ fun RevoSettingItem(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = RevoTheme.colors
-    val titleColor by animateColorAsState(
+    val titleColor by revoColor(
         if (selected) colors.accent else colors.text, RevoTheme.motion.colorSpec(), label = "settingTitle",
     )
-    val iconColor by animateColorAsState(
+    val iconColor by revoColor(
         if (selected) colors.accent else colors.icon, RevoTheme.motion.colorSpec(), label = "settingIcon",
     )
     Column(
@@ -168,7 +168,7 @@ fun RevoSettingNavigation(
 ) {
     val colors = RevoTheme.colors
     val source = remember { MutableInteractionSource() }
-    val tint by animateColorAsState(
+    val tint by revoColor(
         colors.accent.copy(alpha = if (selected) 0.15f else 0f), RevoTheme.motion.colorSpec(), label = "settingTint",
     )
     RevoSettingItem(
@@ -215,10 +215,9 @@ fun RevoSettingValue(
             .clickable(role = Role.Button, interactionSource = source, onClick = onClick)
     }
     RevoSettingItem(title, row, summary, icon) {
-        Text(
-            value, Modifier.widthIn(max = 160.dp), color = RevoTheme.colors.subText, fontSize = 13.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        RevoSwap(value, Modifier.widthIn(max = 160.dp), contentAlignment = Alignment.CenterEnd) {
+            Text(it, color = RevoTheme.colors.subText, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

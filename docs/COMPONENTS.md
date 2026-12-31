@@ -10,7 +10,7 @@
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
 | 列表与输入 | [编辑与列表交互](#编辑与列表交互) · [数字输入器](#数字输入器) · [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
-| 反馈与动画 | [动效曲线](#动效曲线) · [面板缩放过渡](#面板缩放过渡) · [跨容器发送](#跨容器发送) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+| 反馈与动画 | [动效曲线](#动效曲线) · [组件动效](#组件动效) · [面板缩放过渡](#面板缩放过渡) · [跨容器发送](#跨容器发送) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 编辑与列表交互
 
@@ -252,6 +252,7 @@ val motion = RevoTheme.motion
 val position by animateFloatAsState(
     if (selected) 1f else 0f,
     motion.spatial(durationMillis = 300, bounce = 0f, visibilityThreshold = 0.001f),
+    visibilityThreshold = 0.001f,
 )
 val opacity by animateFloatAsState(if (selected) 1f else 0.5f, motion.effects(140))
 ```
@@ -259,6 +260,79 @@ val opacity by animateFloatAsState(if (selected) 1f else 0.5f, motion.effects(14
 - `spatial` 控制位移、尺寸与形状，默认周期 300 ms。从静止出发且 `bounce = 0f` 时，约 186 ms 走完 90% 的距离。周期和到位时间不同，收尾还受初速度、距离和阈值影响
 - 面板、文字与列表停靠用默认值。按钮或色块的局部反馈可提高 `bounce`，库内限制在 0 到 0.65，快速改向时让同一个动画接收新目标
 - `effects` 用于透明度、颜色和高光，曲线始终在两个端点之间。极速档缩短周期和渐变时长，关闭动效或传入非正时长会直接到位
+
+## 组件动效
+
+使用[当前源码](API.md#源码中的动效接口)时，原有组件自动采用主题的动效速度，调用方无需另外套一层动画。在「动画 → 组件动效」可连续点击每张卡片，点标题或代码图标查看带当前状态的 Kotlin 示例。也可以在「组件」页的代码面板切换组件和动效函数，例如从开关进入 `RevoMotion.spatial` 查看滑块行程使用的周期和回弹
+
+| 交互 | 组件中的行为 | 自定义时使用 |
+| --- | --- | --- |
+| 选择目标 | 标签下划线与分页胶囊连续滑动，途中可改选。数字的点击区域留在原位 | `rememberRevoTrail` |
+| 内容更新 | 选择框、设置值、头像缩写、徽标、步骤标记和面板标题交替滑入，旧内容不重复播报 | `RevoSwap` |
+| 位置变化 | 色块网格移动选中轮廓，带键的设置项在组内重新排列。滚动和父容器移动保持同步 | `Modifier.revoPlacement` |
+| 尺寸变化 | 横幅、列表说明、确认框和底部面板适应内容长度，标题和边缘可保持对齐 | `Modifier.revoResize` |
+| 焦点和选中 | 输入框、搜索框、选择框、设置高亮和主题色选项沿轮廓内侧描边 | `Modifier.revoTraceBorder` |
+| 操作被拒绝 | 快捷键冲突、数字键盘收到无效的回车确认时轻震，同时保留错误状态 | `Modifier.revoShake` |
+
+### 选择与数值变化
+
+开关按下后滑块会拉长，松开时向外轻弹。滑块行程使用 `motion.spatial(276, bounce = 0.32f)`，拖动时切到 `motion.spatial(115)`。滑块和轨道分别用 `motion.effects(125)` 和 `motion.effects(160)` 变色，让滑块先亮起来。松手时按最后一次采样对应的滑块位置判断是否越过中线。用整行响应点击时，把开关的 `onCheckedChange` 设为 `null` 即可
+
+滑块、快捷滑块和图片对比条在直接拖动时跟随输入。进度条和进度环只平滑显示长度，读屏立即获得真实进度。评分星和步骤连线按顺序填充，滚动数字在进位或改变正负号时也会调整宽度
+
+自绘选中标记时，可在绘制阶段读取头尾位置。增大两段周期的差距可以延长拖尾。将 `headMillis` 设为 0 可让前端直接跟随手势
+
+```kotlin
+@Composable
+fun SelectionTrail(fraction: Float, dragging: Boolean) {
+    val trail = rememberRevoTrail(
+        targetValue = fraction.coerceIn(0f, 1f),
+        headMillis = if (dragging) 0 else 210,
+        tailMillis = 355,
+    )
+    val accent = RevoTheme.colors.accent
+    Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+        val r = minOf(size.width, size.height) / 2f
+        fun point(value: Float): Offset {
+            val t = if (layoutDirection == LayoutDirection.Rtl) 1f - value else value
+            return Offset(r + (size.width - 2f * r) * t, center.y)
+        }
+        drawLine(accent, point(trail.head), point(trail.tail), 2f * r, StrokeCap.Round)
+        drawCircle(accent, r, point(trail.head))
+    }
+}
+```
+
+### 重排与切换
+
+下面的示例会把选中的项目移到最前。把 `revoPlacement` 放在 `clickable` 前面，点击区域就会跟着移动。首次布局直接落位，后续只处理同一父容器内的变化。惰性列表可以使用 `animateItem`，跨容器则使用[发送宿主](#跨容器发送)
+
+```kotlin
+var items by remember { mutableStateOf(listOf("A", "B", "C")) }
+Column(Modifier.revoResize()) {
+    Row {
+        items.forEach { id ->
+            key(id) {
+                Text(
+                    id,
+                    Modifier.revoPlacement()
+                        .clickable { items = listOf(id) + (items - id) }
+                        .padding(14.dp),
+                )
+            }
+        }
+    }
+    RevoSwap(items.first(), edge = RevoEdge.Bottom) { selected ->
+        Text(selected)
+    }
+}
+```
+
+- `RevoSwap` 适用于短文字与图标，使用内容槽传入的值绘制。切换时新旧内容会短暂共存，焦点和点击处理放在父容器
+- `revoResize` 放在背景之后、可变宽高之前。工具栏从中心展开时传入 `alignment = Alignment.Center`，直接拖拽改尺寸时关闭过渡
+- `revoTraceBorder` 适用于单条闭合轮廓，和底板共用形状。描边不会挤占布局空间，焦点和选择状态仍需保留清晰的静态提示
+- `revoShake` 首次组合不播放。每次失败增加计数，成功后传回 `null`，例如 `Modifier.revoShake(attempts.takeIf { it > 0 })`
+- `RevoMotion.Off` 立即显示目标位置、尺寸和内容，焦点描边仍保留，抖动和回弹停止
 
 ## 面板缩放过渡
 

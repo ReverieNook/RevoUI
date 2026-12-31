@@ -89,6 +89,8 @@ fun RevoGradientEditor(
     val handleRadius = 10.dp
     val trackHeight = 32.dp
     val handleRowHeight = 28.dp
+    val motion = RevoTheme.motion
+    val pulse = if (active && motion != RevoMotion.Off) rememberBounceImpulse(selectedIndex, motion) else null
     val preview = stops.toList()
     val ramp = remember(preview) {
         if (valid) Brush.horizontalGradient(*preview.map { it.position to it.color }.toTypedArray()) else null
@@ -202,7 +204,9 @@ fun RevoGradientEditor(
                 val x = pad + (size.width - 2 * pad) * if (rtl) 1f - stop.position else stop.position
                 val point = Offset(x, (trackHeight + handleRowHeight / 2).toPx())
                 val selected = index == selectedIndex
-                val radius = if (selected) pad else 8.dp.toPx()
+                // Only the halo responds to selection. The ramp, stop center and color stay exact.
+                val lift = if (selected) pulse?.value?.coerceIn(-1f, 1f) ?: 0f else 0f
+                val radius = if (selected) pad * (1f - 0.16f * lift) else 8.dp.toPx()
                 if (selected) {
                     // Join the active handle to the ramp without painting over the sampled color.
                     drawLine(

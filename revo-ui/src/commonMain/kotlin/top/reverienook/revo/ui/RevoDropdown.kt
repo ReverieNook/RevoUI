@@ -2,10 +2,8 @@
 // Adapted from ReveriePaint ui/components/ReDropdown.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
@@ -325,17 +323,17 @@ internal fun DropdownItem(
         else -> Color.Transparent
     }
 
-    val animatedTextColor by animateColorAsState(
+    val animatedTextColor by revoColor(
         targetValue = targetTextColor,
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reDropdownItemText",
     )
-    val animatedIconColor by animateColorAsState(
+    val animatedIconColor by revoColor(
         targetValue = targetIconColor,
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reDropdownItemIcon",
     )
-    val animatedBg by animateColorAsState(
+    val animatedBg by revoColor(
         targetValue = targetItemBg,
         animationSpec = RevoTheme.motion.colorSpec(),
         label = "reDropdownItemBg",
@@ -403,7 +401,7 @@ fun RevoChevronIcon(
     tint: Color = RevoTheme.colors.icon,
     size: Dp = 14.dp,
 ) {
-    val rotation by animateFloatAsState(
+    val rotation by revoFloat(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = RevoTheme.motion.chevronSpec(),
         label = "reChevronRotation",

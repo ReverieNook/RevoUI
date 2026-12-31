@@ -2,10 +2,7 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -18,18 +15,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -146,37 +146,24 @@ fun RevoSwitch(
     var dragProgress by remember { mutableStateOf<Float?>(null) }
 
     val visualTarget = dragProgress ?: if (checked) 1f else 0f
-    val thumbProgress by animateFloatAsState(
-        targetValue = visualTarget,
-        animationSpec = if (dragProgress != null) {
-            motion.springSpec(dampingRatio = 1f, stiffness = 2400f)
-        } else {
-            motion.spatial(220)
-        },
+    // The original spring (stiffness 520) has an undamped period of about 276 ms. A switch
+    // needs a short settle at the stop and a little resistance while being dragged.
+    val thumbProgress = revoFloat(
+        visualTarget,
+        if (dragProgress == null) motion.spatial(276, bounce = 0.32f) else motion.spatial(115),
         label = "switchThumb",
     )
-    val holdStretch by animateFloatAsState(
-        targetValue = if (isHolding && enabled) 1f else 0f,
-        animationSpec = motion.springSpec(dampingRatio = 0.65f, stiffness = 520f),
-        label = "switchHoldStretch",
+    val position by rememberUpdatedState(thumbProgress)
+    val held = if (isHolding && enabled) 1f else 0f
+    val pressure by revoFloat(
+        held, motion.spatial(276, bounce = 0.35f), label = "switchPressure",
     )
-    val trackScale by animateFloatAsState(
-        targetValue = if (isHolding && enabled) 1.04f else 1f,
-        animationSpec = motion.springSpec(dampingRatio = 0.68f, stiffness = 520f),
-        label = "switchTrackScale",
-    )
-
-    val effectiveOn = (dragProgress?.let { it >= 0.5f } ?: checked)
-    val trackColor by animateColorAsState(
-        if (effectiveOn) colors.accent else colors.panelHi,
-        motion.colorSpec(),
-        label = "switchTrackColor",
-    )
-    val thumbColor by animateColorAsState(
-        if (effectiveOn) colors.onAccent else colors.subText,
-        motion.colorSpec(),
-        label = "switchThumbColor",
-    )
+    val enlargement by revoFloat(held, motion.spatial(276, bounce = 0.32f), label = "switchTrack")
+    val lift = if (enabled && motion != RevoMotion.Off) rememberSwitchLift(checked, motion) else null
+    val effectiveOn = dragProgress?.let { it >= 0.5f } ?: checked
+    val tint = if (effectiveOn) 1f else 0f
+    val trackInk by revoFloat(tint, motion.effects(160), "switchTrackInk")
+    val thumbInk by revoFloat(tint, motion.effects(125), "switchThumbInk")
     val switchShape = corners.smoothShape(14.dp)
     val touch by rememberUpdatedState(rememberTouchSpring(2.dp, enabled && onCheckedChange != null))
 
@@ -185,8 +172,8 @@ fun RevoSwitch(
             modifier
                 .graphicsLayer {
                     alpha = if (enabled) 1f else 0.4f
-                    scaleX = trackScale
-                    scaleY = trackScale
+                    scaleX = 1f + 0.04f * enlargement
+                    scaleY = scaleX
                 }
                 .size(48.dp, 28.dp)
                 .then(
@@ -203,7 +190,7 @@ fun RevoSwitch(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val slop = viewConfiguration.touchSlop
                         val travel = 20.dp.toPx() * if (rtl) -1 else 1
-                        val start = if (latestChecked) 1f else 0f
+                        val start = position.value.revoFraction()
                         var lastHalf = latestChecked
                         touch?.track(down.position, size)
                         isHolding = true
@@ -211,15 +198,9 @@ fun RevoSwitch(
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                 if (change.isConsumed) break
-                                if (!change.pressed) {
-                                    // Let toggleable handle ordinary taps and keyboard activation.
-                                    if (dragProgress != null) {
-                                        change.consume()
-                                        if (lastHalf != latestChecked) latestOnChecked?.invoke(lastHalf)
-                                    }
-                                    break
-                                }
-                                touch?.track(change.position, size)
+                                // Let toggleable own taps. A drag also samples the up event.
+                                if (!change.pressed && dragProgress == null) break
+                                if (change.pressed) touch?.track(change.position, size)
                                 val delta = change.position - down.position
                                 if (dragProgress == null) {
                                     if (abs(delta.y) > slop && abs(delta.y) > abs(delta.x)) break
@@ -232,6 +213,10 @@ fun RevoSwitch(
                                     lastHalf = !lastHalf
                                     tick()
                                 }
+                                if (!change.pressed) {
+                                    if (lastHalf != latestChecked) latestOnChecked?.invoke(lastHalf)
+                                    break
+                                }
                             }
                         } finally {
                             touch?.release()
@@ -242,36 +227,56 @@ fun RevoSwitch(
                 }
                 .followLayer(touch)
                 .clip(switchShape)
-                .background(trackColor)
+                .drawWithCache {
+                    val outline = switchShape.createOutline(size, layoutDirection, this)
+                    val stroke = Stroke(2.dp.toPx())
+                    onDrawBehind {
+                        drawRect(lerp(colors.panelHi, colors.accent, trackInk))
+                        if (trackInk < 1f) drawOutline(outline, colors.hairline, alpha = 1f - trackInk, style = stroke)
+                    }
+                }
                 .revoHover(
                     enabled && onCheckedChange != null, color = if (effectiveOn) Color.White else Color.Unspecified,
                 )
-                .then(if (effectiveOn) Modifier else Modifier.border(1.dp, colors.hairline, switchShape))
                 .padding(3.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        val density = LocalDensity.current
-        val baseSizePx = with(density) { 22.dp.toPx() }
-        val travelSpanPx = with(density) { 20.dp.toPx() }
-        val flightStretch = sin(thumbProgress.coerceIn(0f, 1f) * PI).toFloat()
-        val extraWidthPx = with(density) { 5.dp.toPx() } * maxOf(holdStretch, flightStretch * 0.7f)
-        val thumbW = with(density) { (baseSizePx + extraWidthPx).toDp() }
-        val offsetPx = thumbProgress.coerceIn(0f, 1f) * (travelSpanPx - extraWidthPx)
-
         val thumbShape = corners.smoothShape(11.dp)
-
+        // Only the inner capsule changes width. This keeps circular ends, a fixed hit
+        // target and a sub-pixel offset even when pressure changes during a drag.
         Box(
-            Modifier
-                .offset { IntOffset(offsetPx.roundToInt(), 0) }
-                .size(width = thumbW, height = 22.dp)
-                .revoBounce(checked, 0.10f, enabled)
-                .shadow(
-                    elevation = if (isHolding) 4.dp else 2.dp,
-                    shape = thumbShape,
-                    spotColor = Color.Black.copy(alpha = if (isDark) 0.32f else 0.16f),
-                )
-                .clip(thumbShape)
-                .background(thumbColor),
+            Modifier.size(42.dp, 22.dp)
+                .layout { child, constraints ->
+                    val width = constraints.maxWidth
+                    val height = constraints.maxHeight
+                    val moving = sin(thumbProgress.value.revoFraction() * PI).toFloat() * 0.7f
+                    val extra = 5.dp.toPx() * maxOf(pressure, moving)
+                    val length = (height + extra.roundToInt()).coerceAtMost(width)
+                    val thumb = child.measure(Constraints.fixed(length, height))
+                    layout(width, height) {
+                        thumb.placeRelativeWithLayer(0, 0) {
+                            val dx = (width - length) * thumbProgress.value.revoFraction()
+                            translationX = if (rtl) -dx else dx
+                            val scale = 1f + 0.10f * (lift?.value ?: 0f).coerceIn(-1f, 1f)
+                            scaleX = scale
+                            scaleY = scale
+                            shadowElevation = (2.dp.toPx() * (1f + pressure)).coerceAtLeast(0f)
+                            spotShadowColor = Color.Black.copy(alpha = if (isDark) 0.32f else 0.16f)
+                            shape = thumbShape
+                            clip = true
+                        }
+                    }
+                }
+                .drawWithCache {
+                    val outline = thumbShape.createOutline(size, layoutDirection, this)
+                    val rim = Stroke(1.5.dp.toPx())
+                    onDrawBehind {
+                        drawRect(lerp(colors.subText, colors.onAccent, thumbInk))
+                        // Retain the silhouette as the track and thumb cross in luminance.
+                        val glint = 4f * thumbInk * (1f - thumbInk)
+                        if (glint > 0f) drawOutline(outline, Color.White, alpha = 0.52f * glint, style = rim)
+                    }
+                },
         )
     }
 }

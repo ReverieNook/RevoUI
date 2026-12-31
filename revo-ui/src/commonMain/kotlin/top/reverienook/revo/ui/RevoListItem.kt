@@ -32,7 +32,7 @@ fun RevoListItem(
         if (leadingContent != null) {
             CompositionLocalProvider(LocalContentColor provides colors.icon, content = leadingContent)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f).revoResize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(headline, color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             if (!supportingText.isNullOrBlank()) {
                 Text(supportingText, color = colors.subText, fontSize = 12.sp, lineHeight = 17.sp)

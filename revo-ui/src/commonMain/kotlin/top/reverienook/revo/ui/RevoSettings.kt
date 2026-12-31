@@ -2,7 +2,6 @@
 // Adapted from ReveriePaint ui/home/SettingsWidgets.kt and ui/home/GalleryHeader.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,13 +40,14 @@ fun RevoSettingCard(
 ) {
     val colors = RevoTheme.colors
     val shape = RevoTheme.corners.settingShape(first, last)
-    val accent by animateColorAsState(
+    val accent by revoColor(
         if (highlighted) colors.accent else colors.accent.copy(alpha = 0f),
         RevoTheme.motion.colorSpec(), label = "settingHighlight",
     )
     Surface(modifier.fillMaxWidth(), shape, color = colors.panel, contentColor = colors.text) {
         Column(
-            Modifier.background(accent.copy(alpha = accent.alpha * 0.18f)),
+            Modifier.background(accent.copy(alpha = accent.alpha * 0.18f))
+                .revoTraceBorder(highlighted, shape, colors.accent.copy(alpha = 0.72f), width = 1.dp),
             content = content,
         )
     }
@@ -148,10 +148,12 @@ fun RevoBadge(
             CompositionLocalProvider(LocalContentColor provides contentColor) { Box(Modifier.size(12.dp)) { icon() } }
         }
         if (!iconOnly) {
-            Text(
-                text, color = contentColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            RevoSwap(text, distance = 5.dp, contentAlignment = Alignment.Center) { label ->
+                Text(
+                    label, color = contentColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

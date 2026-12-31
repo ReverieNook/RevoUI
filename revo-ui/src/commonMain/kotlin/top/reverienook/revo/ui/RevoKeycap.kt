@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +33,8 @@ fun RevoKeycap(
         empty -> colors.panelHi
         else -> tint.copy(alpha = 0.10f)
     }
-    val surface by animateColorAsState(fill, RevoTheme.motion.colorSpec(), label = "keycapSurface")
-    val ink by animateColorAsState(
+    val surface by revoColor(fill, RevoTheme.motion.colorSpec(), label = "keycapSurface")
+    val ink by revoColor(
         when {
             recording && !conflict -> colors.onAccent
             empty && !conflict -> colors.icon
@@ -56,7 +55,8 @@ fun RevoKeycap(
     }
     Text(
         chord,
-        modifier.background(surface, RevoTheme.corners.smoothShape(6.dp))
+        modifier.revoShake(if (conflict) names else null, distance = 4.dp)
+            .background(surface, RevoTheme.corners.smoothShape(6.dp))
             .controlPadding(horizontal = 7.dp, vertical = 3.dp),
         color = ink, fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
         fontWeight = if (empty) FontWeight.Normal else FontWeight.Medium,

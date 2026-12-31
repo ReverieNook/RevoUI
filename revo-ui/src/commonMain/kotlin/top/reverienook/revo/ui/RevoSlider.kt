@@ -2,8 +2,6 @@
 // Adapted from ReveriePaint ui/components/ReComponents.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -49,19 +47,19 @@ fun RevoSlider(
     var hovered by remember { mutableStateOf(false) }
     var isHolding by remember { mutableStateOf(false) }
     var interacting by remember { mutableStateOf(false) }
-    val thumbScale by animateFloatAsState(
+    val thumbScale by revoFloat(
         when {
             !interactive -> 1f
             isHolding || interacting -> 1.22f
             hovered -> 1.12f
             else -> 1f
         },
-        motion.springSpec(dampingRatio = 0.82f, stiffness = 520f),
+        motion.spatial(230, bounce = 0.20f),
         label = "sliderThumbScale",
     )
-    val trackScaleY by animateFloatAsState(
+    val trackScaleY by revoFloat(
         if (interacting && interactive) 1.08f else 1f,
-        motion.springSpec(dampingRatio = 0.85f, stiffness = 500f),
+        motion.spatial(245, bounce = 0.14f),
         label = "sliderTrackScaleY",
     )
 
@@ -70,11 +68,7 @@ fun RevoSlider(
     val thumbW = with(density) { 4.dp.toPx() }
     val pad = thumbW / 2f + with(density) { 2.dp.toPx() }
 
-    val currentFraction by animateFloatAsState(
-        targetValue = fraction,
-        animationSpec = if (interacting) snap() else motion.spatial(220),
-        label = "sliderPosition",
-    )
+    val currentFraction by revoPosition(fraction, interacting, "sliderPosition")
     val safeRange = if (valid) valueRange else 0f..1f
     val progress = if (valid) start + fraction * span else 0f
     Box(

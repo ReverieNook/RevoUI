@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -75,7 +74,7 @@ internal fun SelectField(
     val source = remember { MutableInteractionSource() }
     val colors = RevoTheme.colors
     val value = options.getOrNull(selectedIndex)
-    val surface by animateColorAsState(
+    val surface by revoColor(
         when {
             !active -> colors.panelHi.copy(alpha = 0.5f)
             compact -> colors.accent.copy(alpha = if (expanded) 0.16f else 0.09f)
@@ -92,14 +91,16 @@ internal fun SelectField(
     }
 
     val corner = if (compact) RevoTheme.corners.sm else RevoTheme.corners.md
+    val shape = RevoSmoothCornerShape(corner)
     val gap = if (compact) 6.dp else 10.dp
     Box(modifier, propagateMinConstraints = true) {
         Row(
             Modifier.widthIn(min = if (compact) 80.dp else 120.dp).heightIn(min = if (compact) 28.dp else 44.dp)
                 .onSizeChanged { width = it.width }
                 .pressScale(source, pressedScale = 0.98f)
-                .clip(RevoSmoothCornerShape(corner))
+                .clip(shape)
                 .background(surface).revoHover(active).liquidHighlight(source, colors.accent)
+                .revoTraceBorder(expanded, shape, width = 1.dp)
                 .onKeyEvent { event ->
                     if (!active || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     val next = when (event.key) {
@@ -125,18 +126,20 @@ internal fun SelectField(
                 if (leadingIcon != null) {
                     CompositionLocalProvider(LocalContentColor provides detail, content = leadingIcon)
                 }
-                Text(
-                    value ?: placeholder,
-                    color = when {
-                        !active || value == null -> detail
-                        compact -> compactInk
-                        else -> colors.text
-                    },
-                    fontSize = if (compact) 12.sp else 14.sp,
-                    lineHeight = if (compact) 16.sp else 20.sp,
-                    fontWeight = if (compact) FontWeight.SemiBold else null,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                RevoSwap(value, distance = 6.dp) { label ->
+                    Text(
+                        label ?: placeholder,
+                        color = when {
+                            !active || label == null -> detail
+                            compact -> compactInk
+                            else -> colors.text
+                        },
+                        fontSize = if (compact) 12.sp else 14.sp,
+                        lineHeight = if (compact) 16.sp else 20.sp,
+                        fontWeight = if (compact) FontWeight.SemiBold else null,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             RevoChevronIcon(expanded, tint = detail, size = if (compact) 14.dp else 16.dp)
         }

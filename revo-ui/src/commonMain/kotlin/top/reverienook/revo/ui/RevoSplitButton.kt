@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,7 +39,7 @@ fun RevoSplitButton(
     val shape = RevoSmoothCornerShape(RevoTheme.corners.md)
     val main = remember { MutableInteractionSource() }
     val menu = remember { MutableInteractionSource() }
-    val shade by animateColorAsState(
+    val shade by revoColor(
         colors.onAccent.copy(alpha = if (expanded) 0.16f else 0f),
         RevoTheme.motion.colorSpec(), label = "splitMenu",
     )
