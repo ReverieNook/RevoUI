@@ -110,6 +110,59 @@ class SegmentedLensTest {
     }
 
     @Test
+    fun aLongJumpStretchesFurtherThanAnAdjacentChangeWithoutFlatteningTheLens() {
+        for (dock in listOf(true, false)) {
+            val widths = listOf(1, 2, 5).map { distance ->
+                val lens = SegmentedLensPhysics(0, if (dock) 1.24f else 1.06f, dock)
+                lens.onExternalChange(distance)
+                repeat(8) { lens.stepFrame(1f / 120, RevoMotion.Smooth, 5) }
+                assertTrue(lens.stretchedHeight / lens.scaleY in 0.84f..1f)
+                lens.stretchedWidth / lens.scaleX
+            }
+            assertTrue(widths.first() > 1.04f && widths.last() < 1.20f, "$dock $widths")
+            assertTrue(widths.zipWithNext().all { (a, b) -> b > a + 0.004f }, "$dock $widths")
+        }
+    }
+
+    @Test
+    fun travelUsesElapsedTimeWhenFramesAreLateOrSpeedChanges() {
+        for (dock in listOf(false, true)) {
+            fun run(frames: Int, time: Float, motion: RevoMotion) = SegmentedLensPhysics(0, 1.06f, dock).apply {
+                onExternalChange(3)
+                repeat(frames) { stepFrame(time / frames, motion, 3) }
+            }
+            val steady = run(12, 0.1f, RevoMotion.Smooth)
+            for (other in listOf(run(1, 0.1f, RevoMotion.Smooth), run(7, 0.048f, RevoMotion.Fast))) {
+                assertEquals(steady.curValue, other.curValue, 0.002f)
+                assertEquals(steady.stretchedWidth, other.stretchedWidth, 0.005f)
+                assertEquals(steady.stretchedHeight, other.stretchedHeight, 0.005f)
+            }
+            val held = run(1, 0.1f, RevoMotion.Smooth)
+            held.onGestureDrag(1.25f)
+            held.stepFrame(0.04f, RevoMotion.Smooth, 3)
+            val atRelease = held.curValue
+            held.onGestureEnd(3)
+            assertEquals(atRelease, held.curValue)
+            held.stepFrame(0.001f, RevoMotion.Fast, 3)
+            assertTrue(held.curValue < atRelease, "A reversal must carry the incoming velocity")
+        }
+    }
+
+    @Test
+    fun releasingAFastDragNeverThrowsTheLensPastTheLastSlot() {
+        for (dock in listOf(false, true)) for (speed in listOf(RevoMotion.Smooth, RevoMotion.Fast)) {
+            val lens = SegmentedLensPhysics(0, 1.06f, dock)
+            lens.onGestureDrag(4f)
+            lens.stepFrame(0.025f, speed, 4)
+            lens.onGestureEnd(4)
+            repeat(45) {
+                lens.stepFrame(1f / 120, speed, 4)
+                assertTrue(lens.curValue in 0f..4.001f, "Overshoot ${lens.curValue} at step $it")
+            }
+        }
+    }
+
+    @Test
     fun rubberBandIsBoundedEvenWithOneSlot() {
         assertEquals(0.7f, dampSegment(0.7f, 2))
         assertEquals(-0.08f, dampSegment(-100f, 2))

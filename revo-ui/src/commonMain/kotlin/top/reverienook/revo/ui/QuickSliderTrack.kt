@@ -57,7 +57,7 @@ internal fun BoxScope.QuickSliderTrack(
     val motion = RevoTheme.motion
     val colors = RevoTheme.colors
     val dark = RevoTheme.current.dark
-    val position by revoPosition(fraction, dragging, "quickPosition")
+    val position by rememberRevoPosition(fraction, dragging, label = "quickPosition")
     val grow by revoFloat(
         when {
             dragging -> 1.06f

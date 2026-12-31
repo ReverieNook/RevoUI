@@ -105,8 +105,8 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.PanelElement -> PanelElementSample()
         Component.FlightHost -> FlightSample()
         Component.Spatial, Component.Effects -> MotionCurveCard(entry)
-        Component.Trail, Component.Swap, Component.Placement, Component.Resize,
-        Component.Shake, Component.TraceBorder -> AdvancedMotionCard(entry)
+        Component.Trail, Component.Position, Component.SelectionTrack, Component.Swap, Component.Placement,
+        Component.Resize, Component.Shake, Component.TraceBorder -> AdvancedMotionCard(entry)
         Component.GlassBorder -> GlassBorderSample()
         Component.MenuItem -> MenuItemSample()
         Component.RadioRow -> RadioRowSample()
@@ -259,12 +259,26 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.RangeSlider -> {
             var low by rememberSaveable { mutableFloatStateOf(20f) }
             var high by rememberSaveable { mutableFloatStateOf(76f) }
+            val presets = listOf(0f..35f, 20f..76f, 65f..100f)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RevoChoiceGroup(
+                    listOf(
+                        stringResource(Res.string.range_shadows),
+                        stringResource(Res.string.range_midtones),
+                        stringResource(Res.string.range_highlights),
+                    ),
+                    selectedIndex = presets.indexOf(low..high),
+                    onSelect = { low = presets[it].start; high = presets[it].endInclusive },
+                )
                 RevoRangeSlider(
                     low..high, { low = it.start; high = it.endInclusive }, valueRange = 0f..100f,
                 )
                 Caption(stringResource(Res.string.scene_range, low.roundToInt(), high.roundToInt()))
             }
+        }
+        Component.ChoiceGroup -> {
+            var selection by rememberSaveable { mutableIntStateOf(0) }
+            RevoChoiceGroup(listOf("PNG", "JPEG", "WebP", "SVG", "AVIF"), selection, { selection = it })
         }
         Component.Chip -> {
             var selection by rememberSaveable { mutableIntStateOf(1) }

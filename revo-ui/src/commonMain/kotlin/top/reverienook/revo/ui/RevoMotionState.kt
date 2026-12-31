@@ -3,12 +3,19 @@ package top.reverienook.revo.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
 // A change of spec alone does not retarget animate*AsState. Drop the running animation
@@ -36,17 +43,44 @@ internal fun revoColor(
     return animateColorAsState(targetValue, animationSpec, label = label)
 }
 
-// A snap animation still consumes a frame. Render the direct pointer sample immediately,
-// while keeping the spring's origin in sync for a release or a cancelled drag.
+/**
+ * Follow [targetValue] directly while [tracking], then spring from the last displayed sample.
+ * Set [tracking] to false and supply the destination together on release or cancellation.
+ * Changes of destination in flight preserve velocity. The returned state stays the same
+ * across gestures, so a long-lived pointer handler can read its current value at pickup.
+ *
+ * [durationMillis] is the period used by [RevoMotion.spatial]. Non-positive periods and
+ * [RevoMotion.Off] snap immediately. [visibilityThreshold] uses the same units as [targetValue].
+ */
 @Composable
-internal fun revoPosition(
-    target: Float,
+fun rememberRevoPosition(
+    targetValue: Float,
     tracking: Boolean,
-    label: String,
-    period: Int = 220,
-    threshold: Float = 0.0005f,
+    durationMillis: Int = 220,
+    visibilityThreshold: Float = 0.0005f,
+    label: String = "RevoPosition",
 ): State<Float> {
-    val spec = if (tracking) snap() else RevoTheme.motion.spatial(period, visibilityThreshold = threshold)
-    val position = revoFloat(target, spec, label)
-    return if (tracking) rememberUpdatedState(target) else position
+    val motion = RevoTheme.motion
+    val target = if (targetValue.isFinite()) targetValue else 0f
+    val position = remember { TrackedPosition(target) }
+    if (tracking || motion == RevoMotion.Off || durationMillis <= 0) {
+        // Leaving the transition's composition cancels even a flight to the same target.
+        position.sample = target
+        position.flight = null
+    } else {
+        val threshold = visibilityThreshold.takeIf { it.isFinite() && it > 0f } ?: 0.0005f
+        val state = remember { MutableTransitionState(position.sample) }
+        state.targetState = target
+        position.flight = rememberTransition(state, label).animateFloat(
+            transitionSpec = { motion.spatial(durationMillis, visibilityThreshold = threshold) },
+            label = label,
+        ) { it }
+    }
+    return position
+}
+
+private class TrackedPosition(initial: Float) : State<Float> {
+    var sample by mutableFloatStateOf(initial)
+    var flight by mutableStateOf<State<Float>?>(null)
+    override val value: Float get() = flight?.value ?: sample
 }

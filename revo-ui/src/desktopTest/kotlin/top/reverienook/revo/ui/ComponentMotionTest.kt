@@ -20,6 +20,218 @@ class ComponentMotionTest {
     private val Color.marked: Boolean get() = alpha > 0.6f && red > green + 0.38f && red > blue + 0.38f
 
     @Test
+    fun rangePresetsTravelAsAPairAndKeepTheSelectedRailBetweenTheHandles() {
+        for (direction in LayoutDirection.entries) {
+            var selection by mutableStateOf(0.1f..0.35f)
+            MotionScene(240, 48, direction) {
+                RevoRangeSlider(selection, { error("A preset must not dispatch an edit") })
+            }.use { scene ->
+                fun handles(): IntRange {
+                    val image = scene.frame()
+                    fun marked(x: Int, y: Int) = image[if (direction == LayoutDirection.Ltr) x else 239 - x, y].marked
+                    val tips = (0..239).filter { marked(it, 16) }
+                    assertTrue(tips.size in 4..10, "$tips")
+                    val start = tips.first() + 2
+                    val end = tips.last() - 1
+                    assertTrue(marked((start + end) / 2, 24))
+                    val rail = (0..239).filter { marked(it, 24) }
+                    assertTrue(abs(rail.first() - tips.first()) <= 1 && abs(rail.last() - tips.last()) <= 1, "$tips")
+                    assertTrue((start..end).count { !marked(it, 24) } in 2..6, "$tips $rail")
+                    return start..end
+                }
+                scene.settle()
+                val first = handles()
+                assertTrue(first.first in 27..31 && first.last in 84..88, "$first")
+                selection = 0.65f..0.9f
+                val travel = List(6) { handles() }
+                assertEquals(first, travel.first())
+                assertTrue(travel.last().first in 80..142, "$travel")
+                assertTrue(travel.all { it.last - it.first in 55..59 }, "$travel")
+                selection = 0.2f..0.7f
+                assertTrue(abs(handles().first - travel.last().first) < 26)
+                scene.motion = RevoMotion.Off
+                val rest = handles()
+                assertTrue(rest.first in 50..54 && rest.last in 164..168, "$rest")
+            }
+        }
+    }
+
+    @Test
+    fun rangePickupDuringAPresetMoveEditsTheHandleUnderThePointer() {
+        for (direction in LayoutDirection.entries) {
+            var range by mutableStateOf(0.1f..0.58f)
+            var commits = 0
+            MotionScene(240, 48, direction) {
+                RevoRangeSlider(range, { range = it }, onValueChangeFinished = { commits++ })
+            }.use { scene ->
+                fun pointer(event: PointerEventType, x: Float) {
+                    scene.pointer(event, if (direction == LayoutDirection.Ltr) x else 240f - x, 24f)
+                    scene.frame()
+                }
+                scene.settle()
+                range = 0.5f..1f
+                scene.frame()
+                val pixels = scene.frame()
+                fun rightTip(frame: PixelMap) = (0..239).last {
+                    frame[if (direction == LayoutDirection.Ltr) it else 239 - it, 16].marked
+                }
+                val handle = rightTip(pixels)
+                assertTrue(handle in 136..163, "$handle")
+                pointer(PointerEventType.Press, handle.toFloat())
+                val held = rightTip(scene.frame(95))
+                assertTrue(abs(held - handle) <= 2, "Handle escaped from $handle to $held")
+                assertEquals(0.5f..1f, range, "Grabbing must not commit a preview")
+                for (x in 1..5) pointer(PointerEventType.Move, handle + 9f * x)
+                pointer(PointerEventType.Release, handle + 45f)
+                assertTrue(range.endInclusive in 0.67f..0.91f, "$direction right thumb at $handle updated $range")
+                assertEquals(0.5f, range.start)
+                assertEquals(1, commits)
+            }
+        }
+    }
+
+    @Test
+    fun coincidentRangeHandlesSeparateInEitherDirectionAndOnlyCommitHorizontalEdits() {
+        for (direction in LayoutDirection.entries) {
+            var range by mutableStateOf(0f..0f)
+            var enabled by mutableStateOf(true)
+            var commits = 0
+            MotionScene(240, 48, direction) {
+                RevoRangeSlider(
+                    range, { range = it }, valueRange = -10f..10f, steps = 3, enabled = enabled,
+                    onValueChangeFinished = { commits++ },
+                )
+            }.use { scene ->
+                fun touch(event: PointerEventType, x: Float, y: Float = 24f) {
+                    scene.pointer(event, if (direction == LayoutDirection.Ltr) x else 240f - x, y)
+                    scene.frame()
+                }
+                scene.settle()
+                touch(PointerEventType.Press, 120f)
+                touch(PointerEventType.Move, 122f, 58f)
+                touch(PointerEventType.Release, 122f, 58f)
+                assertEquals(0, commits)
+                assertEquals(0f..0f, range)
+                for (sign in listOf(-1, 1)) {
+                    range = 0f..0f
+                    scene.settle()
+                    touch(PointerEventType.Press, 120f)
+                    touch(PointerEventType.Move, 120f + sign * 41f)
+                    touch(PointerEventType.Release, 120f + sign * 56f)
+                    assertEquals(if (sign < 0) -5f..0f else 0f..5f, range)
+                }
+                assertEquals(2, commits)
+                // Small movement below slop should still count as a tap at the lifted position.
+                touch(PointerEventType.Press, 10f)
+                touch(PointerEventType.Move, 11f)
+                touch(PointerEventType.Release, 11f)
+                assertEquals(-10f..5f, range)
+                assertEquals(3, commits)
+                touch(PointerEventType.Press, 178f)
+                touch(PointerEventType.Move, 126f)
+                enabled = false
+                scene.frame()
+                val before = range
+                touch(PointerEventType.Release, 90f)
+                touch(PointerEventType.Press, 222f)
+                touch(PointerEventType.Release, 222f)
+                assertEquals(before, range)
+                assertEquals(3, commits)
+            }
+        }
+    }
+
+    @Test
+    fun rangeGestureUsesTheLastSampleEvenWhenReturningToTheStartingStopWithinOneFrame() {
+        var range by mutableStateOf(0.25f..0.75f)
+        val edits = mutableListOf<Float>()
+        val commits = mutableListOf<Float>()
+        MotionScene(240, 48) {
+            RevoRangeSlider(
+                range, { range = it; edits += it.start }, steps = 3,
+                onValueChangeFinished = { commits += range.start },
+            )
+        }.use { scene ->
+            scene.settle()
+            scene.pointer(PointerEventType.Press, 63f, 24f)
+            scene.pointer(PointerEventType.Move, 118f, 24f)
+            scene.pointer(PointerEventType.Move, 122f, 24f)
+            scene.pointer(PointerEventType.Release, 63f, 24f)
+            scene.settle()
+            assertEquals(listOf(0.5f, 0.25f), edits)
+            assertEquals(listOf(0.25f), commits)
+            assertEquals(0.25f..0.75f, range)
+        }
+    }
+
+    @Test
+    fun rangeHandlesFollowDirectManipulationAndDoNotFallBehindOnRelease() {
+        for (direction in LayoutDirection.entries) {
+            var selection by mutableStateOf(0.2f..0.8f)
+            var commits = 0
+            MotionScene(240, 48, direction) {
+                RevoRangeSlider(selection, { selection = it }, onValueChangeFinished = { commits++ })
+            }.use { scene ->
+                fun move(event: PointerEventType, x: Float) {
+                    scene.pointer(event, if (direction == LayoutDirection.Ltr) x else 240f - x, 24f)
+                    val pixels = scene.frame()
+                    val start = (0..239).first {
+                        pixels[if (direction == LayoutDirection.Ltr) it else 239 - it, 16].marked
+                    }
+                    val expected = 6 + 228 * selection.start
+                    assertTrue(abs(start + 2 - expected) < 2, "$event $direction $selection shown at $start")
+                }
+                scene.settle()
+                move(PointerEventType.Press, 52f)
+                move(PointerEventType.Move, 62f)
+                move(PointerEventType.Move, 78f)
+                move(PointerEventType.Move, 94f)
+                move(PointerEventType.Move, 118f)
+                move(PointerEventType.Move, 140f)
+                move(PointerEventType.Release, 140f)
+                assertTrue(selection.start > 0.48f, "$selection in $direction")
+                assertEquals(1, commits)
+            }
+        }
+    }
+
+    @Test
+    fun swipeCatchesTheVisibleEdgeDuringAFlightAndReleasesFromTheSamePixel() {
+        for (direction in LayoutDirection.entries) {
+            var side by mutableStateOf(RevoSwipeSide.Closed)
+            MotionScene(260, 48, direction) {
+                RevoSwipeAction(
+                    side, { side = it }, start = RevoSwipeOption("Save") { error("Drag activated action") },
+                ) { Box(Modifier.fillMaxSize().background(Color.Blue)) }
+            }.use { scene ->
+                fun opening(ms: Int): Int {
+                    val frame = scene.frame(ms)
+                    return (0..259).count { frame[it, 24] != Color.Blue }
+                }
+                fun touch(event: PointerEventType, x: Float) {
+                    scene.pointer(event, if (direction == LayoutDirection.Ltr) x else 260f - x, 24f)
+                }
+                scene.settle()
+                side = RevoSwipeSide.Start
+                repeat(4) { scene.frame() }
+                val first = opening(0)
+                assertTrue(first in 14..42, "$first")
+                touch(PointerEventType.Press, 90f)
+                touch(PointerEventType.Move, 112f)
+                val held = opening(0)
+                assertTrue(held in first + 1..first + 23, "$first -> $held")
+                touch(PointerEventType.Move, 125f)
+                val last = opening(0)
+                assertTrue(last - held in 12..14, "$held -> $last")
+                touch(PointerEventType.Release, 125f)
+                assertEquals(last, opening(0))
+                scene.settle()
+                assertEquals(66, opening(0))
+            }
+        }
+    }
+
+    @Test
     fun paginationTravelsAsOneStretchingPillAndKeepsFixedClickTargets() {
         for (direction in LayoutDirection.entries) {
             var page by mutableIntStateOf(0)

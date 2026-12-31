@@ -52,7 +52,7 @@ fun RevoCompareSlider(
     }
     val colors = RevoTheme.colors
     var dragging by remember(enabled, rtl) { mutableStateOf(false) }
-    val split by revoPosition(if (rtl) 1f - value else value, dragging, "compareSplit")
+    val split by rememberRevoPosition(if (rtl) 1f - value else value, dragging, label = "compareSplit")
     var hovering by remember(enabled) { mutableStateOf(false) }
     val emphasis by revoFloat(
         if (dragging) 1f else if (hovering) 0.55f else 0f,

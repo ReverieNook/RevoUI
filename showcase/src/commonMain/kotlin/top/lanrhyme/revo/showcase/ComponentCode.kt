@@ -229,12 +229,25 @@ internal val Component.sample: String
             var active by remember { mutableStateOf(true) }
             RevoChip("Glass", { active = !active }, selected = active)
         """
-        Component.RangeSlider -> """
-            var range by remember { mutableStateOf(20f..76f) }
-            RevoRangeSlider(
-                range, { range = it },
-                valueRange = 0f..100f,
+        Component.ChoiceGroup -> """
+            var format by remember { mutableIntStateOf(0) }
+            RevoChoiceGroup(
+                labels = listOf("PNG", "JPEG", "WebP", "SVG", "AVIF"),
+                selectedIndex = format,
+                onSelect = { format = it },
             )
+        """
+        Component.RangeSlider -> """
+            val presets = listOf(0f..35f, 20f..76f, 65f..100f)
+            var range by remember { mutableStateOf(presets[1]) }
+            Column {
+                RevoChoiceGroup(
+                    listOf("Shadows", "Midtones", "Highlights"),
+                    selectedIndex = presets.indexOf(range),
+                    onSelect = { range = presets[it] },
+                )
+                RevoRangeSlider(range, { range = it }, valueRange = 0f..100f)
+            }
         """
         Component.Stepper -> """
             var value by remember { mutableIntStateOf(12) }
@@ -372,8 +385,8 @@ internal val Component.sample: String
         Component.PanelElement -> panelSnippet()
         Component.FlightHost -> flightSnippet()
         Component.Spatial, Component.Effects -> curveSnippet(this)
-        Component.Trail, Component.Swap, Component.Placement, Component.Resize,
-        Component.Shake, Component.TraceBorder -> advancedMotionSnippet(this)
+        Component.Trail, Component.Position, Component.SelectionTrack, Component.Swap, Component.Placement,
+        Component.Resize, Component.Shake, Component.TraceBorder -> advancedMotionSnippet(this)
         Component.GlassSurface -> """
             RevoGlassHost(
                 Modifier.fillMaxWidth().height(140.dp),

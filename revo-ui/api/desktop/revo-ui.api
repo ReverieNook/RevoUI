@@ -29,6 +29,7 @@ public final class top/reverienook/revo/ui/LiquidKt {
 
 public final class top/reverienook/revo/ui/RevoActionsKt {
 	public static final fun RevoChip (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun RevoChoiceGroup (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoColorDot-HSrbygs (JLjava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZFLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoFab-hGBTI10 (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun RevoFilterChip (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
@@ -361,6 +362,10 @@ public final class top/reverienook/revo/ui/RevoMotion : java/lang/Enum {
 	public static fun values ()[Ltop/reverienook/revo/ui/RevoMotion;
 }
 
+public final class top/reverienook/revo/ui/RevoMotionStateKt {
+	public static final fun rememberRevoPosition (FZIFLjava/lang/String;Landroidx/compose/runtime/Composer;II)Landroidx/compose/runtime/State;
+}
+
 public final class top/reverienook/revo/ui/RevoNavigationBarKt {
 	public static final fun RevoNavigationBar (Landroidx/compose/ui/Modifier;Ltop/reverienook/revo/ui/RevoGlass;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun RevoNavigationBarItem (Landroidx/compose/foundation/layout/RowScope;Landroidx/compose/runtime/State;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -482,6 +487,15 @@ public final class top/reverienook/revo/ui/RevoSelectionKt {
 	public static final fun RevoCheckbox (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoRadioButton (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun RevoTriStateCheckbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class top/reverienook/revo/ui/RevoSelectionScope {
+	public static final field $stable I
+	public final fun selectionTarget (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+}
+
+public final class top/reverienook/revo/ui/RevoSelectionTrackKt {
+	public static final fun RevoSelectionTrack-afqeVBk (Ljava/lang/Object;Landroidx/compose/ui/Modifier;JJFILkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class top/reverienook/revo/ui/RevoSettingColorSwatchKt {

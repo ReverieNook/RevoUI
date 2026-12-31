@@ -49,6 +49,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Stepper(ComponentGroup.Input, Res.string.demo_stepper),
     TextButton(ComponentGroup.Action, Res.string.demo_textbutton),
     Chip(ComponentGroup.Choice, Res.string.demo_chip),
+    ChoiceGroup(ComponentGroup.Choice, Res.string.demo_choice_group),
     IconButton(ComponentGroup.Action, Res.string.demo_iconbutton),
     IconToggleButton(ComponentGroup.Action, Res.string.demo_icontogglebutton),
     Fab(ComponentGroup.Action, Res.string.demo_fab),
@@ -106,6 +107,8 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Spatial(ComponentGroup.Motion, Res.string.demo_spatial),
     Effects(ComponentGroup.Motion, Res.string.demo_effects),
     Trail(ComponentGroup.Motion, Res.string.demo_trail),
+    Position(ComponentGroup.Motion, Res.string.demo_position),
+    SelectionTrack(ComponentGroup.Motion, Res.string.demo_selection_track),
     Swap(ComponentGroup.Motion, Res.string.demo_swap),
     Placement(ComponentGroup.Motion, Res.string.demo_placement),
     Resize(ComponentGroup.Motion, Res.string.demo_resize),
@@ -123,6 +126,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         CurveEditor -> listOf("RevoCurveStyle", "RevoCurveReference")
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
+        RangeSlider -> listOf("RevoChoiceGroup")
         GlassCard -> listOf("Modifier.liquidJelly")
         NumberInput -> listOf("RevoNumberInputPopup", "RevoNumberInputLabels")
         FloatingPanel -> listOf("RevoFloatingPanelState", "rememberRevoFloatingPanelState", "RevoPanelTransition")
@@ -135,6 +139,10 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         Spatial -> listOf("RevoTheme.motion.spatial", "bounce", "visibilityThreshold")
         Effects -> listOf("RevoTheme.motion.effects", "colorSpec")
         Trail -> listOf("RevoTrail.head", "RevoTrail.tail", "RevoTrail.center", "headMillis", "tailMillis")
+        Position -> listOf("tracking", "durationMillis", "visibilityThreshold", "detectHorizontalDragGestures")
+        SelectionTrack -> listOf(
+            "Modifier.selectionTarget", "RevoSelectionScope", "selectedKey", "itemColor", "durationMillis",
+        )
         Swap -> listOf("RevoEdge", "distance", "targetState")
         Placement -> listOf("key", "durationMillis")
         Resize -> listOf("alignment", "durationMillis", "RevoGlassSurface")
@@ -157,6 +165,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
 
     val api: String get() = when (this) {
         Trail -> "rememberRevoTrail"
+        Position -> "rememberRevoPosition"
         Placement -> "Modifier.revoPlacement"
         Resize -> "Modifier.revoResize"
         TraceBorder -> "Modifier.revoTraceBorder"
@@ -195,12 +204,15 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         RadioButton -> listOf(Bounce, Effects)
         Switch -> listOf(Spatial, Effects)
         Chip, FilterChip -> listOf(Sheen, Highlight)
+        ChoiceGroup -> listOf(SelectionTrack, Sheen, Highlight)
         GlassCard -> listOf(Jelly)
         Stepper -> listOf(AnimatedNumber, Bounce)
         ExpandableCard -> listOf(Expand)
         FloatingPanel -> listOf(PanelTransition, PanelElement)
-        AnimatedNumber, Swap, RatingBar -> listOf(Spatial, Effects)
-        Slider, RangeSlider, QuickSlider, CompareSlider, SwipeAction, HsvPicker, SettingSlider,
+        AnimatedNumber, Swap -> listOf(Spatial, Effects)
+        RatingBar -> listOf(Position, Spatial, Effects)
+        Slider, RangeSlider, QuickSlider, CompareSlider, SwipeAction, SettingSlider -> listOf(Position, Spatial)
+        SegmentedBar, IconSegmentedBar, NavigationBar, SettingSegment, SelectionTrack, Position, HsvPicker,
         LinearProgressIndicator, CircularProgressIndicator, Carousel, Reorderable,
         ScrollIndicator, Trail, Placement, Resize, Bounce, Shake, TraceBorder -> listOf(Spatial)
         Sheen, Highlight, HoldToConfirmButton -> listOf(Effects)

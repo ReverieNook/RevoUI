@@ -42,8 +42,10 @@ enum class RevoMotion(val durationMillis: Int) {
         return spring(1f - amount, spatialStiffness(durationMillis), visibilityThreshold)
     }
 
+    internal val spatialTimeScale: Double get() = if (this == Fast) 0.48 else 1.0
+
     internal fun spatialStiffness(durationMillis: Int): Float {
-        val period = if (this == Fast) durationMillis * 0.48 else durationMillis.toDouble()
+        val period = durationMillis * spatialTimeScale
         val omega = (2000.0 * PI / period.coerceIn(32.0, 10_000.0)).toFloat()
         return omega * omega
     }

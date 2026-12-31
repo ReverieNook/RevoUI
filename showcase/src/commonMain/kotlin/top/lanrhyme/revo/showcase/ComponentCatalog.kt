@@ -178,11 +178,7 @@ private fun CatalogToolbar(
                     }
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    groups.forEachIndexed { i, category ->
-                        RevoChip(labels[i], { onGroupChange(category) }, selected = category == group)
-                    }
-                }
+                RevoChoiceGroup(labels, groups.indexOf(group), { onGroupChange(groups[it]) })
             }
         }
     }
@@ -313,16 +309,12 @@ private fun CodePanel(
         val linked = origin.motionExamples
         if (linked.isNotEmpty()) {
             Text(stringResource(Res.string.motion_used), color = catalogCaptionColor(), fontSize = 12.sp)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (item in listOf(origin) + linked) {
-                    RevoChip(item.api, { onSelect(item) }, selected = entry == item)
-                }
-            }
+            val items = listOf(origin) + linked
+            RevoChoiceGroup(items.map { it.api }, items.indexOf(entry), { onSelect(items[it]) })
         }
         val hint = when (entry) {
+            Component.Position -> Res.string.position_hint
+            Component.SelectionTrack -> Res.string.selection_track_hint
             Component.Trail -> Res.string.trail_hint
             Component.Swap -> Res.string.swap_hint
             Component.Placement -> Res.string.placement_hint
@@ -334,6 +326,8 @@ private fun CodePanel(
             Component.Spatial -> when (origin) {
                 Component.Spatial -> Res.string.spatial_hint
                 Component.Switch -> Res.string.switch_spatial_hint
+                Component.SegmentedBar, Component.IconSegmentedBar, Component.NavigationBar,
+                Component.SettingSegment -> Res.string.lens_spatial_hint
                 else -> Res.string.control_spatial_hint
             }
             Component.Effects -> when (origin) {

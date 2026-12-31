@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
@@ -165,6 +166,43 @@ fun RevoChip(
     }
 }
 
+/**
+ * Single-choice chips that keep their natural widths and wrap to the next line.
+ * Use -1 for a custom value outside the presets.
+ */
+@Composable
+fun RevoChoiceGroup(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    if (labels.isEmpty()) return
+    val colors = RevoTheme.colors
+    val fill = lerp(colors.panelHi, colors.accent, 0.22f)
+    RevoSelectionTrack(
+        selectedKey = selectedIndex.takeIf { it in labels.indices },
+        modifier = modifier.selectableGroup(),
+        color = if (enabled) fill else fill.copy(alpha = 0.4f),
+        itemColor = if (enabled) colors.panelHi else colors.panelHi.copy(alpha = 0.4f),
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            labels.forEachIndexed { index, text ->
+                val source = remember { MutableInteractionSource() }
+                val selected = index == selectedIndex
+                Box(Modifier.selectionTarget(index)) {
+                    ChipContent(text, Modifier, selected, enabled, source, filter = false, sharedFill = true) {
+                        selectable(selected, source, indication = null, enabled = enabled, role = Role.RadioButton) {
+                            onSelect(index)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** An independent filter. The check uses the label padding so toggling never shifts adjacent chips. */
 @Composable
 fun RevoFilterChip(
@@ -188,16 +226,17 @@ private fun ChipContent(
     enabled: Boolean,
     source: MutableInteractionSource,
     filter: Boolean,
+    sharedFill: Boolean = false,
     action: Modifier.() -> Modifier,
 ) {
     val colors = RevoTheme.colors
     val shape = if (filter) CircleShape else RevoSmoothCornerShape(RevoTheme.corners.md)
     val motion = RevoTheme.motion
     val activeFill = lerp(colors.panelHi, colors.accent, 0.22f)
-    val fill by revoColor(
+    val fill = if (sharedFill) Color.Transparent else revoColor(
         if (selected) activeFill else colors.panelHi,
         motion.colorSpec(), label = "chipFill",
-    )
+    ).value
     val ink by revoColor(
         if (selected) colors.tintedText(activeFill) else colors.text,
         motion.colorSpec(), label = "chipText",
@@ -210,7 +249,7 @@ private fun ChipContent(
             .liquidHighlight(source, if (selected) colors.accent else Color.Unspecified, radius = 26.dp)
             .background(fill)
             .revoHover(enabled, color = if (selected && !RevoTheme.current.dark) Color.White else Color.Unspecified)
-            .glassBorder(shape, intensity = 0.58f)
+            .glassBorder(shape, intensity = if (sharedFill) 0f else 0.58f)
             .liquidSheen(selected)
             .action()
             .controlPadding(vertical = 10.dp),

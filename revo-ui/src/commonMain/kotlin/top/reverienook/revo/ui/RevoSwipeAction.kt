@@ -89,7 +89,9 @@ fun RevoSwipeAction(
     }
     var drag by remember(revealed, startWidth, endWidth, rtl) { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onRevealChange)
-    val offset by revoPosition(drag ?: target, drag != null, "swipeReveal", period = 240, threshold = 0.1f)
+    val offset by rememberRevoPosition(
+        drag ?: target, drag != null, durationMillis = 240, visibilityThreshold = 0.1f, label = "swipeReveal",
+    )
     fun invoke(option: RevoSwipeOption) {
         change(RevoSwipeSide.Closed)
         option.onClick()
@@ -136,14 +138,25 @@ fun RevoSwipeAction(
                 }
             },
     ) {
-        val options = if (offset > 0f) start else end
-        val panelWidth = if (offset > 0f) startWidth else endWidth
-        if (offset != 0f && panelWidth > 0f) {
+        // Recompose the drawer only when switching sides. Read the moving edge during placement.
+        val visible by remember {
+            derivedStateOf {
+                when {
+                    offset > 0f -> RevoSwipeSide.Start
+                    offset < 0f -> RevoSwipeSide.End
+                    else -> RevoSwipeSide.Closed
+                }
+            }
+        }
+        val atStart = visible == RevoSwipeSide.Start
+        val options = if (atStart) start else end
+        val panelWidth = if (atStart) startWidth else endWidth
+        if (visible != RevoSwipeSide.Closed && panelWidth > 0f) {
             Box(Modifier.matchParentSize()) {
                 Row(
-                    Modifier.align(if (offset > 0f) Alignment.CenterStart else Alignment.CenterEnd)
+                    Modifier.align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd)
                         .offset {
-                            val x = if (offset > 0f) offset - panelWidth else offset + panelWidth
+                            val x = if (atStart) offset - panelWidth else offset + panelWidth
                             IntOffset(x.roundToInt(), 0)
                         }
                         .width(with(LocalDensity.current) { panelWidth.toDp() }).fillMaxHeight(),
@@ -155,7 +168,7 @@ fun RevoSwipeAction(
                         val ink = if (neutral) colors.text else colors.tintedText(surface, tint)
                         Column(
                             Modifier.weight(1f).fillMaxHeight().background(surface).revoHover(color = ink)
-                                .clickable(enabled = target * offset > 0f && drag == null) { invoke(option) },
+                                .clickable(enabled = visible == revealed && drag == null) { invoke(option) },
                             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {

@@ -7,28 +7,28 @@ import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.channels.Channel
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.min
+import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
  * 通用 N 槽液态弹性滑块物理状态机（对齐主页底栏 `LiquidLensPhysicsState`）：
  * - 单一连续实体滑块 + 非对称起落弹簧（起跳 Q 弹，落槽柔顺无抖动）
  * - 支持任意 N 个等宽槽位的点按切槽与横向拖拽跨槽
- * - 动画全程仅在 `graphicsLayer` / `drawWithContent` 阶段读取状态，零 Compose 重组
+ * - 胶囊的尺寸和位置只在布局与绘制时读取，槽内内容无需随帧重组
  */
 @Stable
 internal class SegmentedLensPhysics(
     initialIndex: Int,
-    private val pressedScale: Float,
+    pressedScale: Float,
     private val dock: Boolean = false,
 ) {
     // Only the values consumed by drawing need snapshot notifications. Gesture input and
     // integration run on the UI thread, including when touch samples outnumber display frames.
     var curValue by mutableFloatStateOf(initialIndex.toFloat())
         private set
-    var visualVelocity by mutableFloatStateOf(0f)
-        private set
+    private var stretch by mutableFloatStateOf(0f)
     var scaleX by mutableFloatStateOf(1f)
         private set
     var scaleY by mutableFloatStateOf(1f)
@@ -36,6 +36,10 @@ internal class SegmentedLensPhysics(
     var dragOffsetPx by mutableFloatStateOf(0f)
         private set
 
+    private val pressedScale = if (pressedScale.isFinite() && pressedScale > 0f) pressedScale.coerceIn(0.5f, 2f) else 1f
+    private val travelOmega = sqrt(RevoMotion.Smooth.spatialStiffness(if (dock) 300 else 280))
+    private val dragOmega = sqrt(RevoMotion.Smooth.spatialStiffness(96))
+    private var landingOmega = travelOmega
     private var targetValue = initialIndex.toFloat()
     private var posVelocity = 0f
     private var scaleXVelocity = 0f
@@ -49,15 +53,13 @@ internal class SegmentedLensPhysics(
     private val wakeChannel = Channel<Unit>(Channel.CONFLATED)
     private var waiting = false
 
-    // Speed changes the aspect ratio. The sign only affects the direction of travel.
-    private val stretch: Float
-        get() = abs(visualVelocity) * 0.1f
-
+    // Stretch is a smoothed magnitude. A reversal passes through zero velocity
+    // without pinching the lens for one frame.
     val stretchedWidth: Float
-        get() = scaleX / (1f - min(stretch * (if (dock) 0.70f else 0.55f), if (dock) 0.16f else 0.14f))
+        get() = scaleX * (1f + stretch * if (dock) 0.19f else 0.16f)
 
     val stretchedHeight: Float
-        get() = scaleY * (1f - min(stretch * (if (dock) 0.22f else 0.18f), if (dock) 0.16f else 0.14f))
+        get() = scaleY * (1f - stretch * if (dock) 0.15f else 0.13f)
 
     val liftFraction: Float
         get() {
@@ -86,7 +88,7 @@ internal class SegmentedLensPhysics(
         return pulseSeconds > 0f ||
             abs(targetValue - curValue) > 0.0008f ||
             abs(posVelocity) > 0.008f ||
-            abs(visualVelocity) > 0.01f ||
+            stretch > 0.0008f ||
             abs(scaleX - restScale) > 0.001f ||
             abs(scaleXVelocity) > 0.008f ||
             abs(scaleY - restScale) > 0.001f ||
@@ -99,7 +101,8 @@ internal class SegmentedLensPhysics(
         curValue = t
         targetValue = t
         posVelocity = 0f
-        visualVelocity = 0f
+        landingOmega = travelOmega
+        stretch = 0f
         scaleX = 1f
         scaleXVelocity = 0f
         scaleY = 1f
@@ -119,7 +122,7 @@ internal class SegmentedLensPhysics(
     }
 
     fun onDockDown(slot: Int) {
-        targetValue = slot.toFloat()
+        aimAt(slot)
         targetDragOffsetPx = 0f
         pulseSeconds = TapPulseSeconds
         onGesturePressHold()
@@ -148,14 +151,24 @@ internal class SegmentedLensPhysics(
         if (tapPulse) {
             pulseSeconds = TapPulseSeconds
         }
-        targetValue = finalTargetIndex.toFloat()
+        aimAt(finalTargetIndex)
         wake()
     }
 
+    private fun aimAt(index: Int) {
+        targetValue = index.toFloat()
+        // A quick drag can arrive faster than the resting spring can stop. Choose the
+        // minimum critical damping frequency that keeps the existing velocity on this
+        // side of the target. A reversal still carries its momentum into the turn.
+        val remaining = targetValue - curValue
+        landingOmega = if (abs(remaining) > 0.0001f) {
+            maxOf(travelOmega, posVelocity / remaining)
+        } else travelOmega
+    }
+
     fun onExternalChange(newIndex: Int) {
-        val t = newIndex.toFloat()
-        if (!isHolding && abs(targetValue - t) > 0.001f) {
-            targetValue = t
+        if (!isHolding && abs(targetValue - newIndex) > 0.001f) {
+            aimAt(newIndex)
             pulseSeconds = TapPulseSeconds
             wake()
         }
@@ -167,25 +180,20 @@ internal class SegmentedLensPhysics(
             return true
         }
         if (dt <= 0f || !dt.isFinite()) return !needsStepping()
-        val fast = speed == RevoMotion.Fast
-        // Critically damped travel. Only the soft shell rebounds.
-        val omega = when {
-            isDragging -> 40f
-            fast -> 38f
-            dock -> 21f
-            else -> 22.5f
-        }
-        val posK = omega * omega
-        val posC = 2f * omega
-        val elapsed = dt.coerceAtMost(0.05f)
-        val steps = ceil(elapsed * 240f).toInt()
+        // Scale time once so a speed change preserves position, momentum and deformation.
+        // Substep the soft shell, including late frames. Cap work after a long suspension.
+        val elapsed = (dt / speed.spatialTimeScale).coerceAtMost(0.75).toFloat()
+        val steps = ceil(elapsed * 240f).toInt().coerceAtLeast(1)
         val h = elapsed / steps
-        val pulseStep = if (fast) h * 2f else h
+        val omega = if (isDragging) dragOmega else landingOmega
+        val decay = exp(-omega * h)
+        val stretchGain = 1f - exp(-28f * h)
+        val relaxGain = 1f - exp(-36f * h)
         val launchDistance = if (dock) 0.38f else 0.35f
 
         var curVal = curValue
         var pVelPos = posVelocity
-        var visVel = visualVelocity
+        var deformation = stretch
         var sX = scaleX
         var sXVel = scaleXVelocity
         var sY = scaleY
@@ -198,19 +206,23 @@ internal class SegmentedLensPhysics(
 
         for (i in 0 until steps) {
             // Sample in elapsed time, including the part of a pulse inside a long frame.
-            val lifted = isHolding || pulseSeconds > pulseStep * 0.5f || abs(targetVal - curVal) > launchDistance
-            pulseSeconds = (pulseSeconds - pulseStep).coerceAtLeast(0f)
+            val lifted = isHolding || pulseSeconds > h * 0.5f || abs(targetVal - curVal) > launchDistance
+            pulseSeconds = (pulseSeconds - h).coerceAtLeast(0f)
             val scaleTarget = if (lifted) pressedScale else 1f
-            val scaleK = if (fast) 900f else if (lifted) 350f else 380f
-            val scaleXC = if (fast) 52f else if (lifted) 22.5f else 34.3f
-            val scaleYC = if (fast) 54f else if (lifted) 25.4f else 35.8f
-            val posAcc = posK * (targetVal - curVal) - posC * pVelPos
-            pVelPos += posAcc * h
-            curVal += pVelPos * h
+            val scaleK = if (lifted) 350f else 380f
+            val scaleXC = if (lifted) 22.5f else 34.3f
+            val scaleYC = if (lifted) 25.4f else 35.8f
 
-            val clampedVel = if (lifted) pVelPos.coerceIn(-10f, 10f) else (pVelPos * 0.55f).coerceIn(-6f, 6f)
-            val velFollowRate = if (lifted) 22f else 30f
-            visVel += (clampedVel - visVel) * min(1f, h * velFollowRate)
+            // Exact critically damped response over h, independent of the display's refresh rate.
+            val offset = curVal - targetVal
+            val drift = (pVelPos + omega * offset) * h
+            curVal = targetVal + (offset + drift) * decay
+            pVelPos = (pVelPos - omega * drift) * decay
+
+            // Soft saturation distinguishes adjacent choices from a jump across the whole row.
+            val magnitude = abs(pVelPos)
+            val tension = magnitude / sqrt(magnitude * magnitude + 7.5f * 7.5f)
+            deformation += (tension - deformation) * if (tension > deformation) stretchGain else relaxGain
 
             val sxAcc = scaleK * (scaleTarget - sX) - scaleXC * sXVel
             sXVel += sxAcc * h
@@ -228,7 +240,7 @@ internal class SegmentedLensPhysics(
 
         curValue = curVal
         posVelocity = pVelPos
-        visualVelocity = visVel
+        stretch = deformation
         scaleX = sX
         scaleXVelocity = sXVel
         scaleY = sY

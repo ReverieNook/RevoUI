@@ -249,6 +249,10 @@
     <string name="color_palettes">色卡</string>
     <string name="color_sliders">滑块</string>
     <string name="demo_chip">标签</string>
+    <string name="demo_choice_group">换行单选组</string>
+    <string name="range_shadows">暗部</string>
+    <string name="range_midtones">中间调</string>
+    <string name="range_highlights">高光</string>
     <string name="demo_rangeslider">范围滑块</string>
     <string name="demo_stepper">数字步进器</string>
     <string name="demo_iconbutton">图标按钮</string>
@@ -294,6 +298,15 @@
     <string name="switch_spatial_hint">圆点演示开关松手后的位移曲线，durationMillis 是弹簧周期。按住时滑块拉长，拖动时周期缩至 115 ms，回弹为零</string>
     <string name="switch_effects_hint">圆点演示开关轨道的变色节奏。滑块用同一个 effects 函数，时长缩至 125 ms，比轨道先完成变色</string>
     <string name="demo_trail">弹性游标</string>
+    <string name="demo_position">手势接管</string>
+    <string name="demo_selection_track">跨行高亮</string>
+    <string name="position_hint">拖动开始时读出当前位置，跟手时将 tracking 设为 true。松手时同时传入落点和 false，取消时恢复原目标</string>
+    <string name="position_try">点按切换位置，途中也能拖住再松手</string>
+    <string name="position_launch">滑向另一端</string>
+    <string name="selection_track_hint">为每一项设置唯一的 selectionTarget，把当前项的键传给 selectedKey。高亮会根据实际位置和大小移到新一项</string>
+    <string name="selection_track_try">切换画幅，观察高亮如何跨行和变宽</string>
+    <string name="selection_track_next">跨行切换</string>
+    <string name="lens_spatial_hint">这条曲线对应胶囊中心从静止开始的位移。实际控件还会根据速度拉伸，按住拖动时响应更快</string>
     <string name="demo_swap">内容切换</string>
     <string name="demo_placement">元素重排</string>
     <string name="demo_resize">尺寸过渡</string>

@@ -2,7 +2,9 @@
 package top.lanrhyme.revo.showcase
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -18,6 +20,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,12 +36,15 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.lanrhyme.revo.showcase.resources.*
 import top.reverienook.revo.ui.*
+import kotlin.math.roundToInt
 
 // The preview, copied example and linked curve must describe the same motion.
 internal const val DemoTrailHeadMillis = 200
 internal const val DemoTrailTailMillis = 385
 internal const val DemoPlacementMillis = 320
 internal const val DemoResizeMillis = 280
+internal const val DemoPositionMillis = 520
+internal const val DemoSelectionMillis = 300
 
 @Composable
 internal fun AdvancedMotionGallery(wide: Boolean) {
@@ -73,6 +81,16 @@ internal fun AdvancedMotionCard(entry: Component, modifier: Modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (entry) {
+                Component.Position -> {
+                    CatchHandle(value) { value = it }
+                    DemoAction(Res.string.position_try, Res.string.position_launch) { value = if (value == 2) 0 else 2 }
+                }
+                Component.SelectionTrack -> {
+                    FrameSizes(value) { value = it }
+                    DemoAction(Res.string.selection_track_try, Res.string.selection_track_next) {
+                        value = if (value < 3) 5 else 0
+                    }
+                }
                 Component.Trail -> {
                     TrailStops(value) { value = it }
                     DemoAction(Res.string.trail_try, Res.string.trail_skip) { value = if (value < 2) 4 else 0 }
@@ -127,6 +145,90 @@ private fun DemoAction(hint: StringResource, action: StringResource, onClick: ()
             fontSize = 13.sp, lineHeight = 18.sp,
         )
         RevoTextButton(onClick) { Text(stringResource(action)) }
+    }
+}
+
+@Composable
+private fun CatchHandle(stop: Int, onSelect: (Int) -> Unit) {
+    val colors = RevoTheme.colors
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val select by rememberUpdatedState(onSelect)
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val position by rememberRevoPosition(
+        drag ?: stop.toFloat(), tracking = drag != null, durationMillis = DemoPositionMillis,
+    )
+    Row(
+        Modifier.fillMaxWidth().height(88.dp).selectableGroup()
+            .clip(RevoSmoothCornerShape(RevoTheme.corners.md)).background(colors.panelHi)
+            .pointerInput(rtl) {
+                try {
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = position },
+                        onDragEnd = { drag?.let { select(it.roundToInt()) }; drag = null },
+                        onDragCancel = { drag = null },
+                    ) { _, dx ->
+                        val slots = (if (rtl) -dx else dx) * 3f / size.width.coerceAtLeast(1)
+                        drag = ((drag ?: position) + slots).coerceIn(0f, 2f)
+                    }
+                } finally {
+                    drag = null
+                }
+            }.drawBehind {
+                val step = size.width / 3f
+                fun point(index: Float) = Offset((0.5f + if (rtl) 2f - index else index) * step, center.y)
+                val radius = minOf(19.dp.toPx(), step * 0.36f)
+                drawLine(colors.hairline, point(0f), point(2f), 2.dp.toPx())
+                repeat(3) {
+                    val anchor = point(it.toFloat())
+                    drawCircle(colors.panelHi, radius, anchor)
+                    drawCircle(colors.hairline, radius, anchor, style = Stroke(1.dp.toPx()))
+                    drawCircle(colors.subText, 2.dp.toPx(), anchor)
+                }
+                val at = point(position)
+                drawCircle(colors.accent.copy(alpha = 0.15f), radius + 4.dp.toPx(), at)
+                drawCircle(colors.accent, radius, at)
+                for (sign in -1..1 step 2) {
+                    val x = at.x + sign * 2.5.dp.toPx()
+                    val grip = radius * 0.32f
+                    drawLine(
+                        colors.onAccent, Offset(x, at.y - grip), Offset(x, at.y + grip), 2.dp.toPx(), StrokeCap.Round,
+                    )
+                }
+            },
+    ) {
+        repeat(3) { index ->
+            val label = stringResource(Res.string.catalog_line, index + 1)
+            Spacer(
+                Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = label }
+                    .selectable(index == stop, role = Role.RadioButton) { onSelect(index) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.FrameSizes(selected: Int, onSelect: (Int) -> Unit) {
+    val ratios = listOf(1 to 1, 3 to 2, 16 to 9, 9 to 16, 2 to 3, 4 to 5)
+    val colors = RevoTheme.colors
+    RevoSelectionTrack(selected, Modifier.align(Alignment.CenterHorizontally), durationMillis = DemoSelectionMillis) {
+        FlowRow(
+            Modifier.selectableGroup(), maxItemsInEachRow = 3,
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ratios.forEachIndexed { index, (w, h) ->
+                val unit = 20.dp / maxOf(w, h)
+                Row(
+                    Modifier.selectionTarget(index).height(42.dp)
+                        .clip(RevoSmoothCornerShape(RevoTheme.corners.md)).revoHover()
+                        .selectable(index == selected, role = Role.RadioButton) { onSelect(index) }
+                        .padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Spacer(Modifier.size(unit * w, unit * h).border(1.5.dp, colors.icon))
+                    Text("$w:$h", fontSize = 13.sp, color = colors.text, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
     }
 }
 

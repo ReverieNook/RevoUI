@@ -3,6 +3,7 @@ package top.lanrhyme.revo.showcase
 
 internal val advancedMotions = listOf(
     Component.Trail, Component.Swap, Component.Placement, Component.TraceBorder, Component.Shake, Component.Resize,
+    Component.Position, Component.SelectionTrack,
 )
 
 // The gallery shows a pronounced example. Links from a control use the timing of its
@@ -13,9 +14,12 @@ internal fun Component.motionSampleFor(control: Component): String = when (this)
     Component.Highlight -> highlightSnippet(control)
     Component.Spatial -> when (control) {
         Component.Switch -> curveSnippet(this, 276, 32)
-        Component.Slider, Component.QuickSlider, Component.CompareSlider, Component.SettingSlider ->
-            curveSnippet(this, 220)
-        Component.RangeSlider -> curveSnippet(this, 245, 32)
+        Component.Slider, Component.QuickSlider, Component.CompareSlider,
+        Component.SettingSlider, Component.RangeSlider -> curveSnippet(this, 220)
+        Component.SegmentedBar, Component.IconSegmentedBar, Component.SettingSegment -> curveSnippet(this, 280)
+        Component.NavigationBar -> curveSnippet(this, 300)
+        Component.SelectionTrack -> curveSnippet(this, DemoSelectionMillis)
+        Component.Position -> curveSnippet(this, DemoPositionMillis)
         Component.SwipeAction -> curveSnippet(this, 240)
         Component.IconButton -> curveSnippet(this, 260, 25)
         Component.ScrollIndicator -> curveSnippet(this, 225, 10)
@@ -71,7 +75,7 @@ internal fun highlightSnippet(control: Component? = null): String {
         Component.ColorDot -> "pressScale(source, 0.88f)" to "Color.White, radius = 40.dp * 0.7f"
         Component.MenuItem -> "pressScale(source, 0.93f)" to "radius = 30.dp"
         Component.Breadcrumbs -> "pressScale(source, 0.94f)" to "colors.accent, radius = 24.dp"
-        Component.Chip, Component.FilterChip -> "pressScale(source, 0.93f)" to "radius = 26.dp"
+        Component.Chip, Component.FilterChip, Component.ChoiceGroup -> "pressScale(source, 0.93f)" to "radius = 26.dp"
         Component.IconButton -> "pressScale(source, 0.90f)" to "radius = 18.dp, drawBehindContent = true"
         else -> "pressGrow(source).liquidLean(source)" to "colors.onAccent, maxAlpha = 0.38f"
     }
@@ -98,6 +102,81 @@ internal fun advancedMotionSnippet(
     order: List<Int> = swatches.indices.toList(),
     control: Component? = null,
 ): String = when (entry) {
+    Component.Position -> """
+        var stop by remember { mutableIntStateOf($value) }
+        var drag by remember { mutableStateOf<Float?>(null) }
+        val position by rememberRevoPosition(
+            targetValue = drag ?: stop.toFloat(),
+            tracking = drag != null,
+            durationMillis = ${when (control) {
+                Component.SwipeAction -> 240
+                Component.RatingBar -> 295
+                Component.Slider, Component.SettingSlider, Component.RangeSlider,
+                Component.QuickSlider, Component.CompareSlider -> 220
+                else -> DemoPositionMillis
+            }},
+        )
+        val ink = RevoTheme.colors.accent
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        Row(
+            Modifier.fillMaxWidth().height(88.dp)
+                .pointerInput(rtl) {
+                    try {
+                        detectHorizontalDragGestures(
+                            onDragStart = { drag = position },
+                            onDragCancel = { drag = null },
+                            onDragEnd = {
+                                drag?.let { stop = it.roundToInt() }
+                                drag = null
+                            },
+                        ) { _, dx ->
+                            val delta = (if (rtl) -dx else dx) * 3f / size.width.coerceAtLeast(1)
+                            drag = ((drag ?: position) + delta).coerceIn(0f, 2f)
+                        }
+                    } finally {
+                        drag = null
+                    }
+                }.drawBehind {
+                    val step = size.width / 3f
+                    fun point(i: Float) = Offset((0.5f + if (rtl) 2f - i else i) * step, center.y)
+                    drawLine(ink.copy(alpha = 0.3f), point(0f), point(2f), 2.dp.toPx())
+                    repeat(3) { drawCircle(ink, 3.dp.toPx(), point(it.toFloat())) }
+                    drawCircle(ink, minOf(19.dp.toPx(), step * 0.36f), point(position))
+                },
+        ) {
+            repeat(3) { index ->
+                Spacer(Modifier.weight(1f).fillMaxHeight().clickable { stop = index })
+            }
+        }
+    """
+    Component.SelectionTrack -> """
+        val sizes = listOf("1:1", "3:2", "16:9", "9:16", "2:3", "4:5")
+        var selected by remember { mutableIntStateOf($value) }
+        RevoSelectionTrack(
+            selectedKey = selected,
+            durationMillis = $DemoSelectionMillis,${if (control == Component.ChoiceGroup) {
+                "\n            color = androidx.compose.ui.graphics.lerp(" +
+                    "\n                RevoTheme.colors.panelHi, RevoTheme.colors.accent, 0.22f," +
+                    "\n            )," +
+                    "\n            itemColor = RevoTheme.colors.panelHi,"
+            } else ""}
+        ) {
+            FlowRow(
+                maxItemsInEachRow = 3,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                sizes.forEachIndexed { index, label ->
+                    Text(
+                        label,
+                        Modifier.selectionTarget(index)
+                            .clickable { selected = index }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    )
+                }
+            }
+        }
+    """
     Component.Trail -> """
         var stop by remember { mutableIntStateOf($value) }
         val trail = rememberRevoTrail(

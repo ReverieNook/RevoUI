@@ -22,20 +22,19 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -47,6 +46,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,7 +88,8 @@ fun RevoNavigationBar(
     val slots = dock.slots
     val active = dock.hasSelection
     val motion = RevoTheme.motion
-    val touch = rememberTouchSpring(3.dp, active)
+    val touch by rememberUpdatedState(rememberTouchSpring(3.dp, active))
+    val animate by rememberUpdatedState(motion != RevoMotion.Off)
     val focused = LocalWindowInfo.current.isWindowFocused
     val lens = remember(slots) { SegmentedLensPhysics(dock.selected.coerceAtLeast(0), 1.24f, dock = true) }
     val tick by rememberUpdatedState(rememberTick())
@@ -97,9 +98,8 @@ fun RevoNavigationBar(
         SyncDockSelection(dock, lens, motion, focused)
     }
     Box(
-        modifier.fillMaxWidth().height(48.dp).selectableGroup().pointerInput(lens, focused, motion, active, touch) {
+        modifier.fillMaxWidth().height(48.dp).selectableGroup().pointerInput(lens, focused, active) {
             if (!focused || !active) return@pointerInput
-            val animate = motion != RevoMotion.Off
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val inset = DockInset.roundToPx().toFloat()
@@ -181,8 +181,8 @@ fun RevoNavigationBar(
                 if (active) {
                     val slot = size.width / slots.size
                     val cx = (lens.curValue + 0.5f) * slot
-                    val hw = slot * 0.5f * lens.stretchedWidth
-                    val hh = center.y * lens.stretchedHeight
+                    val hw = lens.pillWidth(slot) * 0.5f
+                    val hh = lens.pillHeight(size.height) * 0.5f
                     val rect = Rect(cx - hw, center.y - hh, cx + hw, center.y + hh)
                     cutout.reset()
                     cutout.addRoundRect(RoundRect(rect, CornerRadius(minOf(hw, hh))))
@@ -191,8 +191,8 @@ fun RevoNavigationBar(
             },
             contentAlignment = AbsoluteAlignment.CenterLeft,
         ) {
-            // Only the stationary row receives input. Both glyph layers are recorded once and
-            // clipped by the same moving lens, so crossing a slot never remeasures its label.
+            // Only the stationary row receives input. The same moving path clips both sets
+            // of recorded glyphs, so crossing a slot never remeasures its label.
             CompositionLocalProvider(LocalDock provides dock) {
                 Row(
                     Modifier.fillMaxSize().drawWithContent {
@@ -224,20 +224,28 @@ private fun SyncDockSelection(dock: Dock, lens: SegmentedLensPhysics, motion: Re
 
 @Composable
 private fun HighlightedLabels(lens: SegmentedLensPhysics, slots: List<Destination>, cutout: Path) {
-    val order = if (LocalLayoutDirection.current == LayoutDirection.Rtl) slots.asReversed() else slots
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Row(
         Modifier.fillMaxSize().clearAndSetSemantics {}.drawWithContent {
-            val x = (lens.curValue + 0.5f) * (size.width / slots.size)
-            val zoom = 1f + 0.13f * lens.liftFraction
-            clipPath(cutout) {
-                scale(zoom, zoom, pivot = Offset(x, center.y)) { this@drawWithContent.drawContent() }
-            }
-        }.graphicsLayer(),
+            clipPath(cutout) { this@drawWithContent.drawContent() }
+        },
     ) {
-        for (item in order) {
+        for (i in slots.indices) {
+            val index = if (rtl) slots.lastIndex - i else i
+            val item = slots[index]
             key(item) {
                 DockLabel(
-                    Modifier.weight(1f).fillMaxHeight(), item.label.value, item.icon.value,
+                    Modifier.weight(1f).fillMaxHeight().graphicsLayer {
+                        // A partially covered glyph must align with its unselected half.
+                        // Magnify only the fully covered tab around its own fixed center.
+                        val margin = lens.stretchedWidth - 1f - 2f * abs(lens.curValue - index)
+                        val coverage = (margin / 0.24f).coerceIn(0f, 1f)
+                        val gain = coverage * coverage * (3f - 2f * coverage)
+                        val zoom = 1f + 0.13f * lens.liftFraction * gain
+                        scaleX = zoom
+                        scaleY = zoom
+                    },
+                    item.label.value, item.icon.value,
                     highlighted = true, enabled = item.enabled.value,
                 )
             }
@@ -245,25 +253,37 @@ private fun HighlightedLabels(lens: SegmentedLensPhysics, slots: List<Destinatio
     }
 }
 
+// Round the capsule, never the slot pitch. The fill, shadow and clipped labels
+// must share one center and circular ends at every aspect ratio.
+private fun SegmentedLensPhysics.pillWidth(slot: Float) = (slot * stretchedWidth).roundToInt()
+private fun SegmentedLensPhysics.pillHeight(height: Float) = (height * stretchedHeight).roundToInt()
+
 @Composable
-private fun FloatingPill(lens: SegmentedLensPhysics, count: Int) {
+private fun BoxScope.FloatingPill(lens: SegmentedLensPhysics, count: Int) {
     val colors = RevoTheme.colors
     val dark = colors.panel.luminance() < 0.5f
     val rest = Color.White.copy(alpha = if (dark) 0.16f else 0.96f)
     val lifted = if (dark) lerp(colors.panelHi, Color.White, 0.12f).copy(alpha = 0.96f) else Color.White
     Box(
-        Modifier.fillMaxHeight().fillMaxWidth(1f / count)
-            .graphicsLayer {
-                translationX = lens.curValue * size.width
-                scaleX = lens.stretchedWidth
-                scaleY = lens.stretchedHeight
-                shape = CircleShape
-                val lift = lens.liftFraction.coerceIn(0f, 1f)
-                shadowElevation = 2.dp.toPx() + 12.dp.toPx() * lift
-                ambientShadowColor = Color.Black.copy(alpha = if (dark) 0.22f + 0.22f * lift else 0.07f + 0.09f * lift)
-                spotShadowColor = ambientShadowColor
-                clip = true
-            }.drawBehind { drawRect(lerp(rest, lifted, lens.liftFraction.coerceIn(0f, 1f))) },
+        Modifier.matchParentSize().layout { measurable, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            val slot = width.toFloat() / count
+            val pill = measurable.measure(Constraints.fixed(lens.pillWidth(slot), lens.pillHeight(height.toFloat())))
+            layout(width, height) {
+                pill.placeWithLayer(0, 0) {
+                    translationX = (lens.curValue + 0.5f) * slot - size.width / 2f
+                    translationY = (height - size.height) / 2f
+                    shape = CircleShape
+                    val lift = lens.liftFraction.coerceIn(0f, 1f)
+                    shadowElevation = 2.dp.toPx() + 12.dp.toPx() * lift
+                    val shadowAlpha = if (dark) 0.22f + 0.22f * lift else 0.07f + 0.09f * lift
+                    ambientShadowColor = Color.Black.copy(alpha = shadowAlpha)
+                    spotShadowColor = ambientShadowColor
+                    clip = true
+                }
+            }
+        }.drawBehind { drawRect(lerp(rest, lifted, lens.liftFraction.coerceIn(0f, 1f))) },
     )
 }
 

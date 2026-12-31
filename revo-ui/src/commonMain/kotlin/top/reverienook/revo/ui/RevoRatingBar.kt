@@ -132,7 +132,7 @@ fun RevoRatingBar(
         val colors = RevoTheme.colors
         val idle = lerp(colors.panelHi, colors.subText, 0.32f)
         // One moving boundary lights the stars in order. Scrubbing still follows the finger.
-        val sweep = revoPosition(current.toFloat(), pressed != 0, "ratingSweep", period = 295)
+        val sweep = rememberRevoPosition(current.toFloat(), pressed != 0, durationMillis = 295, label = "ratingSweep")
         for (index in 1..count) {
             val hint = revoFloat(
                 when {

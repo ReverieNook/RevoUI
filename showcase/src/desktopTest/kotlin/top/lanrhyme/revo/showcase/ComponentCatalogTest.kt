@@ -75,7 +75,7 @@ class ComponentCatalogTest {
         assertTrue("durationMillis = 276" in spring && "bounce = 0.32f" in spring)
         assertTrue("distance = 3.dp" in Component.Shake.motionSampleFor(Component.NumberInput))
         assertTrue("val period = 225" in Component.Placement.motionSampleFor(Component.ColorGrid))
-        assertEquals(6, advancedMotions.distinct().size)
+        assertEquals(8, advancedMotions.distinct().size)
         for (entry in advancedMotions) {
             assertTrue(entries.any { entry in it.motionExamples }, entry.api)
             val code = advancedMotionSnippet(entry, 1, listOf(2, 0, 1))
@@ -86,6 +86,15 @@ class ComponentCatalogTest {
                 Component.Placement -> assertTrue("listOf(3, 1, 2)" in code && "key" in tokens)
                 Component.Resize -> assertTrue("mutableStateOf(true)" in code && "alignment" in tokens)
                 Component.Trail -> assertTrue(listOf("head", "tail", "center").all { it in tokens })
+                Component.Position -> {
+                    assertTrue("mutableIntStateOf(1)" in code)
+                    val params = listOf("tracking", "durationMillis", "detectHorizontalDragGestures")
+                    assertTrue(params.all { it in tokens })
+                }
+                Component.SelectionTrack -> {
+                    assertTrue("mutableIntStateOf(1)" in code)
+                    assertTrue("selectedKey" in tokens && "selectionTarget" in tokens)
+                }
                 else -> assertTrue("mutableIntStateOf(1)" in code)
             }
         }
@@ -103,12 +112,37 @@ class ComponentCatalogTest {
         checkPeriod(Component.Placement, "period")
         checkPeriod(Component.Trail, "headMillis")
         checkPeriod(Component.Resize, "durationMillis")
+        checkPeriod(Component.Position, "durationMillis")
+        checkPeriod(Component.SelectionTrack, "durationMillis")
         assertEquals(listOf(Component.Spatial), Component.TraceBorder.motionExamples)
         assertTrue("durationMillis = 160" in Component.Effects.motionSampleFor(Component.Switch))
         assertTrue("strength = 0.06f" in Component.Bounce.motionSampleFor(Component.Badge))
         assertTrue("strength = 0.14f" in Component.Bounce.motionSampleFor(Component.Checkbox))
         assertTrue("radius = 18.dp" in Component.Highlight.motionSampleFor(Component.IconButton))
         assertTrue("pressGrow(source, 0.03f)" in Component.Highlight.motionSampleFor(Component.Button))
+    }
+
+    @Test
+    fun controlExamplesUseTheSameHandoffAndLensPeriodsAsTheirComponent() {
+        val handoffs = mapOf(
+            Component.Slider to 220, Component.QuickSlider to 220, Component.SettingSlider to 220,
+            Component.RangeSlider to 220, Component.CompareSlider to 220, Component.SwipeAction to 240,
+            Component.RatingBar to 295,
+        )
+        val lenses = mapOf(
+            Component.SegmentedBar to 280, Component.IconSegmentedBar to 280,
+            Component.SettingSegment to 280, Component.NavigationBar to 300,
+        )
+        for ((control, period) in handoffs + lenses) {
+            assertTrue(Component.Spatial in control.motionExamples, control.api)
+            assertTrue("durationMillis = $period," in Component.Spatial.motionSampleFor(control), control.api)
+            if (control in handoffs) {
+                assertTrue(Component.Position in control.motionExamples, control.api)
+                assertTrue("durationMillis = $period," in Component.Position.motionSampleFor(control), control.api)
+            }
+        }
+        assertTrue(Component.SelectionTrack in Component.ChoiceGroup.motionExamples)
+        assertTrue("presets.indexOf(range)" in Component.RangeSlider.sample)
     }
 
     @Test

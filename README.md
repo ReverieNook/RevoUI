@@ -118,7 +118,7 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 
 ## 组件导览
 
-展示应用提供 **97 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
+展示应用提供 **100 个组件示例**，涵盖操作、选择、输入、导航、布局、反馈和动效七类
 
 - **编辑与列表**　[渐变编辑、色块网格、图片对比、可搜索选择框、滑动操作、拖拽排序与键帽](docs/COMPONENTS.md#编辑与列表交互)
 - **浏览示例**　[分裂按钮、评分、筛选标签、面包屑、分页、头像与横幅提示](docs/COMPONENTS.md#操作筛选与分页)
@@ -140,6 +140,8 @@ adb -s "$SERIAL" shell am start -n top.lanrhyme.revo.showcase/top.lanrhyme.revo.
 | 连续衔接 | 在动画页收起调色板并拖动色球，点发送或连发三条，分别切换衔接与液态反馈 | [共享元素](docs/COMPONENTS.md#面板缩放过渡) · [跨容器发送](docs/COMPONENTS.md#跨容器发送) |
 | 基础曲线 | 搜索 `spatial` 或 `effects`，比较位移和光色的响应 | [动效曲线](docs/COMPONENTS.md#动效曲线) |
 | 组件动效 | 让游标中途折返、重排色块、切换内容、展开磨砂工具栏、描边或重复触发校验反馈 | [组件动效](docs/COMPONENTS.md#组件动效) |
+| 手势接管 | 点「滑向另一端」，在途中拖住手柄，再松手让它吸附到最近的位置 | [跟手和松手](docs/COMPONENTS.md#跟手和松手) |
+| 跨行高亮 | 在不同画幅间切换，或在代码面板切换长短不同的函数名 | [换行单选组](docs/COMPONENTS.md#换行单选组) |
 | 曲线调节 | 在输入分类拖动控制点，切换响应和色调两种模式 | [曲线调节](docs/COMPONENTS.md#曲线调节) |
 | 分段设置 | 在示例中切换设置页，调整窗口宽度查看单双栏布局 | [分组与详情页](docs/COMPONENTS.md#分段设置列表) |
 | 场景轮播 | 拖动两个滑钮筛选亮度，点星标收藏画面 | [轮播与区间选择](docs/COMPONENTS.md#轮播与区间选择) |

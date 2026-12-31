@@ -68,7 +68,7 @@ fun RevoSlider(
     val thumbW = with(density) { 4.dp.toPx() }
     val pad = thumbW / 2f + with(density) { 2.dp.toPx() }
 
-    val currentFraction by revoPosition(fraction, interacting, "sliderPosition")
+    val currentFraction by rememberRevoPosition(fraction, interacting, label = "sliderPosition")
     val safeRange = if (valid) valueRange else 0f..1f
     val progress = if (valid) start + fraction * span else 0f
     Box(

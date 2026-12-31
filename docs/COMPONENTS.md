@@ -268,11 +268,70 @@ val opacity by animateFloatAsState(if (selected) 1f else 0.5f, motion.effects(14
 | 交互 | 组件中的行为 | 自定义时使用 |
 | --- | --- | --- |
 | 选择目标 | 标签下划线与分页胶囊连续滑动，途中可改选。数字的点击区域留在原位 | `rememberRevoTrail` |
+| 拖动接管 | 滑块、范围滑块、对比条、滑动操作和评分在松手后从最后一次可见位置继续 | `rememberRevoPosition` |
+| 跨行切换 | `RevoChoiceGroup` 按标签宽度换行，选中底色移动到新位置并适配新宽度 | `RevoSelectionTrack` |
 | 内容更新 | 选择框、设置值、头像缩写、徽标、步骤标记和面板标题交替滑入，旧内容不重复播报 | `RevoSwap` |
 | 位置变化 | 色块网格移动选中轮廓，带键的设置项在组内重新排列。滚动和父容器移动保持同步 | `Modifier.revoPlacement` |
 | 尺寸变化 | 横幅、列表说明、确认框和底部面板适应内容长度，标题和边缘可保持对齐 | `Modifier.revoResize` |
 | 焦点和选中 | 输入框、搜索框、选择框、设置高亮和主题色选项沿轮廓内侧描边 | `Modifier.revoTraceBorder` |
 | 操作被拒绝 | 快捷键冲突、数字键盘收到无效的回车确认时轻震，同时保留错误状态 | `Modifier.revoShake` |
+
+### 跟手和松手
+
+在「动画 → 组件动效 → 手势接管」点「滑向另一端」，在移动途中拖住手柄。示例把周期放慢到 520 ms，方便接住它。普通滑块和范围滑块用 220 ms，滑动操作用 240 ms，评分用 295 ms
+
+用一个可空的拖动值表示手势是否接管。开始拖动时从 `position.value` 读取当前位置，按手指位移更新拖动值。松手时同时更新目标并清空拖动值，取消时只清空拖动值。这样即使旧动画还没结束，手柄也会从最后显示的位置继续
+
+```kotlin
+var stop by remember { mutableFloatStateOf(0f) }
+var drag by remember { mutableStateOf<Float?>(null) }
+val position = rememberRevoPosition(
+    targetValue = drag ?: stop,
+    tracking = drag != null,
+)
+val color = RevoTheme.colors.accent
+val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+Box(
+    Modifier.fillMaxWidth().height(48.dp).pointerInput(rtl) {
+        detectHorizontalDragGestures(
+            onDragStart = { drag = position.value },
+            onDragCancel = { drag = null },
+            onDragEnd = {
+                stop = if ((drag ?: stop) >= 0.5f) 1f else 0f
+                drag = null
+            },
+        ) { _, dx ->
+            val travel = (size.width - 24.dp.toPx()).coerceAtLeast(1f)
+            val delta = (if (rtl) -dx else dx) / travel
+            drag = ((drag ?: position.value) + delta).coerceIn(0f, 1f)
+        }
+    }.drawBehind {
+        val radius = minOf(12.dp.toPx(), size.minDimension / 2f)
+        val fraction = if (rtl) 1f - position.value else position.value
+        val x = radius + (size.width - 2f * radius) * fraction
+        drawCircle(color, radius, Offset(x, center.y))
+    },
+)
+```
+
+### 换行单选组
+
+在「组件 → 范围滑块」选择亮度预设，手柄和中间色带会一起移动。按住正在移动的手柄可以从当前位置开始拖动。两个手柄重合时，向数值变小的方向拖动下限，反向拖动上限。仅按住或竖向滚动不会更改数值。自定义范围没有对应的预设时，`indexOf` 返回 -1，选中底色随之隐藏
+
+```kotlin
+val presets = listOf(0f..35f, 20f..76f, 65f..100f)
+var range by remember { mutableStateOf(presets[1]) }
+Column {
+    RevoChoiceGroup(
+        labels = listOf("Shadows", "Midtones", "Highlights"),
+        selectedIndex = presets.indexOf(range),
+        onSelect = { range = presets[it] },
+    )
+    RevoRangeSlider(range, { range = it }, valueRange = 0f..100f)
+}
+```
+
+自定义布局时，用 `RevoSelectionTrack(selectedKey)` 包住整组内容，在每一项外层加上 `Modifier.selectionTarget(key)`。同组键要唯一，列表可重排时优先用数据的稳定标识。用 `itemColor` 绘制各项底色，让移动高亮始终位于底色之上。点击、焦点和选中语义由各项保留。整组需要滚动时，把滚动容器放在高亮容器外层。完整的画幅示例见 [AdvancedMotionGallery.kt](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/AdvancedMotionGallery.kt)
 
 ### 选择与数值变化
 
@@ -435,6 +494,7 @@ Box(Modifier.fillMaxWidth().height(256.dp)) {
 ![拖出控件后松手选择目标项](screenshots/bars.gif)
 
 - 在 `RevoSegmentedBar`、`RevoIconSegmentedBar` 或 `RevoNavigationBar` 上按住横拖，手指离开控件上下边缘后仍可左右滑动选择
+- 从静止开始时，分段栏和底部导航的中心位移分别对应 `motion.spatial(280)` 和 `motion.spatial(300)`。跨越多项时拉伸更明显，中途折返会保留速度，手指拖动时使用更短的 96 ms 周期
 - 分段栏选中胶囊的内缘随按压提亮，松手后跟随回弹恢复至峰值亮度的 40%
 - 松手按最后的横向位置吸附，保留按下时的抓取偏移，拖到禁用项或系统取消手势时保持原选择
 - 从列表中纵向起滑仍可滚动，横向拖动过程中仅在松手后通知宿主切换

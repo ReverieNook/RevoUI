@@ -256,6 +256,10 @@
     <string name="color_palettes">Palettes</string>
     <string name="color_sliders">Sliders</string>
     <string name="demo_chip">Chip</string>
+    <string name="demo_choice_group">Wrapping choices</string>
+    <string name="range_shadows">Shadows</string>
+    <string name="range_midtones">Midtones</string>
+    <string name="range_highlights">Highlights</string>
     <string name="demo_rangeslider">Range slider</string>
     <string name="demo_stepper">Stepper</string>
     <string name="demo_iconbutton">Icon button</string>
@@ -301,6 +305,15 @@
     <string name="switch_spatial_hint">The dot follows the switch thumb after release. durationMillis sets the spring period. The thumb stretches on press and uses a 115 ms period without bounce while dragging.</string>
     <string name="switch_effects_hint">The dot fades at the same pace as the track changes color. The thumb uses the same effects function with a shorter duration of 125 ms so it finishes first.</string>
     <string name="demo_trail">Elastic indicator</string>
+    <string name="demo_position">Drag handoff</string>
+    <string name="demo_selection_track">Shared highlight</string>
+    <string name="position_hint">Read the current position at pickup. Use tracking = true during a drag. On release, set the destination and tracking = false together. On cancel, restore the original target.</string>
+    <string name="position_try">Tap to move or catch the handle mid-slide</string>
+    <string name="position_launch">Slide across</string>
+    <string name="selection_track_hint">Give each selectionTarget a unique key. Set selectedKey to the current key and the highlight will match the item’s measured position and size.</string>
+    <string name="selection_track_try">Pick a ratio to move and resize the highlight</string>
+    <string name="selection_track_next">Switch rows</string>
+    <string name="lens_spatial_hint">This curve shows the center of the pill starting from rest. The control also stretches with speed and responds faster to dragging.</string>
     <string name="demo_swap">Content swap</string>
     <string name="demo_placement">Item movement</string>
     <string name="demo_resize">Content size</string>

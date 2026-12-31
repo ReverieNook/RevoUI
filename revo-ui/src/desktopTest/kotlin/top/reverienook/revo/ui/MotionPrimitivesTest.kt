@@ -68,6 +68,104 @@ internal class MotionScene(
 
 class MotionPrimitivesTest {
     @Test
+    fun positionKeepsAStableReaderAcrossSpeedChangesAndRetainsMomentumOnReversal() {
+        var target by mutableFloatStateOf(12f)
+        var tracking by mutableStateOf(false)
+        var period by mutableIntStateOf(300)
+        lateinit var position: State<Float>
+        MotionScene(8, 8) {
+            position = rememberRevoPosition(target, tracking, period, visibilityThreshold = Float.NaN)
+        }.use { scene ->
+            scene.settle()
+            val reader = position
+            target = 112f
+            repeat(4) { scene.frame() }
+            val crossing = reader.value
+            assertTrue(crossing in 22f..82f)
+            target = 0f
+            scene.frame(0)
+            assertEquals(crossing, reader.value, 0.01f)
+            scene.frame(4)
+            assertTrue(reader.value > crossing, "The old velocity should carry over into the turn")
+            scene.settle()
+            assertEquals(0f, reader.value)
+            tracking = true
+            target = 75f
+            scene.frame()
+            assertSame(reader, position)
+            assertEquals(75f, reader.value)
+            tracking = false
+            scene.motion = RevoMotion.Fast
+            target = 30f
+            scene.frame()
+            assertSame(reader, position)
+            assertTrue(reader.value in 30f..75f)
+            period = 0
+            scene.frame(0)
+            assertEquals(30f, reader.value)
+            target = Float.NaN
+            scene.frame(0)
+            assertEquals(0f, reader.value)
+            period = 220
+            target = 1f
+            scene.scale = 0f
+            repeat(2) { scene.frame() }
+            assertEquals(1f, reader.value)
+        }
+    }
+
+    @Test
+    fun aDragCanTakeOverAFlightAndReleaseOnTheSameFrameWithoutRewinding() {
+        var target by mutableFloatStateOf(0f)
+        var tracking by mutableStateOf(false)
+        lateinit var position: State<Float>
+        MotionScene(8, 8) {
+            position = rememberRevoPosition(target, tracking)
+        }.use { scene ->
+            scene.settle()
+            target = 1f
+            repeat(4) { scene.frame() }
+            assertTrue(position.value in 0.1f..0.8f)
+            tracking = true
+            scene.frame(0)
+            assertEquals(1f, position.value)
+            tracking = false
+            scene.frame(0)
+            assertEquals(1f, position.value)
+            scene.frame()
+            assertEquals(1f, position.value)
+        }
+    }
+
+    @Test
+    fun aCancelledDragReturnsFromItsLastVisibleSampleEvenWithoutAnotherClockTick() {
+        var target by mutableFloatStateOf(0.8f)
+        var tracking by mutableStateOf(false)
+        lateinit var position: State<Float>
+        MotionScene(8, 8) {
+            position = rememberRevoPosition(target, tracking)
+        }.use { scene ->
+            scene.settle()
+            tracking = true
+            target = 0.36f
+            scene.frame(0)
+            assertEquals(0.36f, position.value)
+            tracking = false
+            target = 0.8f
+            scene.frame(0)
+            assertEquals(0.36f, position.value)
+            repeat(4) { scene.frame() }
+            assertTrue(position.value in 0.46f..0.77f)
+            scene.motion = RevoMotion.Off
+            scene.frame(0)
+            assertEquals(0.8f, position.value)
+            scene.motion = RevoMotion.Smooth
+            scene.frame()
+            assertEquals(0.8f, position.value)
+        }
+    }
+
+    @Test
     fun trailRetargetsWithoutTeleportingAndOffCancelsEveryChannel() {
         var target by mutableFloatStateOf(0f)
         var period by mutableIntStateOf(210)
