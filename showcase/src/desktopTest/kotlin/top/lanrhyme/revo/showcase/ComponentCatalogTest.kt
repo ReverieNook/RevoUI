@@ -2,9 +2,13 @@
 package top.lanrhyme.revo.showcase
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -12,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import top.reverienook.revo.ui.RevoEdge
 import top.reverienook.revo.ui.RevoMotion
 import top.reverienook.revo.ui.RevoSnackbarHostState
@@ -75,7 +80,7 @@ class ComponentCatalogTest {
         assertTrue("durationMillis = 276" in spring && "bounce = 0.32f" in spring)
         assertTrue("distance = 3.dp" in Component.Shake.motionSampleFor(Component.NumberInput))
         assertTrue("val period = 225" in Component.Placement.motionSampleFor(Component.ColorGrid))
-        assertEquals(8, advancedMotions.distinct().size)
+        assertEquals(10, advancedMotions.distinct().size)
         for (entry in advancedMotions) {
             assertTrue(entries.any { entry in it.motionExamples }, entry.api)
             val code = advancedMotionSnippet(entry, 1, listOf(2, 0, 1))
@@ -95,6 +100,14 @@ class ComponentCatalogTest {
                     assertTrue("mutableIntStateOf(1)" in code)
                     assertTrue("selectedKey" in tokens && "selectionTarget" in tokens)
                 }
+                Component.Angle -> {
+                    assertTrue("mutableIntStateOf(1)" in code)
+                    assertTrue(listOf("targetDegrees", "rotationZ", "tracking").all { it in tokens })
+                }
+                Component.CheckIcon -> {
+                    assertTrue("mutableStateOf(false)" in code)
+                    assertTrue("checked" in tokens && "tint" in tokens)
+                }
                 else -> assertTrue("mutableIntStateOf(1)" in code)
             }
         }
@@ -113,6 +126,7 @@ class ComponentCatalogTest {
         checkPeriod(Component.Trail, "headMillis")
         checkPeriod(Component.Resize, "durationMillis")
         checkPeriod(Component.Position, "durationMillis")
+        checkPeriod(Component.Angle, "durationMillis")
         checkPeriod(Component.SelectionTrack, "durationMillis")
         assertEquals(listOf(Component.Spatial), Component.TraceBorder.motionExamples)
         assertTrue("durationMillis = 160" in Component.Effects.motionSampleFor(Component.Switch))
@@ -128,6 +142,7 @@ class ComponentCatalogTest {
             Component.Slider to 220, Component.QuickSlider to 220, Component.SettingSlider to 220,
             Component.RangeSlider to 220, Component.CompareSlider to 220, Component.SwipeAction to 240,
             Component.RatingBar to 295,
+            Component.CurveEditor to 260, Component.GradientEditor to 260,
         )
         val lenses = mapOf(
             Component.SegmentedBar to 280, Component.IconSegmentedBar to 280,
@@ -146,6 +161,54 @@ class ComponentCatalogTest {
     }
 
     @Test
+    fun editorAndSelectionLinksUseTheControlsActualMotion() {
+        val wheel = Component.HsvPicker
+        assertTrue(Component.Angle in wheel.motionExamples && Component.Position in wheel.motionExamples)
+        assertTrue("durationMillis = 250," in Component.Angle.motionSampleFor(wheel))
+        assertTrue("durationMillis = 220," in Component.Position.motionSampleFor(wheel))
+        assertTrue("350, 10, 155" in wheel.sample)
+        assertTrue("onSelectionChange" in Component.CurveEditor.sample)
+        assertTrue(Component.GradientEditor.sample.split("RevoGradientStop(").size - 1 >= 3)
+        assertTrue("% values.size" in Component.TriStateCheckbox.sample)
+        for (control in listOf(Component.StepIndicator, Component.SettingColorSwatch, Component.FilterChip)) {
+            assertTrue(Component.CheckIcon in control.motionExamples, control.api)
+        }
+        assertTrue(Component.Swap !in Component.StepIndicator.motionExamples)
+        assertTrue(Component.ChevronIcon in Component.DropdownMenu.motionExamples)
+        assertTrue("durationMillis = 270," in Component.Spatial.motionSampleFor(Component.CheckIcon))
+        assertTrue("durationMillis = 220," in Component.Spatial.motionSampleFor(Component.ChevronIcon))
+        assertTrue("strength = 0.16f" in Component.Bounce.motionSampleFor(Component.SettingColorSwatch))
+    }
+
+    @Test
+    fun landscapeKeyboardMovesTheHeaderWithoutSquashingItOrClippingTheSearchField() {
+        val available = mutableStateOf(312)
+        var visible = -1
+        var header = -1
+        var search = -1
+        val scene = ImageComposeScene(720, 312) {
+            Column(Modifier.height(available.value.dp)) {
+                Spacer(
+                    Modifier.fillMaxWidth().onSizeChanged { visible = it.height }
+                        .makeRoomForKeyboard(312.dp).onSizeChanged { header = it.height }.height(132.dp),
+                )
+                Spacer(Modifier.height(60.dp).onSizeChanged { search = it.height })
+            }
+        }
+        try {
+            for (space in listOf(312, 288, 201, 160, 97, 200, 312)) {
+                Snapshot.withMutableSnapshot { available.value = space }
+                repeat(2) { scene.render().close() }
+                assertEquals((space - 160).coerceIn(0, 132), visible)
+                assertEquals(132, header)
+                assertEquals(60, search)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun everyPreviewFitsInACompactCard() {
         checkPreviews(dark = false, fontScale = 1f)
         checkPreviews(dark = true, fontScale = 1.3f)
@@ -159,7 +222,7 @@ class ComponentCatalogTest {
             RevoTheme(RevoStyle(dark = dark, blurEnabled = false, motion = RevoMotion.Off)) {
                 key(selected.value) {
                     Box(Modifier.fillMaxWidth().onSizeChanged { height = it.height }) {
-                        ComponentSample(selected.value, host)
+                        ComponentSample(selected.value, host, remember { PreviewCode(selected.value) })
                     }
                 }
             }

@@ -26,10 +26,11 @@ private val hsvSaver = listSaver<RevoHsv, Float>(
 )
 
 @Composable
-internal fun HsvPickerSample() {
+internal fun HsvPickerSample(code: PreviewCode) {
     var hsv by rememberSaveable(stateSaver = hsvSaver) { mutableStateOf(RevoHsv(218f, 0.65f, 0.90f)) }
     var shape by rememberSaveable { mutableIntStateOf(0) }
-    var previous by remember { mutableStateOf(hsv.toColor()) }
+    var previous by rememberSaveable(stateSaver = hsvSaver) { mutableStateOf(hsv) }
+    code.bind { hsvSnippet(hsv, RevoHsvShape.entries[shape], previous.toColor()) }
     val label = stringResource(Res.string.demo_hsvpicker)
     val names = listOf(Res.string.hsv_square, Res.string.hsv_triangle, Res.string.hsv_circle).map { stringResource(it) }
     val color = hsv.toColor()
@@ -43,13 +44,18 @@ internal fun HsvPickerSample() {
             onValueChange = { hsv = it },
             modifier = Modifier.size(188.dp).semantics { contentDescription = label },
             shape = RevoHsvShape.entries[shape],
-            previousColor = previous,
-            onInteractionStart = { previous = hsv.toColor() },
+            previousColor = previous.toColor(),
+            onInteractionStart = { previous = hsv },
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(20.dp).background(color, CircleShape))
             Text("#$hex", fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = RevoTheme.colors.text)
         }
+        val hues = listOf(350, 10, 155)
+        RevoChoiceGroup(
+            hues.map { "$it°" }, hues.indexOfFirst { hsv.hue == it.toFloat() },
+            onSelect = { hsv = hsv.copy(hue = hues[it].toFloat()) },
+        )
         RevoSegmentedBar(names, shape, { shape = it })
     }
 }

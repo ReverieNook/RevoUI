@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,14 +54,18 @@ internal fun ColorGridSample() {
 }
 
 @Composable
-internal fun SearchableSelectSample() {
+internal fun SearchableSelectSample(code: PreviewCode) {
     val labels = listOf(
         Res.string.scene_blue, Res.string.scene_violet, Res.string.scene_lagoon,
         Res.string.scene_rose, Res.string.scene_amber,
     ).map { stringResource(it) }
     val cool = stringResource(Res.string.select_cool)
     val warm = stringResource(Res.string.select_warm)
-    var index by remember { mutableIntStateOf(0) }
+    val hint = stringResource(Res.string.select_search)
+    val clear = stringResource(Res.string.clear_query)
+    val empty = stringResource(Res.string.scene_unmatched)
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    code.bind { searchMenuSnippet(index, labels, cool, warm, hint, clear, empty) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -70,8 +76,7 @@ internal fun SearchableSelectSample() {
             color = RevoTheme.colors.text, fontSize = 13.sp,
         )
         RevoSearchableSelect(
-            labels, index, { index = it }, stringResource(Res.string.select_search),
-            stringResource(Res.string.clear_query), stringResource(Res.string.scene_unmatched),
+            labels, index, { index = it }, hint, clear, empty,
             Modifier.widthIn(max = 148.dp), groupLabel = { if (it < 3) cool else warm },
         )
     }
@@ -187,18 +192,23 @@ internal fun ReorderableSample() {
     }
 }
 
+internal val initialStops = listOf(
+    RevoGradientStop(0f, swatches[0].color),
+    RevoGradientStop(0.52f, swatches[2].color),
+    RevoGradientStop(1f, swatches[3].color),
+)
+
+private val stopsSaver = listSaver<List<RevoGradientStop>, Int>(
+    save = { stops -> stops.flatMap { listOf(it.position.toBits(), it.color.toArgb()) } },
+    restore = { values -> values.chunked(2).map { RevoGradientStop(Float.fromBits(it[0]), Color(it[1])) } },
+)
+
 @Composable
-internal fun GradientEditorSample() {
+internal fun GradientEditorSample(code: PreviewCode) {
     val palette = swatches.map { it.color }
-    var selected by remember { mutableIntStateOf(1) }
-    var stops by remember {
-        mutableStateOf(
-            listOf(
-                RevoGradientStop(0f, palette[0]), RevoGradientStop(0.52f, palette[2]),
-                RevoGradientStop(1f, palette[3]),
-            ),
-        )
-    }
+    var selected by rememberSaveable { mutableIntStateOf(1) }
+    var stops by rememberSaveable(stateSaver = stopsSaver) { mutableStateOf(initialStops) }
+    code.bind { gradientEditorSnippet(stops, selected) }
     var picking by remember { mutableStateOf(false) }
     val colors = RevoTheme.colors
     val shape = RevoTheme.corners.smoothShape(6.dp)

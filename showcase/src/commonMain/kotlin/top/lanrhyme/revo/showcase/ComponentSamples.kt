@@ -53,24 +53,24 @@ internal fun Caption(text: String) {
 }
 
 @Composable
-internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) {
+internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState, code: PreviewCode) {
     val title = stringResource(entry.label)
     val colors = RevoTheme.colors
     val scope = rememberCoroutineScope()
     when (entry) {
         Component.ColorGrid -> ColorGridSample()
-        Component.SearchableSelect -> SearchableSelectSample()
+        Component.SearchableSelect -> SearchableSelectSample(code)
         Component.SwipeAction -> SwipeActionSample()
         Component.Reorderable -> ReorderableSample()
-        Component.GradientEditor -> GradientEditorSample()
+        Component.GradientEditor -> GradientEditorSample(code)
         Component.Keycap -> KeycapSample()
         Component.CompareSlider -> CompareSliderSample()
         Component.Tooltip -> TooltipSample()
-        Component.Select -> SelectSample()
-        Component.StepIndicator -> StepIndicatorSample()
+        Component.Select -> SelectSample(code)
+        Component.StepIndicator -> StepIndicatorSample(code)
         Component.SplitButton -> SplitButtonSample()
-        Component.RatingBar -> RatingSample(title)
-        Component.FilterChip -> FilterChipSample()
+        Component.RatingBar -> RatingSample(title, code)
+        Component.FilterChip -> FilterChipSample(code)
         Component.Breadcrumbs -> BreadcrumbSample()
         Component.Pagination -> PaginationSample()
         Component.Avatar -> AvatarSample()
@@ -105,6 +105,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.PanelElement -> PanelElementSample()
         Component.FlightHost -> FlightSample()
         Component.Spatial, Component.Effects -> MotionCurveCard(entry)
+        Component.Angle, Component.CheckIcon,
         Component.Trail, Component.Position, Component.SelectionTrack, Component.Swap, Component.Placement,
         Component.Resize, Component.Shake, Component.TraceBorder -> AdvancedMotionCard(entry)
         Component.GlassBorder -> GlassBorderSample()
@@ -176,6 +177,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.Switch -> {
             var first by rememberSaveable { mutableStateOf(true) }
             var second by rememberSaveable { mutableStateOf(false) }
+            code.bind { switchSnippet(first, second) }
             Samples {
                 for (i in 0..2) {
                     val checked = when (i) {
@@ -207,6 +209,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
             var toggles by rememberSaveable { mutableIntStateOf(5) }
             var selected by rememberSaveable { mutableIntStateOf(1) }
             val radio = entry == Component.RadioButton
+            code.bind { if (radio) entry.sampleAt(selected) else checkboxesSnippet(toggles) }
             val group = if (radio) Modifier.selectableGroup() else Modifier
             Row(group.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 options().forEachIndexed { i, option ->
@@ -235,10 +238,11 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.TriStateCheckbox -> {
             var step by rememberSaveable { mutableIntStateOf(1) }
+            code.bind { entry.sampleAt(step) }
             val values = listOf(ToggleableState.Off, ToggleableState.Indeterminate, ToggleableState.On)
             val labels = listOf(Res.string.switch_off, Res.string.catalog_partial, Res.string.catalog_checked)
             Samples {
-                RevoTriStateCheckbox(values[step], { step = (step + 1) % 3 }, Modifier.semantics {
+                RevoTriStateCheckbox(values[step], { step = (step + 1) % values.size }, Modifier.semantics {
                     contentDescription = title
                 })
                 Caption(stringResource(labels[step]))
@@ -246,6 +250,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.Slider, Component.QuickSlider -> {
             var value by rememberSaveable { mutableFloatStateOf(0.62f) }
+            code.bind { if (entry == Component.Slider) sliderSnippet(value) else quickSliderSnippet(value) }
             val label = stringResource(Res.string.progress_value, (value * 100).roundToInt())
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (entry == Component.Slider) {
@@ -259,6 +264,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         Component.RangeSlider -> {
             var low by rememberSaveable { mutableFloatStateOf(20f) }
             var high by rememberSaveable { mutableFloatStateOf(76f) }
+            code.bind { rangeSliderSnippet(low, high) }
             val presets = listOf(0f..35f, 20f..76f, 65f..100f)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RevoChoiceGroup(
@@ -278,6 +284,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.ChoiceGroup -> {
             var selection by rememberSaveable { mutableIntStateOf(0) }
+            code.bind { entry.sampleAt(selection) }
             RevoChoiceGroup(listOf("PNG", "JPEG", "WebP", "SVG", "AVIF"), selection, { selection = it })
         }
         Component.Chip -> {
@@ -294,6 +301,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.Stepper -> {
             var count by rememberSaveable { mutableIntStateOf(12) }
+            code.bind { entry.sampleAt(count) }
             RevoStepper(count, { count = it }, stringResource(Res.string.decrease), stringResource(Res.string.increase))
         }
         Component.IconButton -> {
@@ -342,6 +350,31 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 RevoHoldToConfirmButton(stringResource(Res.string.catalog_press), { confirmed = true })
             }
         }
+        Component.ChevronIcon -> {
+            var expanded by rememberSaveable { mutableStateOf(false) }
+            code.bind { chevronSnippet(expanded) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RevoTextButton({ expanded = !expanded }) {
+                    Text(stringResource(if (expanded) Res.string.panel_collapse else Res.string.panel_expand))
+                    RevoChevronIcon(expanded, size = 20.dp)
+                }
+                RevoExpand(expanded) {
+                    Text(stringResource(Res.string.chevron_icon_try), Modifier.padding(8.dp), color = colors.subText)
+                }
+            }
+        }
+        Component.SettingColorSwatch -> {
+            var picked by rememberSaveable { mutableIntStateOf(0) }
+            code.bind { entry.sampleAt(picked) }
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                swatches.take(5).forEachIndexed { i, swatch ->
+                    val label = if (i == 4) Res.string.custom_swatch else swatch.name
+                    RevoSettingColorSwatch(
+                        swatch.color, stringResource(label), { picked = i }, selected = picked == i, custom = i == 4,
+                    )
+                }
+            }
+        }
         Component.ColorDot -> {
             var selected by rememberSaveable { mutableIntStateOf(1) }
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -379,10 +412,11 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
                 }
             }
         }
-        Component.HsvPicker -> HsvPickerSample()
-        Component.CurveEditor -> CurveEditorSample()
+        Component.HsvPicker -> HsvPickerSample(code)
+        Component.CurveEditor -> CurveEditorSample(code)
         Component.IconSegmentedBar -> {
             var selected by rememberSaveable { mutableIntStateOf(0) }
+            code.bind { entry.sampleAt(selected) }
             val tabs = listOf(
                 Res.string.color_wheel to Res.drawable.ic_tabler_color_wheel,
                 Res.string.color_square to Res.drawable.ic_tabler_color_square,
@@ -395,6 +429,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState) 
         }
         Component.SegmentedBar, Component.TabRow, Component.NavigationBar -> {
             var selected by rememberSaveable { mutableIntStateOf(0) }
+            code.bind { entry.sampleAt(selected) }
             val labels = options()
             when (entry) {
                 Component.SegmentedBar -> RevoSegmentedBar(labels, selected, { selected = it })

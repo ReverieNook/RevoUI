@@ -5,7 +5,6 @@ package top.reverienook.revo.ui
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,16 +19,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
@@ -46,13 +48,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,16 +68,25 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val DROPDOWN_FEATHER = 28.dp
 
-internal data class MenuPlacement(val offset: IntOffset, val below: Boolean, val origin: TransformOrigin)
+internal data class MenuPlacement(
+    val offset: IntOffset,
+    val below: Boolean,
+    val origin: TransformOrigin,
+    val alignedRight: Boolean,
+    val height: Int,
+)
 
 /** Position the visible card, excluding the shadow padding around the popup. */
 internal fun placeMenu(
@@ -80,23 +96,48 @@ internal fun placeMenu(
     direction: LayoutDirection,
     margin: Int,
     gap: Int,
+    visibleY: IntRange? = null,
+    opening: MenuPlacement? = null,
 ): MenuPlacement {
     val width = menu.width.coerceAtLeast(1)
-    val height = menu.height.coerceAtLeast(1)
+    // The platform can shorten the popup before the IME has moved. Keep its opening
+    // attachment and footprint, letting the moving edge push the field only as needed.
+    val height = maxOf(menu.height, opening?.height ?: 1)
     val left = anchor.left
     val right = anchor.right - width
     val maxX = (window.width - width - margin).coerceAtLeast(margin)
-    val preferred = if (direction == LayoutDirection.Rtl) right else left
-    val alternate = if (direction == LayoutDirection.Rtl) left else right
-    val x = (if (preferred in margin..maxX) preferred else alternate).coerceIn(margin, maxX)
-    val spaceBelow = window.height - anchor.bottom - margin
-    val spaceAbove = anchor.top - margin
-    val below = spaceBelow >= height + gap || spaceBelow >= spaceAbove
-    val maxY = (window.height - height - margin).coerceAtLeast(margin)
-    val y = (if (below) anchor.bottom + gap else anchor.top - height - gap).coerceIn(margin, maxY)
+    val alignRight = opening?.alignedRight ?: when (direction) {
+        LayoutDirection.Rtl -> right in margin..maxX
+        LayoutDirection.Ltr -> left !in margin..maxX
+    }
+    val x = (if (alignRight) right else left).coerceIn(margin, maxX)
+    val minY = (visibleY?.first ?: 0) + margin
+    val bottom = visibleY?.last ?: window.height
+    val spaceBelow = bottom - anchor.bottom - margin
+    val spaceAbove = anchor.top - minY
+    val below = opening?.below ?: (spaceBelow >= height + gap || spaceBelow >= spaceAbove)
+    val maxY = (bottom - height - margin).coerceAtLeast(minY)
+    val y = (if (below) anchor.bottom + gap else anchor.top - height - gap).coerceIn(minY, maxY)
     val centerX = (anchor.left + anchor.right) * 0.5f
     val pivotX = ((centerX - x) / width).coerceIn(0.08f, 0.92f)
-    return MenuPlacement(IntOffset(x, y), below, TransformOrigin(pivotX, if (below) 0f else 1f))
+    return MenuPlacement(IntOffset(x, y), below, TransformOrigin(pivotX, if (below) 0f else 1f), alignRight, height)
+}
+
+// A focusable popup receives only the part of the IME that overlaps its own window.
+// Sample the host instead, in the same coordinates as the trigger. The provider's
+// windowSize may stay at its original value for the entire keyboard transition.
+@Composable
+private fun searchMenuBounds(): IntRange? {
+    val height = LocalWindowInfo.current.containerSize.height
+    if (height <= 0) return null
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars
+    val top = bars.getTop(density).coerceIn(0, height)
+    val inset = maxOf(bars.getBottom(density), WindowInsets.ime.getBottom(density))
+    val bottom by revoFloat(
+        (height - inset).toFloat(), RevoTheme.motion.spatial(205, visibilityThreshold = 1f), "searchMenuBottom",
+    )
+    return top..bottom.roundToInt().coerceIn(top, height)
 }
 
 /** Place in a Box with the trigger. The default shape and pivot animate from the anchor. */
@@ -134,6 +175,7 @@ internal fun DropdownSurface(
     header: (@Composable ColumnScope.() -> Unit)? = null,
     verticalPadding: Dp,
     scrollContent: Boolean = true,
+    avoidIme: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     require(minWidth >= 0.dp && maxWidth >= minWidth)
@@ -164,13 +206,26 @@ internal fun DropdownSurface(
     val density = LocalDensity.current
     val isDark = colors.panel.luminance() < 0.5f
     val shadowPadH = 12.dp
-    val shadowPadV = 14.dp
+    // The platform can cap the whole popup (including the shadow) at the keyboard.
+    val shadowPadV = if (avoidIme) 8.dp else 14.dp
     val shadowPadHPx = with(density) { shadowPadH.roundToPx() }
     val shadowPadVPx = with(density) { shadowPadV.roundToPx() }
     val marginPx = with(density) { 8.dp.roundToPx() }
     val gapPx = with(density) { 4.dp.roundToPx() }
+    val visibleY = if (avoidIme) searchMenuBounds() else null
+    val maxHeight = if (visibleY == null) 420.dp else with(density) {
+        (visibleY.last - visibleY.first - 2 * marginPx).coerceAtLeast(1).toDp().coerceAtMost(420.dp)
+    }
+    // Give the field and results room to sit side by side as the keyboard comes up.
+    // Drive both dimensions from the same animated edge, including a mid-flight reversal.
+    val menuWidth = if (avoidIme) {
+        lerp(maxWidth, maxOf(maxWidth, 440.dp), ((190.dp - maxHeight) / 70.dp).coerceIn(0f, 1f))
+    } else maxWidth
 
-    val positionProvider = remember(marginPx, gapPx, shadowPadHPx, shadowPadVPx, transformOrigin) {
+    val opening = if (avoidIme) remember(density, LocalLayoutDirection.current) {
+        mutableStateOf<MenuPlacement?>(null)
+    } else null
+    val positionProvider = remember(marginPx, gapPx, shadowPadHPx, shadowPadVPx, transformOrigin, visibleY, opening) {
         object : PopupPositionProvider {
             override fun calculatePosition(
                 anchorBounds: IntRect,
@@ -182,7 +237,12 @@ internal fun DropdownSurface(
                     (popupContentSize.width - shadowPadHPx * 2).coerceAtLeast(1),
                     (popupContentSize.height - shadowPadVPx * 2).coerceAtLeast(1),
                 )
-                val placement = placeMenu(anchorBounds, windowSize, visible, layoutDirection, marginPx, gapPx)
+                val placement = placeMenu(
+                    anchorBounds, windowSize, visible, layoutDirection, marginPx, gapPx, visibleY, opening?.value,
+                )
+                if (opening != null && opening.value == null && visible.width > 1 && visible.height > 1) {
+                    opening.value = placement
+                }
                 resolvedOrigin = transformOrigin ?: placement.origin
                 positioned = true
                 return placement.offset - IntOffset(shadowPadHPx, shadowPadVPx)
@@ -234,10 +294,10 @@ internal fun DropdownSurface(
             ) {
                 Column(
                     modifier = Modifier
-                        .widthIn(min = minWidth, max = maxWidth)
-                        .then(if (scrollContent) Modifier.width(IntrinsicSize.Max) else Modifier.width(maxWidth))
+                        .widthIn(min = minWidth, max = menuWidth)
+                        .then(if (scrollContent) Modifier.width(IntrinsicSize.Max) else Modifier.width(menuWidth))
                         .then(modifier)
-                        .heightIn(max = 420.dp)
+                        .heightIn(max = maxHeight)
                         .then(
                             if (scrollContent) Modifier.verticalFeatherEdge(
                                 scroll,
@@ -366,10 +426,10 @@ internal fun DropdownItem(
             .heightIn(min = if (compact) 36.dp else 42.dp)
             .controlPadding(horizontal = 10.dp, vertical = if (compact) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (leadingIcon != null) {
             CompositionLocalProvider(LocalContentColor provides animatedIconColor, content = leadingIcon)
+            Spacer(Modifier.width(10.dp))
         }
         Text(
             text = text,
@@ -386,9 +446,21 @@ internal fun DropdownItem(
             modifier = Modifier.weight(1f),
         )
         if (trailingIcon != null) {
+            Spacer(Modifier.width(10.dp))
             CompositionLocalProvider(LocalContentColor provides animatedIconColor, content = trailingIcon)
-        } else if (selected) {
-            MenuMark(isCheck = true, colors.accent, Modifier.size(16.dp))
+        } else {
+            val check = rememberCheckProgress(selected)
+            // The gap and glyph share a single slot. A row at rest with no check keeps its full label width.
+            CheckStroke(
+                check, colors.accent,
+                Modifier.clipToBounds().layout { child, bounds ->
+                    val glyph = child.measure(bounds)
+                    val extent = glyph.width + 10.dp.roundToPx()
+                    val fraction = (check.value * 1.8f).coerceIn(0f, 1f)
+                    val width = bounds.constrainWidth((extent * fraction).roundToInt())
+                    layout(width, glyph.height) { glyph.placeRelative(width - glyph.width, 0) }
+                }.size(16.dp),
+            )
         }
     }
 }
@@ -401,29 +473,28 @@ fun RevoChevronIcon(
     tint: Color = RevoTheme.colors.icon,
     size: Dp = 14.dp,
 ) {
-    val rotation by revoFloat(
-        targetValue = if (expanded) 180f else 0f,
+    val direction by revoFloat(
+        targetValue = if (expanded) -1f else 1f,
         animationSpec = RevoTheme.motion.chevronSpec(),
-        label = "reChevronRotation",
+        label = "chevronBend",
     )
-    MenuMark(isCheck = false, tint, modifier.size(size).graphicsLayer { rotationZ = rotation })
-}
-
-@Composable
-internal fun MenuMark(isCheck: Boolean, tint: Color, modifier: Modifier) {
-    Canvas(modifier) {
-        val unit = size.minDimension / 24f
-        val path = Path().apply {
-            if (isCheck) {
-                moveTo(5 * unit, 12 * unit)
-                lineTo(10 * unit, 17 * unit)
-                lineTo(20 * unit, 7 * unit)
-            } else {
-                moveTo(6 * unit, 9 * unit)
-                lineTo(12 * unit, 15 * unit)
-                lineTo(18 * unit, 9 * unit)
+    Spacer(
+        modifier.size(size).drawWithCache {
+            val unit = this.size.minDimension / 24f
+            val path = Path()
+            val stroke = Stroke(1.7f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            onDrawBehind {
+                if (unit <= 0f) return@onDrawBehind
+                // Fold through a horizontal line instead of pointing sideways during expansion.
+                val bend = direction.coerceIn(-1f, 1f)
+                val half = (6f + 1.5f * (1f - abs(bend))) * unit
+                val dy = 3f * unit * bend
+                path.rewind()
+                path.moveTo(center.x - half, center.y - dy)
+                path.lineTo(center.x, center.y + dy)
+                path.lineTo(center.x + half, center.y - dy)
+                drawPath(path, tint, style = stroke)
             }
-        }
-        drawPath(path, tint, style = Stroke(1.7f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
+        },
+    )
 }

@@ -357,8 +357,12 @@ class ComponentMotionTest {
             value = 1.2f
             assertEquals(200, amount())
             value = Float.NaN
-            scene.settle()
-            assertEquals(0, amount())
+            // Sample the first spring after the busy branch at display cadence. Large
+            // time jumps can skip its entire descent while the effect is being attached.
+            val reset = List(32) { amount() }
+            assertTrue(reset.any { it in 1..199 }, reset.toString())
+            assertTrue(reset.zipWithNext().all { (a, b) -> b <= a }, reset.toString())
+            assertEquals(0, reset.last(), reset.toString())
         }
     }
 

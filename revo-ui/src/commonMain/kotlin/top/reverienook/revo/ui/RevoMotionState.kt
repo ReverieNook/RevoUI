@@ -16,7 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
+import kotlin.math.round
 
 // A change of spec alone does not retarget animate*AsState. Drop the running animation
 // on Off even if the destination stayed the same. Re-enabling starts at the latest value.
@@ -60,23 +62,59 @@ fun rememberRevoPosition(
     visibilityThreshold: Float = 0.0005f,
     label: String = "RevoPosition",
 ): State<Float> {
-    val motion = RevoTheme.motion
     val target = if (targetValue.isFinite()) targetValue else 0f
     val position = remember { TrackedPosition(target) }
+    return position.follow(target, tracking, durationMillis, visibilityThreshold, label)
+}
+
+/**
+ * Spring to the nearest equivalent of [targetDegrees], measured from the angle on screen.
+ * The result is continuous and may leave the 0..360 range. For example 350° to 10° ends
+ * at 370°. Feed it to rotationZ or a drawing operation, and keep the model angle separate.
+ * Use [tracking] during a drag to bypass the spring. A non-finite target means zero degrees.
+ */
+@Composable
+fun rememberRevoAngle(
+    targetDegrees: Float,
+    tracking: Boolean = false,
+    durationMillis: Int = 250,
+    label: String = "RevoAngle",
+): State<Float> {
+    val raw = if (targetDegrees.isFinite()) targetDegrees % 360f else 0f
+    val degrees = if (raw < 0f) (raw + 360f) % 360f else raw
+    val position = remember { TrackedPosition(degrees) }
+    // Sample once per destination. Reading every frame would invalidate composition and
+    // choosing relative to the previous target can send a quick second tap the long way.
+    val target = remember(degrees) {
+        val displayed = Snapshot.withoutReadObservation { position.value }
+        degrees + 360f * round((displayed - degrees) / 360f)
+    }
+    return position.follow(target, tracking, durationMillis, 0.01f, label)
+}
+
+@Composable
+private fun TrackedPosition.follow(
+    target: Float,
+    tracking: Boolean,
+    durationMillis: Int,
+    visibilityThreshold: Float,
+    label: String,
+): State<Float> {
+    val motion = RevoTheme.motion
     if (tracking || motion == RevoMotion.Off || durationMillis <= 0) {
         // Leaving the transition's composition cancels even a flight to the same target.
-        position.sample = target
-        position.flight = null
+        sample = target
+        flight = null
     } else {
         val threshold = visibilityThreshold.takeIf { it.isFinite() && it > 0f } ?: 0.0005f
-        val state = remember { MutableTransitionState(position.sample) }
+        val state = remember { MutableTransitionState(sample) }
         state.targetState = target
-        position.flight = rememberTransition(state, label).animateFloat(
+        flight = rememberTransition(state, label).animateFloat(
             transitionSpec = { motion.spatial(durationMillis, visibilityThreshold = threshold) },
             label = label,
         ) { it }
     }
-    return position
+    return this
 }
 
 private class TrackedPosition(initial: Float) : State<Float> {

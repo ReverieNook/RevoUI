@@ -14,12 +14,14 @@
 
 ## 编辑与列表交互
 
-[查看 7 个交互示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/CatalogEditorSamples.kt) · [查看可复制代码](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt)
+[查看 7 个交互示例](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/CatalogEditorSamples.kt) · [查看组件示例代码](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt) · [查看编辑器参数如何生成代码](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/EditorSnippets.kt)
+
+在演示应用中调整取色器、曲线或渐变后，点卡片右上角的代码图标。组件页签会把当前数据写进 Kotlin 示例的初始值，动效页签展示对应函数和参数。可搜索选择框的代码也会保留当前语言的选项、分组和选中下标
 
 | 组件 | 使用方式 |
 | --- | --- |
 | `RevoColorGrid` | 默认 8 列，至少显示两行，每格高 16 dp。未提供颜色的补位格不响应点按。透明色显示棋盘底，`null` 和 `Color.Unspecified` 表示空槽。通过 `onEmptyClick` 添加颜色，`onLongPress` 处理长按，`description` 提供本地化名称 |
-| `RevoSearchableSelect` | `groupLabel` 为相邻同组选项添加标题。筛选后回调仍返回原始下标。上下键移动，Enter 确认，Esc 先清空再关闭 |
+| `RevoSearchableSelect` | `groupLabel` 为相邻同组选项添加标题。菜单避开软键盘，高度不足时搜索框与结果并排显示。筛选时搜索框保持原位，回调返回原始下标。上下键滚到高亮项，Enter 确认，Esc 先清空再关闭 |
 | `RevoSwipeAction` | 两侧可分别传入单个 `RevoSwipeOption` 或操作列表。传入 `icon` 后图标显示在文字上方，多操作抽屉默认每项宽 44 dp。滑动仅展开，点操作后收起并执行，点已移开的内容收起。列表可用一个条目 ID 控制同时只展开一行 |
 | `RevoReorderable` | 每项提供唯一且稳定的键。单列为列表，多列为网格。长按拖动预览，靠近边缘自动滚动，松开后调用一次 `onMove`，取消时保持原顺序。键盘使用 Ctrl 加方向键 |
 | `RevoGradientEditor` | `RevoGradientStop` 的位置严格递增，固定首尾为 0 和 1。点按 32 dp 渐变条插入色标，在下方独立的色标行拖动调整，双击或 Delete 移除中间色标。用 `selectedIndex` 联动调色器 |
@@ -28,12 +30,18 @@
 
 ### 组合渐变编辑器与色块网格
 
+点击不同色标，选中外圈和指示线会一起移动。拖动中间色标可以直接改变渐变，色标中心和渐变条始终使用实际颜色
+
 ```kotlin
 var stops by remember {
-    mutableStateOf(listOf(RevoGradientStop(0f, Color.Black), RevoGradientStop(1f, Color.White)))
+    mutableStateOf(listOf(
+        RevoGradientStop(0f, Color.Black),
+        RevoGradientStop(0.52f, Color.Gray),
+        RevoGradientStop(1f, Color.White),
+    ))
 }
-var selected by remember { mutableIntStateOf(0) }
-val colors = listOf(Color.Black, Color.White, Color.Transparent)
+var selected by remember { mutableIntStateOf(1) }
+val colors = listOf(Color.Black, Color.Gray, Color.White, Color.Transparent)
 Column {
     RevoGradientEditor(stops, { stops = it }, selected, { selected = it })
     RevoColorGrid(
@@ -41,7 +49,7 @@ Column {
         onSelect = { index ->
             stops = stops.toMutableList().also { it[selected] = it[selected].copy(color = colors[index]) }
         },
-        columns = 3,
+        columns = 4,
     )
 }
 ```
@@ -207,12 +215,17 @@ Box(
 
 ```kotlin
 var points by remember {
-    mutableStateOf(listOf(Offset.Zero, Offset(0.4f, 0.7f), Offset(1f, 1f)))
+    mutableStateOf(listOf(
+        Offset.Zero, Offset(0.3f, 0.15f), Offset(0.7f, 0.85f), Offset(1f, 1f),
+    ))
 }
+var selected by remember { mutableIntStateOf(-1) }
 RevoCurveEditor(
     points = points,
     onPointsChange = { points = it },
-    modifier = Modifier.fillMaxWidth().height(200.dp),
+    modifier = Modifier.fillMaxWidth().height(188.dp),
+    selectedIndex = selected,
+    onSelectionChange = { selected = it },
 )
 ```
 
@@ -220,6 +233,7 @@ RevoCurveEditor(
 - 默认 `RevoCurveStyle.Response` 最多 6 个点，可用 `maxPoints` 调整上限，双击中间点或拖出画布 30 dp 后松开删除
 - `RevoCurveStyle.Tone` 显示对角参考线与渐变填充，可传入 `RevoCurveReference` 叠加其他通道，通过 `selectedIndex` 和 `onSelectionChange` 绑定读数和删除按钮，`-1` 清空选中
 - 传入 `evaluate = { x -> ... }` 可按业务插值绘制曲线，输入和输出同样使用 0–1，组件只回传控制点，不修改外部模型
+- 在已有控制点之间切换时，光圈沿绘制好的曲线移动，动效期间复用当前通道和参考通道的路径。拖动、插入或删除时，光圈直接跟随控制点
 
 ## HSV 取色器
 
@@ -242,6 +256,7 @@ RevoHsvPicker(
 - 拖动期间保持起手区域，双击外环吸附到相邻的 60° 刻度，双击内区靠近白色、黑色或纯色的位置可吸附
 - 传入 `previousColor` 后，拖动内区显示新旧色对比，松手或手势取消后触发 `onInteractionEnd`
 - 聚焦后用左右键调饱和度，上下键调明度，按住 Shift 再按左右键调色相
+- 切换预设时，外环按[最短弧](#最短弧转动)移动，内区光标跟随饱和度和明度。色域、读数和采样使用目标颜色，按下后光标立即跟手
 
 ## 动效曲线
 
@@ -270,7 +285,9 @@ val opacity by animateFloatAsState(if (selected) 1f else 0.5f, motion.effects(14
 | 选择目标 | 标签下划线与分页胶囊连续滑动，途中可改选。数字的点击区域留在原位 | `rememberRevoTrail` |
 | 拖动接管 | 滑块、范围滑块、对比条、滑动操作和评分在松手后从最后一次可见位置继续 | `rememberRevoPosition` |
 | 跨行切换 | `RevoChoiceGroup` 按标签宽度换行，选中底色移动到新位置并适配新宽度 | `RevoSelectionTrack` |
-| 内容更新 | 选择框、设置值、头像缩写、徽标、步骤标记和面板标题交替滑入，旧内容不重复播报 | `RevoSwap` |
+| 色相切换 | 取色器的外环光标经过零点时走最短弧，按下后立即跟手 | `rememberRevoAngle` |
+| 勾选反馈 | 筛选标签、菜单和步骤条从短边开始画勾，取消时沿原路退回 | `RevoCheckIcon` |
+| 内容更新 | 选择框、设置值、头像缩写、徽标和面板标题交替滑入，旧内容不重复播报 | `RevoSwap` |
 | 位置变化 | 色块网格移动选中轮廓，带键的设置项在组内重新排列。滚动和父容器移动保持同步 | `Modifier.revoPlacement` |
 | 尺寸变化 | 横幅、列表说明、确认框和底部面板适应内容长度，标题和边缘可保持对齐 | `Modifier.revoResize` |
 | 焦点和选中 | 输入框、搜索框、选择框、设置高亮和主题色选项沿轮廓内侧描边 | `Modifier.revoTraceBorder` |
@@ -313,6 +330,49 @@ Box(
     },
 )
 ```
+
+### 最短弧转动
+
+在「动画 → 组件动效」选择 350° 和 10°。指针会经过零点，只走 20°。中途改选 155° 时，方向由指针当前的位置决定。转盘示例用 440 ms 的弹簧周期方便观察，取色器用默认的 250 ms
+
+```kotlin
+val headings = listOf(350, 10, 155)
+var index by remember { mutableIntStateOf(0) }
+val angle by rememberRevoAngle(targetDegrees = headings[index].toFloat())
+val ink = RevoTheme.colors.accent
+Row(verticalAlignment = Alignment.CenterVertically) {
+    Spacer(
+        Modifier.size(64.dp).graphicsLayer { rotationZ = angle }.drawBehind {
+            drawLine(ink, center, Offset(center.x, 6.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+            drawCircle(ink, 4.dp.toPx())
+        },
+    )
+    RevoChoiceGroup(headings.map { "$it°" }, index, { index = it }, Modifier.weight(1f))
+}
+```
+
+返回的 `State<Float>` 可以跨越多圈，例如从 350° 到 10° 会到达 370°。将这个读数用于绘制，业务数据继续保存原来的 10°。直接操控时传入 `tracking = true`，松手后传入目标角度和 `false`。`RevoMotion.Off` 或非正周期会立即到达目标
+
+### 勾选和折叠
+
+在「组件」页搜索 `RevoCheckIcon`。用它给自定义行增加可逆的勾选笔画。取消时图标保留尺寸，行负责接收输入并提供选中语义
+
+```kotlin
+var checked by remember { mutableStateOf(true) }
+Row(
+    Modifier.toggleable(checked, role = Role.Checkbox) { checked = it }.padding(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    RevoCheckIcon(checked, size = 20.dp)
+    Spacer(Modifier.width(8.dp))
+    Text("Lock transparency")
+}
+```
+
+- `RevoFilterChip` 让勾选笔画和文字位移共享进度，标签宽度不变。`RevoDropdownMenuItem` 设置了 `trailingIcon` 时保留自定义内容
+- `RevoStepIndicator` 的完成标记跟随连接线依次出现，点击和无障碍选中状态立即更新
+- `RevoSettingColorSwatch` 的自定义选项在加号和勾之间变形。已经选中时，颜色编辑实时生效
+- `RevoChevronIcon(expanded)` 与 `RevoExpand(expanded)` 共享一个状态，箭头经过水平位置再向另一侧折叠
 
 ### 换行单选组
 

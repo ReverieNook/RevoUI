@@ -49,8 +49,9 @@ internal fun TooltipSample() {
 }
 
 @Composable
-internal fun SelectSample() {
+internal fun SelectSample(code: PreviewCode) {
     var format by rememberSaveable { mutableIntStateOf(0) }
+    code.bind { Component.Select.sampleAt(format) }
     val label = stringResource(Res.string.split_format)
     RevoSelect(
         listOf("PNG", "JPEG", "WebP"), format, { format = it },
@@ -61,9 +62,10 @@ internal fun SelectSample() {
 }
 
 @Composable
-internal fun StepIndicatorSample() {
+internal fun StepIndicatorSample(code: PreviewCode) {
     val labels = listOf(Res.string.step_edit, Res.string.step_preview, Res.string.step_export)
     var step by rememberSaveable { mutableIntStateOf(1) }
+    code.bind { Component.StepIndicator.sampleAt(step) }
     RevoStepIndicator(labels.map { stringResource(it) }, step, onStepClick = { step = it })
 }
 
@@ -94,8 +96,9 @@ internal fun SplitButtonSample() {
 }
 
 @Composable
-internal fun RatingSample(title: String) {
+internal fun RatingSample(title: String, code: PreviewCode) {
     var stars by rememberSaveable { mutableIntStateOf(4) }
+    code.bind { Component.RatingBar.sampleAt(stars) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -106,14 +109,18 @@ internal fun RatingSample(title: String) {
 }
 
 @Composable
-internal fun FilterChipSample() {
+internal fun FilterChipSample(code: PreviewCode) {
+    var selected by rememberSaveable { mutableIntStateOf(5) }
+    code.bind { filterChipsSnippet(selected) }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options().forEachIndexed { index, name ->
-            var selected by rememberSaveable { mutableStateOf(index != 1) }
-            RevoFilterChip(name, selected, { selected = it })
+            val bit = 1 shl index
+            RevoFilterChip(name, selected and bit != 0, { checked ->
+                selected = if (checked) selected or bit else selected and bit.inv()
+            })
         }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -34,13 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 
 /** Icon action with an accessible [description]. The slot receives the resolved tint and icon size. */
 @Composable
@@ -255,23 +255,18 @@ private fun ChipContent(
             .controlPadding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val check = revoFloat(if (filter && selected) 1f else 0f, motion.springSnap, label = "chipCheck")
-        if (filter) {
-            MenuMark(
-                isCheck = true,
-                tint = ink,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(16.dp)
-                    .graphicsLayer {
-                        scaleX = check.value
-                        scaleY = check.value
-                        alpha = check.value.coerceIn(0f, 1f)
-                    },
-            )
+        val check = if (filter) rememberCheckProgress(selected) else null
+        if (check != null) {
+            CheckStroke(check, ink, Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(16.dp))
         }
         Text(
             text,
-            modifier = if (filter) {
-                Modifier.padding(horizontal = 20.dp).offset { IntOffset((7.dp.toPx() * check.value).roundToInt(), 0) }
+            modifier = if (check != null) {
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                Modifier.padding(horizontal = 20.dp).graphicsLayer {
+                    val shift = 7.dp.toPx() * check.value.coerceIn(0f, 1f)
+                    translationX = if (rtl) -shift else shift
+                }
             } else Modifier.padding(horizontal = 14.dp),
             color = ink,
             fontWeight = FontWeight.Medium,

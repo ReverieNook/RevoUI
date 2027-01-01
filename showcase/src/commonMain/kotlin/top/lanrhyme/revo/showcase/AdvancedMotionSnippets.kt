@@ -3,7 +3,7 @@ package top.lanrhyme.revo.showcase
 
 internal val advancedMotions = listOf(
     Component.Trail, Component.Swap, Component.Placement, Component.TraceBorder, Component.Shake, Component.Resize,
-    Component.Position, Component.SelectionTrack,
+    Component.Position, Component.SelectionTrack, Component.Angle, Component.CheckIcon,
 )
 
 // The gallery shows a pronounced example. Links from a control use the timing of its
@@ -20,6 +20,10 @@ internal fun Component.motionSampleFor(control: Component): String = when (this)
         Component.NavigationBar -> curveSnippet(this, 300)
         Component.SelectionTrack -> curveSnippet(this, DemoSelectionMillis)
         Component.Position -> curveSnippet(this, DemoPositionMillis)
+        Component.Angle -> curveSnippet(this, DemoAngleMillis)
+        Component.CheckIcon -> curveSnippet(this, 270)
+        Component.ChevronIcon -> curveSnippet(this, 220)
+        Component.CurveEditor, Component.GradientEditor -> curveSnippet(this, 260)
         Component.SwipeAction -> curveSnippet(this, 240)
         Component.IconButton -> curveSnippet(this, 260, 25)
         Component.ScrollIndicator -> curveSnippet(this, 225, 10)
@@ -52,6 +56,7 @@ internal const val DemoBounceStrength = 0.22f
 internal fun bounceSnippet(control: Component? = null): String {
     val strength = when (control) {
         Component.Checkbox, Component.TriStateCheckbox, Component.RadioButton -> 0.14f
+        Component.SettingColorSwatch -> 0.16f
         Component.IconToggleButton -> 0.10f
         Component.Badge -> 0.06f
         Component.Stepper -> 0.11f
@@ -102,6 +107,44 @@ internal fun advancedMotionSnippet(
     order: List<Int> = swatches.indices.toList(),
     control: Component? = null,
 ): String = when (entry) {
+    Component.Angle -> """
+        val directions = listOf(350, 10, 155)
+        var index by remember { mutableIntStateOf($value) }
+        val angle by rememberRevoAngle(
+            targetDegrees = directions[index].toFloat(),
+            tracking = false,
+            durationMillis = ${if (control == Component.HsvPicker) 250 else DemoAngleMillis},
+        )
+        val colors = RevoTheme.colors
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(84.dp).background(colors.panelHi, CircleShape)) {
+                Spacer(Modifier.matchParentSize()
+                    .graphicsLayer { rotationZ = angle }
+                    .drawBehind {
+                        val tip = Offset(center.x, 16.dp.toPx())
+                        drawLine(colors.accent, center, tip, 3.dp.toPx(), StrokeCap.Round)
+                        drawCircle(colors.accent, 5.dp.toPx())
+                    })
+            }
+            Spacer(Modifier.width(16.dp))
+            RevoChoiceGroup(
+                directions.map { it.toString() + "°" },
+                index, { index = it }, Modifier.weight(1f, fill = false),
+            )
+        }
+    """.trimIndent()
+    Component.CheckIcon -> """
+        var checked by remember { mutableStateOf(${value == 0}) }
+        Row(
+            Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) { checked = it }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RevoCheckIcon(checked, tint = RevoTheme.colors.accent, size = 36.dp)
+            Spacer(Modifier.width(14.dp))
+            Text("Lock transparency")
+        }
+    """.trimIndent()
     Component.Position -> """
         var stop by remember { mutableIntStateOf($value) }
         var drag by remember { mutableStateOf<Float?>(null) }
@@ -112,7 +155,8 @@ internal fun advancedMotionSnippet(
                 Component.SwipeAction -> 240
                 Component.RatingBar -> 295
                 Component.Slider, Component.SettingSlider, Component.RangeSlider,
-                Component.QuickSlider, Component.CompareSlider -> 220
+                Component.QuickSlider, Component.CompareSlider, Component.HsvPicker -> 220
+                Component.CurveEditor, Component.GradientEditor -> 260
                 else -> DemoPositionMillis
             }},
         )

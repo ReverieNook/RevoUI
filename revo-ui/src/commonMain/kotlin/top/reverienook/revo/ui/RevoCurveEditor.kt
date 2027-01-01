@@ -2,12 +2,13 @@
 // Adapted from ReveriePaint ui/painting/{brush/BrushDynamicCurveEditor,layers/LayerCurvesGraph}.kt
 package top.reverienook.revo.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isFinite
 import androidx.compose.ui.graphics.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /** Response uses touch feedback and gesture deletion. Tone leaves deletion to the host. */
 enum class RevoCurveStyle { Response, Tone }
@@ -137,45 +139,84 @@ fun RevoCurveEditor(
             }
         }
     }
-    Canvas(modifier.size(240.dp).then(gestures)) {
+    val activeIndex = selectedIndex ?: selection
+    val focus = key(style) { rememberEditorFocus(points, activeIndex, enabled) { it.x } }
+    val measure = remember { PathMeasure() }
+    Spacer(modifier.size(240.dp).then(gestures).drawWithCache {
         val pad = inset.toPx()
         val plot = CurvePlot(size.width - 2 * pad, size.height - 2 * pad, pad)
-        if (!plot.valid || !points.validCurve()) return@Canvas
-        drawGrid(plot, tone, colors)
-        for (reference in references) {
-            drawPath(plot.sample(64, reference.evaluate), reference.color, style = curveStroke(1.2.dp.toPx()))
-        }
+        if (!plot.valid || !points.validCurve()) return@drawWithCache onDrawBehind {}
+        // Sampling can call the host's spline evaluator hundreds of times. A moving halo
+        // only reads the cached paths, without resampling any of the channels.
+        val referencePaths = references.map { it.color to plot.sample(64, it.evaluate) }
+        val referenceStroke = curveStroke(1.2.dp.toPx())
+        val stroke = curveStroke(2.5.dp.toPx())
         val path = if (evaluate == null) plot.smooth(points) else plot.sample(100, evaluate)
-        if (tone) {
-            val area = Path().apply {
-                addPath(path)
-                lineTo(pad + plot.width, pad + plot.height)
-                lineTo(pad, pad + plot.height)
-                close()
+        val area = if (tone) Path().apply {
+            addPath(path)
+            lineTo(pad + plot.width, pad + plot.height)
+            lineTo(pad, pad + plot.height)
+            close()
+        } else null
+        val shade = if (tone) Brush.verticalGradient(
+            listOf(color.copy(alpha = 0.15f), color.copy(alpha = 0.01f)), startY = pad, endY = pad + plot.height,
+        ) else null
+        val guide = if (tone) PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) else null
+        var measured = false
+        onDrawBehind {
+            drawGrid(plot, colors, guide)
+            referencePaths.forEach { (tint, reference) ->
+                drawPath(reference, tint, style = referenceStroke)
             }
-            drawPath(area, Brush.verticalGradient(
-                listOf(color.copy(alpha = 0.15f), color.copy(alpha = 0.01f)), startY = pad, endY = pad + plot.height,
-            ))
-        }
-        drawPath(path, color, style = curveStroke(2.5.dp.toPx()))
-        points.forEachIndexed { i, point ->
-            val center = plot.screen(point.x, point.y)
-            val active = i == (selectedIndex ?: selection)
-            if (tone) {
-                drawCircle(if (active) color else colors.bg, (if (active) 6.5.dp else 4.5.dp).toPx(), center)
-                drawCircle(if (active) Color.White else color, (if (active) 4.dp else 3.dp).toPx(), center)
-            } else {
-                if (active) drawCircle(color.copy(alpha = 0.3f), 10.dp.toPx(), center)
-                drawCircle(colors.panel, 5.5.dp.toPx(), center)
-                drawCircle(color, 4.dp.toPx(), center)
+            if (area != null && shade != null) drawPath(area, shade)
+            drawPath(path, color, style = stroke)
+            val selected = points.getOrNull(activeIndex)
+            if (focus != null && selected != null) {
+                val target = plot.screen(selected.x, selected.y)
+                val x = pad + plot.width * focus.value.coerceIn(0f, 1f)
+                val at = if (abs(x - target.x) < 0.25f) target else {
+                    if (!measured) {
+                        measure.setPath(path, false)
+                        measured = true
+                    }
+                    measure.atX(x, target)
+                }
+                drawCircle(color.copy(alpha = if (tone) 0.18f else 0.30f), 10.dp.toPx(), at)
+            }
+            points.forEachIndexed { i, point ->
+                val center = plot.screen(point.x, point.y)
+                val active = i == activeIndex
+                if (tone) {
+                    drawCircle(if (active) color else colors.bg, (if (active) 6.5.dp else 4.5.dp).toPx(), center)
+                    drawCircle(if (active) Color.White else color, (if (active) 4.dp else 3.dp).toPx(), center)
+                } else {
+                    drawCircle(colors.panel, 5.5.dp.toPx(), center)
+                    drawCircle(color, 4.dp.toPx(), center)
+                }
             }
         }
+    })
+}
+
+/** Both the sampled and cubic paths have increasing x, even if y changes direction. */
+private fun PathMeasure.atX(x: Float, fallback: Offset): Offset {
+    var low = 0f
+    var high = length
+    if (high <= 0f || !high.isFinite()) return fallback
+    repeat(15) {
+        val distance = (low + high) * 0.5f
+        val point = getPosition(distance)
+        if (!point.isFinite) return fallback
+        if (high - low < 0.25f || point.x == x) return point
+        if (point.x < x) low = distance else high = distance
     }
+    return getPosition((low + high) * 0.5f)
 }
 
 private fun curveStroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
-private fun DrawScope.drawGrid(plot: CurvePlot, tone: Boolean, colors: RevoColors) {
+private fun DrawScope.drawGrid(plot: CurvePlot, colors: RevoColors, guide: PathEffect?) {
+    val tone = guide != null
     val grid = if (tone) colors.border.copy(alpha = 0.5f) else colors.text.copy(alpha = 0.10f)
     val lines = if (tone) 1..3 else 0..4
     for (i in lines) {
@@ -186,7 +227,7 @@ private fun DrawScope.drawGrid(plot: CurvePlot, tone: Boolean, colors: RevoColor
     if (tone) {
         drawLine(
             colors.subText.copy(alpha = 0.25f), plot.screen(0f, 0f), plot.screen(1f, 1f),
-            strokeWidth = 1.2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
+            strokeWidth = 1.2f, pathEffect = guide,
         )
     }
 }

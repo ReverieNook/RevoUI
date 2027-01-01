@@ -3,20 +3,16 @@ package top.lanrhyme.revo.showcase
 
 /** Short, copyable bodies for a composable inside RevoTheme. */
 internal val Component.sample: String
-    get() = when (this) {
+    get() = sampleAt()
+
+internal fun Component.sampleAt(selection: Int? = null): String =
+    when (this) {
         Component.ColorGrid -> """
             var picked by remember { mutableIntStateOf(0) }
             val palette = listOf(Color(0xFF879ED1), Color(0xFFD58E9E), Color.Transparent)
             RevoColorGrid(palette, picked, { picked = it }, columns = 3)
         """
-        Component.SearchableSelect -> """
-            var index by remember { mutableIntStateOf(0) }
-            RevoSearchableSelect(
-                listOf("PNG", "JPEG", "WebP", "SVG"), index, { index = it },
-                "Search formats", "Clear", "No matches",
-                groupLabel = { if (it < 3) "Raster" else "Vector" },
-            )
-        """
+        Component.SearchableSelect -> searchMenuSnippet()
         Component.SwipeAction -> """
             var side by remember { mutableStateOf(RevoSwipeSide.Closed) }
             var saved by remember { mutableStateOf(false) }
@@ -35,16 +31,7 @@ internal val Component.sample: String
                     color = if (held) RevoTheme.colors.accent else RevoTheme.colors.text)
             }
         """
-        Component.GradientEditor -> """
-            var stops by remember {
-                mutableStateOf(listOf(
-                    RevoGradientStop(0f, Color(0xFF626EA4)),
-                    RevoGradientStop(1f, Color(0xFFF2BD91)),
-                ))
-            }
-            var selected by remember { mutableIntStateOf(0) }
-            RevoGradientEditor(stops, { stops = it }, selected, { selected = it })
-        """
+        Component.GradientEditor -> gradientEditorSnippet()
         Component.Keycap -> """
             RevoKeycap(listOf("Ctrl", "Shift", "S"))
         """
@@ -78,11 +65,11 @@ internal val Component.sample: String
             }
         """
         Component.Select -> """
-            var format by remember { mutableIntStateOf(0) }
+            var format by remember { mutableIntStateOf(${selection ?: 0}) }
             RevoSelect(listOf("PNG", "JPEG", "WebP"), format, { format = it })
         """
         Component.StepIndicator -> """
-            var step by remember { mutableIntStateOf(1) }
+            var step by remember { mutableIntStateOf(${selection ?: 1}) }
             RevoStepIndicator(listOf("Edit", "Preview", "Export"), step) { step = it }
         """
         Component.SplitButton -> """
@@ -103,17 +90,10 @@ internal val Component.sample: String
             }
         """
         Component.RatingBar -> """
-            var rating by remember { mutableIntStateOf(4) }
+            var rating by remember { mutableIntStateOf(${selection ?: 4}) }
             RevoRatingBar(rating, { rating = it })
         """
-        Component.FilterChip -> """
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (name in listOf("Day", "Dusk", "Night")) {
-                    var selected by remember { mutableStateOf(name != "Dusk") }
-                    RevoFilterChip(name, selected, { selected = it })
-                }
-            }
-        """
+        Component.FilterChip -> filterChipsSnippet()
         Component.Breadcrumbs -> """
             val path = listOf("Gallery", "Landscapes", "Lakes", "Seasons", "Dusk")
             var depth by remember { mutableIntStateOf(path.size) }
@@ -170,48 +150,20 @@ internal val Component.sample: String
                 }
             }
         """
-        Component.Switch -> """
-            var on by remember { mutableStateOf(true) }
-            RevoSwitch(on, { on = it })
-        """
-        Component.Checkbox -> """
-            var checked by remember { mutableStateOf(false) }
-            RevoCheckbox(checked, { checked = it })
-        """
-        Component.Slider -> """
-            var level by remember { mutableFloatStateOf(0.62f) }
-            RevoSlider(level, { level = it })
-        """
-        Component.CurveEditor -> """
-            var points by remember {
-                mutableStateOf(listOf(Offset.Zero, Offset(0.4f, 0.7f), Offset(1f, 1f)))
-            }
-            RevoCurveEditor(
-                points = points,
-                onPointsChange = { points = it },
-                modifier = Modifier.fillMaxWidth().height(200.dp),
-            )
-        """
-        Component.HsvPicker -> """
-            var hsv by remember { mutableStateOf(RevoHsv(218f, 0.65f, 0.9f)) }
-            var previous by remember { mutableStateOf(hsv.toColor()) }
-            RevoHsvPicker(
-                value = hsv,
-                onValueChange = { hsv = it },
-                shape = RevoHsvShape.Square,
-                previousColor = previous,
-                onInteractionStart = { previous = hsv.toColor() },
-            )
-        """
+        Component.Switch -> switchSnippet()
+        Component.Checkbox -> checkboxesSnippet()
+        Component.Slider -> sliderSnippet()
+        Component.CurveEditor -> curveEditorSnippet()
+        Component.HsvPicker -> hsvSnippet()
         Component.SegmentedBar -> """
-            var index by remember { mutableIntStateOf(0) }
+            var index by remember { mutableIntStateOf(${selection ?: 0}) }
             RevoSegmentedBar(
                 listOf("Day", "Dusk", "Night"),
                 index, { index = it },
             )
         """
         Component.IconSegmentedBar -> """
-            var tab by remember { mutableIntStateOf(0) }
+            var tab by remember { mutableIntStateOf(${selection ?: 0}) }
             val icons = listOf(
                 Res.drawable.ic_tabler_color_wheel,
                 Res.drawable.ic_tabler_color_square,
@@ -230,27 +182,16 @@ internal val Component.sample: String
             RevoChip("Glass", { active = !active }, selected = active)
         """
         Component.ChoiceGroup -> """
-            var format by remember { mutableIntStateOf(0) }
+            var format by remember { mutableIntStateOf(${selection ?: 0}) }
             RevoChoiceGroup(
                 labels = listOf("PNG", "JPEG", "WebP", "SVG", "AVIF"),
                 selectedIndex = format,
                 onSelect = { format = it },
             )
         """
-        Component.RangeSlider -> """
-            val presets = listOf(0f..35f, 20f..76f, 65f..100f)
-            var range by remember { mutableStateOf(presets[1]) }
-            Column {
-                RevoChoiceGroup(
-                    listOf("Shadows", "Midtones", "Highlights"),
-                    selectedIndex = presets.indexOf(range),
-                    onSelect = { range = presets[it] },
-                )
-                RevoRangeSlider(range, { range = it }, valueRange = 0f..100f)
-            }
-        """
+        Component.RangeSlider -> rangeSliderSnippet()
         Component.Stepper -> """
-            var value by remember { mutableIntStateOf(12) }
+            var value by remember { mutableIntStateOf(${selection ?: 12}) }
             RevoStepper(value, { value = it }, "Less", "More")
         """
         Component.IconButton -> """
@@ -277,7 +218,7 @@ internal val Component.sample: String
             )
         """
         Component.RadioButton -> """
-            var index by remember { mutableIntStateOf(0) }
+            var index by remember { mutableIntStateOf(${selection ?: 1}) }
             Row(Modifier.selectableGroup()) {
                 repeat(3) { i ->
                     RevoRadioButton(index == i, { index = i })
@@ -285,14 +226,24 @@ internal val Component.sample: String
             }
         """
         Component.TriStateCheckbox -> """
-            var state by remember {
-                mutableStateOf(ToggleableState.Indeterminate)
+            val values = listOf(ToggleableState.Off, ToggleableState.Indeterminate, ToggleableState.On)
+            var step by remember { mutableIntStateOf(${selection ?: 1}) }
+            RevoTriStateCheckbox(values[step], { step = (step + 1) % values.size })
+        """
+        Component.SettingColorSwatch -> """
+            val colors = listOf(
+                Color(0xFF879ED1), Color(0xFFA38BC8), Color(0xFFD58E9E),
+                Color(0xFFE0A06F), Color(0xFF8BA887),
+            )
+            var picked by remember { mutableIntStateOf(${selection ?: 0}) }
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                colors.forEachIndexed { i, color ->
+                    RevoSettingColorSwatch(
+                        color, if (i == 4) "Custom" else "Color " + (i + 1),
+                        { picked = i }, selected = picked == i, custom = i == 4,
+                    )
+                }
             }
-            RevoTriStateCheckbox(state, {
-                state = if (state == ToggleableState.On) {
-                    ToggleableState.Off
-                } else ToggleableState.On
-            })
         """
         Component.ColorDot -> """
             var chosen by remember { mutableStateOf(false) }
@@ -301,14 +252,7 @@ internal val Component.sample: String
                 { chosen = !chosen }, selected = chosen,
             )
         """
-        Component.QuickSlider -> """
-            var opacity by remember { mutableFloatStateOf(0.5f) }
-            RevoQuickSlider(
-                opacity, { opacity = it }, "Opacity",
-                (opacity * 100).roundToInt().toString() + "%",
-                Modifier.fillMaxWidth(),
-            )
-        """
+        Component.QuickSlider -> quickSliderSnippet()
         Component.TextInput -> """
             var text by remember { mutableStateOf("") }
             RevoTextInput(text, { text = it }, "Title")
@@ -333,17 +277,14 @@ internal val Component.sample: String
             }
         """
         Component.TabRow -> """
-            var tab by remember { mutableIntStateOf(0) }
-            RevoTabRow(listOf("All", "Saved"), tab, { tab = it })
+            var tab by remember { mutableIntStateOf(${selection ?: 0}) }
+            RevoTabRow(listOf("Day", "Dusk", "Night"), tab, { tab = it })
         """
         Component.NavigationBar -> """
-            var page by remember { mutableIntStateOf(0) }
+            var page by remember { mutableIntStateOf(${selection ?: 0}) }
             RevoNavigationBar {
-                RevoNavigationBarItem(page == 0, { page = 0 }, "Home") {
-                    Text("H")
-                }
-                RevoNavigationBarItem(page == 1, { page = 1 }, "Saved") {
-                    Text("S")
+                listOf("Day", "Dusk", "Night").forEachIndexed { i, label ->
+                    RevoNavigationBarItem(page == i, { page = i }, label) { Text(label.take(1)) }
                 }
             }
         """
@@ -385,6 +326,8 @@ internal val Component.sample: String
         Component.PanelElement -> panelSnippet()
         Component.FlightHost -> flightSnippet()
         Component.Spatial, Component.Effects -> curveSnippet(this)
+        Component.ChevronIcon -> chevronSnippet()
+        Component.Angle, Component.CheckIcon,
         Component.Trail, Component.Position, Component.SelectionTrack, Component.Swap, Component.Placement,
         Component.Resize, Component.Shake, Component.TraceBorder -> advancedMotionSnippet(this)
         Component.GlassSurface -> """

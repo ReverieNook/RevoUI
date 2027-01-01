@@ -3,10 +3,9 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
@@ -19,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
@@ -69,7 +70,6 @@ fun RevoTriStateCheckbox(
     val dash by revoFloat(
         if (state == ToggleableState.Indeterminate) 1f else 0f, motion.enterSpring(), label = "checkDash",
     )
-    val mark = remember { Path() }
     val input = if (onClick == null) Modifier else {
         val source = remember { MutableInteractionSource() }
         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressScale(source)
@@ -78,32 +78,25 @@ fun RevoTriStateCheckbox(
             )
     }
     Box(modifier.then(input).alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) {
-        Canvas(
-            Modifier.size(22.dp).revoBounce(state, 0.14f, enabled).clip(shape).background(fill)
-                .liquidSheen(state),
-        ) {
-            val progress = (check + dash).coerceIn(0f, 1f)
-            if (progress <= 0f || size.minDimension <= 0f) return@Canvas
+        Spacer(
+            Modifier.size(22.dp).revoBounce(state, 0.14f, enabled).clip(shape)
+                .drawBehind { drawRect(fill) }.liquidSheen(state).drawWithCache {
+                    val unit = size.minDimension
+                    val mark = Path()
+                    val stroke = Stroke(unit * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    onDrawBehind {
+                        val progress = (check + dash).coerceIn(0f, 1f)
+                        if (progress <= 0f || unit <= 0f) return@onDrawBehind
 
-            // Draw both arms in sequence and morph the same path into the mixed-state dash.
-            val mix = (dash / progress).coerceIn(0f, 1f)
-            val start = lerp(Offset(0.24f, 0.51f), Offset(0.27f, 0.50f), mix) * size.width
-            val joint = lerp(Offset(0.43f, 0.70f), Offset(0.50f, 0.50f), mix) * size.width
-            val end = lerp(Offset(0.77f, 0.33f), Offset(0.73f, 0.50f), mix) * size.width
-            val split = 0.35f
-            val elbow = lerp(start, joint, (progress / split).coerceAtMost(1f))
-            mark.reset()
-            mark.moveTo(start.x, start.y)
-            mark.lineTo(elbow.x, elbow.y)
-            if (progress > split) {
-                val tip = lerp(joint, end, (progress - split) / (1f - split))
-                mark.lineTo(tip.x, tip.y)
-            }
-            drawPath(
-                mark, colors.onAccent, alpha = (progress * 3f).coerceAtMost(1f),
-                style = Stroke(size.minDimension * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-        }
+                        // Morph the same two arms into the mixed-state dash.
+                        val mix = (dash / progress).coerceIn(0f, 1f)
+                        val start = lerp(Offset(0.24f, 0.51f), Offset(0.27f, 0.50f), mix) * unit
+                        val joint = lerp(Offset(0.43f, 0.70f), Offset(0.50f, 0.50f), mix) * unit
+                        val end = lerp(Offset(0.77f, 0.33f), Offset(0.73f, 0.50f), mix) * unit
+                        drawCheckStroke(mark, start, joint, end, progress, colors.onAccent, stroke)
+                    }
+                },
+        )
     }
 }
 
@@ -137,9 +130,14 @@ fun RevoRadioButton(
             )
     }
     Box(modifier.then(input), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(18.dp).revoBounce(selected, 0.14f, enabled)
-                .border(width.dp, ring, CircleShape).background(fill, CircleShape),
-        )
+        // Modifier.border rounds its width up to a pixel. Keep the outer radius fixed and
+        // let the inner edge travel in subpixels, including on low-density displays.
+        Canvas(Modifier.size(18.dp).revoBounce(selected, 0.14f, enabled)) {
+            val radius = size.minDimension / 2f
+            if (radius <= 0f) return@Canvas
+            val stroke = width.dp.toPx().coerceIn(0f, radius)
+            drawCircle(fill, radius)
+            drawCircle(ring, radius - stroke / 2f, style = Stroke(stroke))
+        }
     }
 }

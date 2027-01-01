@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -21,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -45,6 +48,7 @@ internal const val DemoPlacementMillis = 320
 internal const val DemoResizeMillis = 280
 internal const val DemoPositionMillis = 520
 internal const val DemoSelectionMillis = 300
+internal const val DemoAngleMillis = 440
 
 @Composable
 internal fun AdvancedMotionGallery(wide: Boolean) {
@@ -81,6 +85,16 @@ internal fun AdvancedMotionCard(entry: Component, modifier: Modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (entry) {
+                Component.Angle -> {
+                    AngleDial(value) { value = it }
+                    DemoAction(Res.string.angle_try, Res.string.angle_cross) { value = if (value == 0) 1 else 0 }
+                }
+                Component.CheckIcon -> {
+                    fun toggle() { value = 1 - value }
+                    CheckPreview(value == 0, ::toggle)
+                    val action = if (value == 0) Res.string.check_erase else Res.string.check_draw
+                    DemoAction(Res.string.check_try, action, ::toggle)
+                }
                 Component.Position -> {
                     CatchHandle(value) { value = it }
                     DemoAction(Res.string.position_try, Res.string.position_launch) { value = if (value == 2) 0 else 2 }
@@ -131,6 +145,59 @@ internal fun AdvancedMotionCard(entry: Component, modifier: Modifier = Modifier,
                 else -> error("Missing motion preview for $entry")
             }
         }
+    }
+}
+
+@Composable
+private fun AngleDial(index: Int, onSelect: (Int) -> Unit) {
+    val directions = listOf(350, 10, 155)
+    val angle by rememberRevoAngle(directions[index].toFloat(), durationMillis = DemoAngleMillis)
+    val colors = RevoTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 88.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(84.dp).background(colors.panelHi, CircleShape).drawBehind {
+                repeat(12) { i ->
+                    rotate(i * 30f) {
+                        val top = Offset(center.x, 5.dp.toPx())
+                        val length = if (i == 0) 7.dp else 4.dp
+                        drawLine(
+                            if (i == 0) colors.accent else colors.icon.copy(alpha = 0.55f),
+                            top, top + Offset(0f, length.toPx()),
+                            (if (i == 0) 2.5.dp else 1.5.dp).toPx(), StrokeCap.Round,
+                        )
+                    }
+                }
+            },
+        ) {
+            Spacer(
+                Modifier.matchParentSize().graphicsLayer { rotationZ = angle }.drawBehind {
+                    drawLine(colors.accent, center, Offset(center.x, 16.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+                    drawCircle(colors.accent, 5.dp.toPx())
+                    drawCircle(colors.panel, 2.dp.toPx())
+                },
+            )
+        }
+        RevoChoiceGroup(directions.map { "$it°" }, index, onSelect, Modifier.weight(1f, fill = false))
+    }
+}
+
+@Composable
+private fun CheckPreview(checked: Boolean, toggle: () -> Unit) {
+    val colors = RevoTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 88.dp).clip(RevoSmoothCornerShape(RevoTheme.corners.md))
+            .background(colors.panelHi).toggleable(checked, role = Role.Checkbox) { toggle() }
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RevoCheckIcon(
+            checked, Modifier.background(colors.panel, CircleShape).padding(6.dp), size = 36.dp,
+        )
+        Text(stringResource(Res.string.check_option), color = colors.text, fontSize = 14.sp)
     }
 }
 

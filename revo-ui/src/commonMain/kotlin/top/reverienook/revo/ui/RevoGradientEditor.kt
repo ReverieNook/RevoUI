@@ -92,6 +92,7 @@ fun RevoGradientEditor(
     val motion = RevoTheme.motion
     val pulse = if (active && motion != RevoMotion.Off) rememberBounceImpulse(selectedIndex, motion) else null
     val preview = stops.toList()
+    val focus = if (valid) rememberEditorFocus(preview, selectedIndex, active) { it.position } else null
     val ramp = remember(preview) {
         if (valid) Brush.horizontalGradient(*preview.map { it.position to it.color }.toTypedArray()) else null
     }
@@ -199,27 +200,29 @@ fun RevoGradientEditor(
         if (valid) Canvas(Modifier.matchParentSize()) {
             val pad = handleRadius.toPx()
             if (size.width <= pad * 2) return@Canvas
+            val centerY = (trackHeight + handleRowHeight / 2).toPx()
+            fun centerX(position: Float) = pad + (size.width - 2 * pad) * if (rtl) 1f - position else position
+            val activeCenter = focus?.value?.coerceIn(0f, 1f)?.let { Offset(centerX(it), centerY) }
+            if (activeCenter != null) {
+                // The stem and rim move together behind the samples. Neither touches the ramp.
+                val lift = pulse?.value?.coerceIn(-1f, 1f) ?: 0f
+                val radius = pad * (1f - 0.16f * lift).coerceAtLeast(0.95f)
+                drawLine(
+                    colors.accent, Offset(activeCenter.x, trackHeight.toPx()),
+                    Offset(activeCenter.x, centerY - radius + 1.dp.toPx()), strokeWidth = 2.dp.toPx(),
+                )
+                drawCircle(colors.accent, radius - 1.dp.toPx(), activeCenter, style = Stroke(2.dp.toPx()))
+            }
             fun marker(index: Int) {
                 val stop = stops[index]
-                val x = pad + (size.width - 2 * pad) * if (rtl) 1f - stop.position else stop.position
-                val point = Offset(x, (trackHeight + handleRowHeight / 2).toPx())
+                val point = Offset(centerX(stop.position), centerY)
                 val selected = index == selectedIndex
-                // Only the halo responds to selection. The ramp, stop center and color stay exact.
-                val lift = if (selected) pulse?.value?.coerceIn(-1f, 1f) ?: 0f else 0f
-                val radius = if (selected) pad * (1f - 0.16f * lift) else 8.dp.toPx()
-                if (selected) {
-                    // Join the active handle to the ramp without painting over the sampled color.
-                    drawLine(
-                        colors.accent, Offset(x, trackHeight.toPx()), point,
-                        strokeWidth = 2.dp.toPx(),
-                    )
-                }
+                val radius = 8.dp.toPx()
                 drawCircle(colors.panel, radius, point)
-                val stroke = (if (selected) 2.dp else 1.dp).toPx()
-                drawCircle(
-                    if (selected) colors.accent else colors.icon.copy(alpha = 0.45f),
-                    radius - stroke / 2, point, style = Stroke(stroke),
-                )
+                val stroke = 1.dp.toPx()
+                if (!selected) {
+                    drawCircle(colors.icon.copy(alpha = 0.45f), radius - stroke / 2, point, style = Stroke(stroke))
+                }
                 val core = (if (selected) 6.5.dp else 5.5.dp).toPx()
                 drawCircle(stop.color, core, point)
                 drawCircle(colors.hairline, core, point, style = Stroke(0.5.dp.toPx()))

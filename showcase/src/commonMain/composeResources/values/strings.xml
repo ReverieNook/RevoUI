@@ -307,6 +307,21 @@
     <string name="demo_trail">Elastic indicator</string>
     <string name="demo_position">Drag handoff</string>
     <string name="demo_selection_track">Shared highlight</string>
+    <string name="demo_setting_color_swatch">Theme swatches</string>
+    <string name="custom_swatch">Custom color</string>
+    <string name="demo_angle">Shortest arc</string>
+    <string name="angle_hint">Turn from the current on-screen angle along the shorter arc. A turn from 350° to 10° ends at 370°. Pass this directly to rotationZ and set tracking to true while dragging.</string>
+    <string name="angle_try">Cross zero from 350° to 10°</string>
+    <string name="angle_cross">Cross zero</string>
+    <string name="demo_check_icon">Check stroke</string>
+    <string name="check_icon_hint">Draw the short arm first, then retrace the stroke when unchecked. The icon keeps its space. The parent handles input and selection semantics.</string>
+    <string name="check_try">Tap again to reverse a stroke in progress</string>
+    <string name="check_option">Lock transparency</string>
+    <string name="check_erase">Uncheck</string>
+    <string name="check_draw">Check</string>
+    <string name="demo_chevron_icon">Disclosure arrow</string>
+    <string name="chevron_icon_hint">Use the same expanded state for the arrow and the content. Both arms fold together when the section opens or closes.</string>
+    <string name="chevron_icon_try">Tap again to fold the arrow back</string>
     <string name="position_hint">Read the current position at pickup. Use tracking = true during a drag. On release, set the destination and tracking = false together. On cancel, restore the original target.</string>
     <string name="position_try">Tap to move or catch the handle mid-slide</string>
     <string name="position_launch">Slide across</string>

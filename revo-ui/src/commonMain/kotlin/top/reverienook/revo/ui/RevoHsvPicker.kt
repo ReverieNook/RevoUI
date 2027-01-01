@@ -42,6 +42,8 @@ private val spectrum = Brush.sweepGradient(
 
 private fun Density.ringWidth(diameter: Float) = minOf(16.dp.toPx(), diameter * 0.12f)
 
+private enum class PickerTarget { Hue, Field, Released }
+
 /**
  * Controlled HSV wheel. Drags stay on the ring or inner area where they started.
  * Double-tap to snap to a primary or secondary hue, white, black or the pure hue.
@@ -64,10 +66,24 @@ fun RevoHsvPicker(
     val change by rememberUpdatedState(onValueChange)
     val start by rememberUpdatedState(onInteractionStart)
     val end by rememberUpdatedState(onInteractionEnd)
-    var picking by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<PickerTarget?>(null) }
+    // Animate only the cursors. The spectrum, field, reported value and sampling coordinates
+    // always describe the model. Picking up either cursor immediately stops both springs.
+    val direct = picking != null || !enabled
+    // A final move can arrive on the up event. Display that sample directly once
+    // before returning to animated, programmatic updates.
+    if (picking == PickerTarget.Released) SideEffect { picking = null }
+    val hue by rememberRevoAngle(hsv.hue, tracking = direct, label = "hsvAngle")
+    val location = hsv.position(shape)
+    val markerX by key(shape) { rememberRevoPosition(location.x, direct, label = "hsvX") }
+    val markerY by key(shape) { rememberRevoPosition(location.y, direct, label = "hsvY") }
+    val lift by revoFloat(
+        if (picking == PickerTarget.Field) 1f else 0f,
+        RevoTheme.motion.spatial(210, bounce = 0.20f), label = "hsvLift",
+    )
     val compare = previousColor?.takeUnless { it == Color.Unspecified }
     val progress by revoFloat(
-        targetValue = if (picking && compare != null) 1f else 0f,
+        targetValue = if (picking == PickerTarget.Field && compare != null) 1f else 0f,
         animationSpec = RevoTheme.motion.spatial(225, bounce = 0.24f),
         label = "hsvPreview",
     )
@@ -121,7 +137,7 @@ fun RevoHsvPicker(
                         lastTap?.let { (down.position - it).getDistance() < 40.dp.toPx() } == true
                     lastTap = null
                     down.consume()
-                    picking = !ring
+                    picking = if (ring) PickerTarget.Hue else PickerTarget.Field
                     start()
                     try {
                         fun pick(position: Offset, snap: Boolean) {
@@ -146,7 +162,7 @@ fun RevoHsvPicker(
                             }
                         }
                     } finally {
-                        picking = false
+                        picking = PickerTarget.Released
                         end()
                     }
                 }
@@ -157,7 +173,7 @@ fun RevoHsvPicker(
         val radius = (size.minDimension - stroke) / 2f
         val inner = size.minDimension / 2f - stroke * 1.25f
         rotate(180f) { drawCircle(spectrum, radius, style = Stroke(stroke)) }
-        val angle = (hsv.hue + 180f) * PI / 180f
+        val angle = (hue % 360f + 180f) * PI / 180f
         val ringPoint = center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius
         drawCircle(Color.White, stroke * (7.5f / 16f), ringPoint, style = Stroke(stroke * (2.5f / 16f)))
 
@@ -188,10 +204,11 @@ fun RevoHsvPicker(
             }
         }
 
-        val point = center + hsv.position(shape) * inner
+        val point = center + Offset(markerX, markerY) * inner
         val unit = stroke / 16f
-        drawCircle(Color.White, 6.5f * unit, point, style = Stroke(2.2f * unit))
-        drawCircle(Color.Black.copy(alpha = 0.65f), 4.5f * unit, point, style = Stroke(unit))
+        val expand = 2f * lift
+        drawCircle(Color.White, (6.5f + expand) * unit, point, style = Stroke(2.2f * unit))
+        drawCircle(Color.Black.copy(alpha = 0.65f), (4.5f + expand) * unit, point, style = Stroke(unit))
         if (compare != null && progress > 0.01f) {
             compareBubble(point, compare, hsv.toColor(), progress.coerceIn(0f, 1f), unit)
         }

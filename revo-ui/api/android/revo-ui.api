@@ -64,6 +64,10 @@ public final class top/reverienook/revo/ui/RevoCarouselKt {
 	public static final fun revoScrollToPage (Landroidx/compose/foundation/pager/PagerState;ILtop/reverienook/revo/ui/RevoMotion;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class top/reverienook/revo/ui/RevoCheckIconKt {
+	public static final fun RevoCheckIcon-MBs18nI (ZLandroidx/compose/ui/Modifier;JFLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class top/reverienook/revo/ui/RevoColorGridKt {
 	public static final fun RevoColorGrid (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/Composer;II)V
 }
@@ -363,6 +367,7 @@ public final class top/reverienook/revo/ui/RevoMotion : java/lang/Enum {
 }
 
 public final class top/reverienook/revo/ui/RevoMotionStateKt {
+	public static final fun rememberRevoAngle (FZILjava/lang/String;Landroidx/compose/runtime/Composer;II)Landroidx/compose/runtime/State;
 	public static final fun rememberRevoPosition (FZIFLjava/lang/String;Landroidx/compose/runtime/Composer;II)Landroidx/compose/runtime/State;
 }
 

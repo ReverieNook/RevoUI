@@ -11,6 +11,8 @@
 | 位置、大小和形状 | [`RevoTheme.motion.spatial<T>()`](COMPONENTS.md#动效曲线) | `durationMillis` 表示弹簧周期，`bounce` 默认 0，`visibilityThreshold` 决定收尾精度 |
 | 透明度与光色 | [`RevoTheme.motion.effects<T>()`](COMPONENTS.md#动效曲线) | `durationMillis` 表示渐变时长，默认 140 ms |
 | 手势接管 | [`rememberRevoPosition(targetValue, tracking)`](COMPONENTS.md#跟手和松手) | 拖动时直接显示输入，松手时从最后显示的位置起步。默认周期 220 ms，返回的 `State<Float>` 可在手势处理中读取 |
+| 最短弧转动 | [`rememberRevoAngle(targetDegrees, tracking)`](COMPONENTS.md#最短弧转动) | 以屏幕上的角度为起点，返回连续的角度值。默认周期 250 ms，`tracking` 默认为 `false` |
+| 勾选笔画 | [`RevoCheckIcon(checked)`](COMPONENTS.md#勾选和折叠) | 从短边起笔，取消时从当前位置退回。默认 16 dp，`tint` 和 `size` 可调，外层控件负责交互 |
 | 跨行高亮 | [`RevoSelectionTrack(selectedKey)`](COMPONENTS.md#换行单选组) | 用 `Modifier.selectionTarget(key)` 标记各项，按实际边界移动和改变尺寸。默认周期 300 ms |
 | 自适应单选 | [`RevoChoiceGroup(labels, selectedIndex, onSelect)`](COMPONENTS.md#换行单选组) | 根据标签宽度换行，`selectedIndex = -1` 可表示未匹配预设 |
 | 弹性游标 | [`rememberRevoTrail(targetValue)`](COMPONENTS.md#组件动效) | `RevoTrail.head`、`tail` 与 `center` 沿用目标值的单位，两个端点的默认周期为 210 和 355 ms |

@@ -203,15 +203,29 @@ private fun SampleCard(entry: Component, feedback: RevoSnackbarHostState, previe
         return
     }
     var revision by rememberSaveable { mutableIntStateOf(0) }
+    val example = remember(entry, revision) { PreviewCode(entry) }
     RevoSettingCard {
-        ApiHeader(entry, onReset = { revision++ })
+        ApiHeader(entry, onReset = { revision++ }, sample = example::read)
         Box(
             preview.fillMaxWidth().heightIn(min = 110.dp).padding(horizontal = 18.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            key(revision) { ComponentSample(entry, feedback) }
+            key(revision) { ComponentSample(entry, feedback, example) }
         }
     }
+}
+
+// Keep state in its preview. Capture a reader instead of rebuilding Kotlin source on
+// every drag sample. A reset creates a new reader together with the new preview.
+internal class PreviewCode(private val entry: Component) {
+    private var source by mutableStateOf<() -> String>({ entry.sample })
+
+    @Composable
+    fun bind(current: () -> String) {
+        SideEffect { source = current }
+    }
+
+    fun read(): String = source()
 }
 
 @Composable
@@ -222,8 +236,8 @@ internal fun ApiHeader(
     onReset: (() -> Unit)? = null,
     sample: () -> String = { entry.sample },
 ) {
-    var code by remember(entry) { mutableStateOf(false) }
-    var detail by remember(entry) { mutableStateOf(entry) }
+    var code by rememberSaveable(entry) { mutableStateOf(false) }
+    var detail by rememberSaveable(entry) { mutableStateOf(entry) }
     fun open() {
         detail = entry
         code = true
@@ -251,12 +265,17 @@ internal fun ApiHeader(
             Icon(painterResource(Res.drawable.ic_code), null, Modifier.size(size), tint)
         }
     }
+    // A short snippet and a long snippet share the same controls. Keep their hit targets
+    // still when switching APIs, while leaving single examples free to wrap their content.
+    val panel = Modifier.width(840.dp)
+    val linked = remember(entry) { entry.motionExamples }
     RevoPanel(
-        code, detail.api, stringResource(Res.string.close), { code = false }, modifier = Modifier.width(840.dp),
+        code, detail.api, stringResource(Res.string.close), { code = false },
+        modifier = if (linked.isEmpty()) panel else panel.heightIn(max = 800.dp).fillMaxHeight(0.94f),
     ) {
         val reset: (() -> Unit)? = onReset?.let { action -> { action(); code = false } }
         val source = if (entry == detail) sample() else detail.motionSampleFor(entry)
-        CodePanel(entry, detail, source, if (entry == detail) reset else null) { detail = it }
+        CodePanel(entry, detail, linked, source, if (entry == detail) reset else null) { detail = it }
     }
 }
 
@@ -265,15 +284,14 @@ internal fun ApiHeader(
 private fun CodePanel(
     origin: Component,
     entry: Component,
+    linked: List<Component>,
     sample: String,
     onReset: (() -> Unit)?,
     onSelect: (Component) -> Unit,
 ) {
     val clipboard = LocalClipboardManager.current
     var copied by remember(sample) { mutableStateOf(false) }
-    var wrap by remember { mutableStateOf(true) }
-    val colors = RevoTheme.colors
-    val display = remember(entry, sample, colors.accent) { entry.highlightCalls(sample, colors.accent) }
+    var wrap by rememberSaveable { mutableStateOf(true) }
     val fontScale = LocalDensity.current.fontScale
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
@@ -298,21 +316,45 @@ private fun CodePanel(
         }, primary = true) {
             val icon = if (copied) Res.drawable.ic_check else Res.drawable.ic_copy
             Icon(painterResource(icon), null, Modifier.size(16.dp).revoBounce(copied))
-            Text(stringResource(if (copied) Res.string.catalog_copied else Res.string.catalog_copy))
+            RevoSwap(copied, distance = 4.dp) { done ->
+                Text(stringResource(if (done) Res.string.catalog_copied else Res.string.catalog_copy))
+            }
         }
     }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val items = remember(origin, linked) { listOf(origin) + linked }
+        // Allow for one row per choice and some readable code. In short windows the
+        // choices scroll with the snippet so the last line always remains reachable.
+        val pin = linked.isNotEmpty() && maxHeight >= (196.dp + 56.dp * items.size) * fontScale.coerceAtLeast(1f)
+        val scroll = Modifier.verticalScroll(key(entry) { rememberScrollState() })
+        Column(
+            Modifier.fillMaxWidth().then(if (pin) Modifier else scroll).padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (linked.isNotEmpty()) {
+                Text(stringResource(Res.string.motion_used), color = catalogCaptionColor(), fontSize = 12.sp)
+                RevoChoiceGroup(items.map { it.api }, items.indexOf(entry), { onSelect(items[it]) })
+            }
+            CodeSample(origin, entry, sample, wrap, if (pin) scroll else Modifier)
+        }
+    }
+}
+
+@Composable
+private fun CodeSample(origin: Component, entry: Component, sample: String, wrap: Boolean, modifier: Modifier) {
+    val colors = RevoTheme.colors
+    val display = remember(entry, sample, colors.accent) { entry.highlightCalls(sample, colors.accent) }
+    val fontScale = LocalDensity.current.fontScale
     Column(
-        Modifier.fillMaxWidth().verticalScroll(key(entry) { rememberScrollState() })
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+        modifier.fillMaxWidth().revoEdgeEntrance(
+            active = { true }, replayKey = entry, distance = 6.dp, initialScale = 1f,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val linked = origin.motionExamples
-        if (linked.isNotEmpty()) {
-            Text(stringResource(Res.string.motion_used), color = catalogCaptionColor(), fontSize = 12.sp)
-            val items = listOf(origin) + linked
-            RevoChoiceGroup(items.map { it.api }, items.indexOf(entry), { onSelect(items[it]) })
-        }
         val hint = when (entry) {
+            Component.Angle -> Res.string.angle_hint
+            Component.CheckIcon -> Res.string.check_icon_hint
+            Component.ChevronIcon -> Res.string.chevron_icon_hint
             Component.Position -> Res.string.position_hint
             Component.SelectionTrack -> Res.string.selection_track_hint
             Component.Trail -> Res.string.trail_hint
@@ -338,15 +380,17 @@ private fun CodePanel(
             else -> Res.string.catalog_code_hint
         }
         Text(stringResource(hint), fontSize = 13.sp, color = catalogCaptionColor())
-        SelectionContainer {
-            val scroll = key(entry) { rememberScrollState() }
-            Text(
-                display,
-                Modifier.fillMaxWidth().background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md))
-                    .then(if (wrap) Modifier else Modifier.horizontalScroll(scroll)).padding(14.dp),
-                fontFamily = FontFamily.Monospace, fontSize = if (fontScale > 1.1f) 12.sp else 13.sp,
-                lineHeight = 20.sp, letterSpacing = 0.sp, color = colors.text,
-            )
+        key(entry) {
+            SelectionContainer {
+                val scroll = rememberScrollState()
+                Text(
+                    display,
+                    Modifier.fillMaxWidth().background(colors.panelHi, RevoSmoothCornerShape(RevoTheme.corners.md))
+                        .then(if (wrap) Modifier else Modifier.horizontalScroll(scroll)).padding(14.dp),
+                    fontFamily = FontFamily.Monospace, fontSize = if (fontScale > 1.1f) 12.sp else 13.sp,
+                    lineHeight = 20.sp, letterSpacing = 0.sp, color = colors.text,
+                )
+            }
         }
     }
 }

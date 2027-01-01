@@ -57,6 +57,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     RadioButton(ComponentGroup.Choice, Res.string.demo_radiobutton),
     TriStateCheckbox(ComponentGroup.Choice, Res.string.demo_tristatecheckbox),
     ColorDot(ComponentGroup.Choice, Res.string.demo_colordot),
+    SettingColorSwatch(ComponentGroup.Choice, Res.string.demo_setting_color_swatch),
     NumberInput(ComponentGroup.Input, Res.string.demo_numberinput),
     QuickSlider(ComponentGroup.Input, Res.string.demo_quickslider),
     TextInput(ComponentGroup.Input, Res.string.demo_textinput),
@@ -108,6 +109,9 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     Effects(ComponentGroup.Motion, Res.string.demo_effects),
     Trail(ComponentGroup.Motion, Res.string.demo_trail),
     Position(ComponentGroup.Motion, Res.string.demo_position),
+    Angle(ComponentGroup.Motion, Res.string.demo_angle),
+    CheckIcon(ComponentGroup.Motion, Res.string.demo_check_icon),
+    ChevronIcon(ComponentGroup.Motion, Res.string.demo_chevron_icon),
     SelectionTrack(ComponentGroup.Motion, Res.string.demo_selection_track),
     Swap(ComponentGroup.Motion, Res.string.demo_swap),
     Placement(ComponentGroup.Motion, Res.string.demo_placement),
@@ -122,7 +126,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         GradientEditor -> listOf("RevoGradientStop")
         Reorderable -> listOf("LazyGridState")
         Tooltip -> listOf("RevoTooltipPopup", "RevoTooltipPlacement")
-        HsvPicker -> listOf("RevoHsv", "RevoHsvShape")
+        HsvPicker -> listOf("RevoHsv", "RevoHsvShape", "RevoChoiceGroup")
         CurveEditor -> listOf("RevoCurveStyle", "RevoCurveReference")
         Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
         NavigationBar -> listOf("RevoNavigationBarItem")
@@ -140,6 +144,9 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         Effects -> listOf("RevoTheme.motion.effects", "colorSpec")
         Trail -> listOf("RevoTrail.head", "RevoTrail.tail", "RevoTrail.center", "headMillis", "tailMillis")
         Position -> listOf("tracking", "durationMillis", "visibilityThreshold", "detectHorizontalDragGestures")
+        Angle -> listOf("targetDegrees", "tracking", "durationMillis", "rotationZ", "RevoChoiceGroup")
+        CheckIcon -> listOf("checked", "tint", "size")
+        ChevronIcon -> listOf("expanded", "RevoExpand")
         SelectionTrack -> listOf(
             "Modifier.selectionTarget", "RevoSelectionScope", "selectedKey", "itemColor", "durationMillis",
         )
@@ -166,6 +173,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     val api: String get() = when (this) {
         Trail -> "rememberRevoTrail"
         Position -> "rememberRevoPosition"
+        Angle -> "rememberRevoAngle"
         Placement -> "Modifier.revoPlacement"
         Resize -> "Modifier.revoResize"
         TraceBorder -> "Modifier.revoTraceBorder"
@@ -193,17 +201,22 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         Panel -> listOf(Resize, Swap)
         ListItem, Banner, ConfirmDialog -> listOf(Resize)
         TextInput, SearchBar -> listOf(TraceBorder, Effects)
-        Select, SearchableSelect -> listOf(TraceBorder, Swap)
-        SettingDropdown, Avatar, AvatarGroup -> listOf(Swap)
+        Select, SearchableSelect -> listOf(ChevronIcon, CheckIcon, TraceBorder, Swap)
+        DropdownMenu -> listOf(ChevronIcon, CheckIcon)
+        SettingDropdown -> listOf(ChevronIcon, CheckIcon, Swap)
+        SettingColorSwatch -> listOf(CheckIcon, TraceBorder, Bounce)
+        Avatar, AvatarGroup -> listOf(Swap)
         Badge -> listOf(Swap, Bounce)
-        StepIndicator -> listOf(Swap, Spatial)
+        StepIndicator -> listOf(CheckIcon, Spatial)
         NumberInput, Keycap -> listOf(Shake)
-        Button, TextButton, Fab, ColorDot, MenuItem, SplitButton, Breadcrumbs -> listOf(Highlight)
+        Button, TextButton, Fab, ColorDot, MenuItem, Breadcrumbs -> listOf(Highlight)
+        SplitButton -> listOf(ChevronIcon, Highlight)
         IconButton -> listOf(Highlight, Spatial)
         Checkbox, TriStateCheckbox, IconToggleButton -> listOf(Bounce, Sheen)
         RadioButton -> listOf(Bounce, Effects)
         Switch -> listOf(Spatial, Effects)
-        Chip, FilterChip -> listOf(Sheen, Highlight)
+        Chip -> listOf(Sheen, Highlight)
+        FilterChip -> listOf(CheckIcon, Sheen, Highlight)
         ChoiceGroup -> listOf(SelectionTrack, Sheen, Highlight)
         GlassCard -> listOf(Jelly)
         Stepper -> listOf(AnimatedNumber, Bounce)
@@ -212,7 +225,10 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         AnimatedNumber, Swap -> listOf(Spatial, Effects)
         RatingBar -> listOf(Position, Spatial, Effects)
         Slider, RangeSlider, QuickSlider, CompareSlider, SwipeAction, SettingSlider -> listOf(Position, Spatial)
-        SegmentedBar, IconSegmentedBar, NavigationBar, SettingSegment, SelectionTrack, Position, HsvPicker,
+        HsvPicker -> listOf(Angle, Position, Spatial)
+        CurveEditor, GradientEditor -> listOf(Position, Spatial)
+        SegmentedBar, IconSegmentedBar, NavigationBar, SettingSegment, SelectionTrack, Position, Angle,
+        CheckIcon, ChevronIcon,
         LinearProgressIndicator, CircularProgressIndicator, Carousel, Reorderable,
         ScrollIndicator, Trail, Placement, Resize, Bounce, Shake, TraceBorder -> listOf(Spatial)
         Sheen, Highlight, HoldToConfirmButton -> listOf(Effects)

@@ -34,6 +34,50 @@ class MenuPlacementTest {
     }
 
     @Test
+    fun keyboardRestrictsSearchMenusEvenWhenTheAnchorIsUnderIt() {
+        val screen = IntSize(1080, 2016)
+        val visible = 72..1263
+        val card = IntSize(768, 936)
+        val menu = placeMenu(IntRect(661, 1796, 972, 1893), screen, card, LayoutDirection.Ltr, 24, 12, visible)
+        assertEquals(1239, menu.offset.y + card.height)
+        assertFalse(menu.below)
+        val short = placeMenu(IntRect(20, 30, 180, 70), screen, card, LayoutDirection.Rtl, 24, 12, 72..340)
+        assertEquals(96, short.offset.y)
+        assertTrue(short.origin.pivotFractionX.isFinite())
+    }
+
+    @Test
+    fun portraitKeyboardPushesAnOpenSearchMenuWithoutFlippingItsAnchor() {
+        val anchor = IntRect(702, 981, 972, 1065)
+        val screen = IntSize(1080, 2016)
+        val card = IntSize(768, 902)
+        val start = placeMenu(anchor, screen, card, LayoutDirection.Ltr, 24, 12, 72..2088)
+        assertTrue(start.below)
+        for (edge in 1263..2088) {
+            val menu = placeMenu(anchor, screen, card, LayoutDirection.Ltr, 24, 12, 72..edge, start)
+            assertEquals(minOf(start.offset.y, edge - 24 - card.height), menu.offset.y)
+            assertEquals(start.origin, menu.origin)
+        }
+    }
+
+    @Test
+    fun earlyPlatformResizeDoesNotPullTheSearchFieldBackTowardsItsTrigger() {
+        val anchor = IntRect(1782, 861, 2052, 945)
+        val start = placeMenu(
+            anchor, IntSize(2160, 936), IntSize(768, 888), LayoutDirection.Ltr, 24, 12, 72..1008,
+        )
+        assertFalse(start.below)
+        for (edge in listOf(1008, 952, 835, 447, 399, 363, 525, 1008)) {
+            val width = if (edge < 500) 1320 else 768
+            val menu = placeMenu(
+                anchor, IntSize(2160, 291), IntSize(width, 243), LayoutDirection.Ltr, 24, 12, 72..edge, start,
+            )
+            assertEquals(start.offset.y, menu.offset.y)
+            assertEquals(anchor.right, menu.offset.x + width)
+        }
+    }
+
+    @Test
     fun oversizedPopupAndEmptyInitialMeasurementHaveValidPivots() {
         val anchor = IntRect(0, 0, 24, 24)
         assertEquals(IntOffset(8, 8), place(anchor, size = IntSize(700, 850)).offset)

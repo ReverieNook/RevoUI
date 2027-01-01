@@ -18,7 +18,10 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.awt.event.KeyEvent as NativeKey
@@ -59,6 +62,12 @@ class EditorInteractionTest {
     private fun ImageComposeScene.key(key: Key) {
         sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown))
         sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp))
+        settle()
+    }
+
+    private fun ImageComposeScene.typeLetter(letter: Char) {
+        val native = NativeKey(java.awt.Canvas(), NativeKey.KEY_TYPED, 0, 0, NativeKey.VK_UNDEFINED, letter)
+        sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.Unknown, letter.code, nativeEvent = native))
         settle()
     }
 
@@ -139,12 +148,103 @@ class EditorInteractionTest {
             )
         }) {
             tap(60, 22)
-            val typed = NativeKey(java.awt.Canvas(), NativeKey.KEY_TYPED, 0, 0, NativeKey.VK_UNDEFINED, 'd')
-            sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.Unknown, 'd'.code, nativeEvent = typed))
-            settle()
+            typeLetter('d')
             key(Key.DirectionDown)
             key(Key.Enter)
             assertEquals(3, choice)
+        }
+    }
+
+    @Test
+    fun filteringToOneOrZeroResultsKeepsTheSearchFieldInPlaceAboveTheTrigger() {
+        val options = List(15) { "Layer $it" } + "Blue"
+        var choice = 0
+        checkScene({
+            Spacer(Modifier.height(360.dp))
+            RevoSearchableSelect(options, choice, { choice = it }, "Find", "Clear", "No results")
+        }) {
+            fun menuTop() = render().use {
+                val pixels = it.toComposeImageBitmap().toPixelMap()
+                (0 until 360).firstOrNull { y -> pixels[90, y].alpha > 0.8f }
+            }
+            tap(60, 374)
+            val opened = assertNotNull(menuTop())
+            typeLetter('b')
+            assertEquals(opened, menuTop())
+            typeLetter('z')
+            assertEquals(opened, menuTop())
+            key(Key.Escape)
+            assertEquals(opened, menuTop())
+            typeLetter('b')
+            key(Key.Enter)
+            assertEquals(15, choice)
+        }
+    }
+
+    @Test
+    fun shortWindowKeepsSearchFocusedAndTheGroupedResultTappable() {
+        val options = listOf("Blue", "Teal", "Amber", "Rose")
+        var choice = 0
+        var available by mutableIntStateOf(420)
+        val scene = ImageComposeScene(600, 420) {
+            val host = LocalWindowInfo.current
+            // Simulate a host whose visible area shrinks while the popup window stays full-sized.
+            val window = remember(host) {
+                object : WindowInfo by host {
+                    override val containerSize get() = IntSize(600, available)
+                }
+            }
+            CompositionLocalProvider(LocalWindowInfo provides window) {
+                RevoTheme(RevoStyle(motion = RevoMotion.Off)) {
+                    RevoSearchableSelect(
+                        options, choice, { choice = it }, "Find", "Clear", "Empty",
+                        groupLabel = { if (it < 2) "Cool" else "Warm" },
+                    )
+                }
+            }
+        }
+        try {
+            with(scene) {
+                settle()
+                tap(60, 18)
+                // A landscape keyboard can leave just 97 dp between the status bar and IME.
+                Snapshot.withMutableSnapshot { available = 97 }
+                settle()
+                typeLetter('o')
+                tap(340, 65)
+                assertEquals(3, choice)
+                tap(60, 18)
+                typeLetter('t')
+                Snapshot.withMutableSnapshot { available = 420 }
+                settle()
+                key(Key.Enter)
+                assertEquals(1, choice)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun keyboardNavigationScrollsDistantMatchesIntoTheVisibleList() {
+        val options = List(40) { "Layer $it" }
+        val rendered = mutableSetOf<Int>()
+        var choice = 0
+        checkScene({
+            RevoSearchableSelect(
+                options, choice, { choice = it }, "Find", "Clear", "Empty",
+                groupLabel = { rendered += it; "Group ${it / 5}" },
+            )
+        }) {
+            tap(60, 22)
+            assertFalse(25 in rendered)
+            repeat(25) { key(Key.DirectionDown) }
+            assertTrue(25 in rendered, "Only rows $rendered were laid out")
+            rendered.clear()
+            repeat(18) { key(Key.DirectionUp) }
+            assertTrue(7 in rendered, "Did not scroll back to row 7: $rendered")
+            key(Key.Enter)
+            assertEquals(7, choice)
         }
     }
 

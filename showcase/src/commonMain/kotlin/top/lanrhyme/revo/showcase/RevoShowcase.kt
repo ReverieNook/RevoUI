@@ -15,13 +15,18 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -98,10 +103,11 @@ fun RevoShowcase(
     RevoTheme(style) {
         WavePreviewHost(preview) {
             val width = maxWidth
+            val height = maxHeight
             val wide = width >= TwoPaneWidth
             val margin = if (wide) 28.dp else 16.dp
-            Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().imePadding()) {
-                Header(width, page, selectPage, { dark = !dark }) {
+            Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().galleryKeyboardPadding()) {
+                Header(width, height, page, selectPage, { dark = !dark }) {
                     dark = false
                     selected = 0
                     radius = 18
@@ -220,9 +226,36 @@ private fun PageBackHandler(
     handler(canGoBack) { select(0) }
 }
 
+// A popup owns its keyboard through dismissal. The gallery can regain window focus
+// several frames before the IME disappears, while its anchor must stay put.
+@Composable
+private fun Modifier.galleryKeyboardPadding(): Modifier {
+    val window = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val bars = WindowInsets.systemBars
+    val shown by remember(ime, bars, density) {
+        derivedStateOf { ime.getBottom(density) > bars.getBottom(density) }
+    }
+    val inGallery = remember(shown) { !shown || window.isWindowFocused }
+    return if (inGallery && window.isWindowFocused) imePadding() else this
+}
+
+// Follow the keyboard's real edge. A landscape IME can leave less than the height of
+// the navigation bar. Slide the header out intact and keep the focused search field mounted.
+internal fun Modifier.makeRoomForKeyboard(windowHeight: Dp) = clipToBounds().layout { child, bounds ->
+    val header = child.measure(bounds.copy(maxHeight = Constraints.Infinity))
+    val pageSpace = (windowHeight.roundToPx() - header.height).coerceIn(0, 160.dp.roundToPx())
+    val height = bounds.constrainHeight((bounds.maxHeight - pageSpace).coerceIn(0, header.height))
+    layout(header.width, height) {
+        if (height > 0) header.placeRelative(0, height - header.height)
+    }
+}
+
 @Composable
 private fun Header(
     width: Dp,
+    windowHeight: Dp,
     page: IntState,
     onPageChange: (Int) -> Unit,
     onToggleDark: () -> Unit,
@@ -255,7 +288,8 @@ private fun Header(
         }
     }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = if (wide) 28.dp else 16.dp, vertical = if (wide) 20.dp else 14.dp),
+        Modifier.fillMaxWidth().makeRoomForKeyboard(windowHeight)
+            .padding(horizontal = if (wide) 28.dp else 16.dp, vertical = if (wide) 20.dp else 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

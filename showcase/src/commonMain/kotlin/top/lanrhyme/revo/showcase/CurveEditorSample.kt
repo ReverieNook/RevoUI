@@ -19,20 +19,21 @@ import org.jetbrains.compose.resources.stringResource
 import top.lanrhyme.revo.showcase.resources.*
 import top.reverienook.revo.ui.*
 
-private val initialPoints = listOf(Offset.Zero, Offset(0.3f, 0.15f), Offset(0.7f, 0.85f), Offset(1f, 1f))
+internal val initialPoints = listOf(Offset.Zero, Offset(0.3f, 0.15f), Offset(0.7f, 0.85f), Offset(1f, 1f))
 private val pointsSaver = listSaver<List<Offset>, Float>(
     save = { points -> points.flatMap { listOf(it.x, it.y) } },
     restore = { values -> values.chunked(2).map { Offset(it[0], it[1]) } },
 )
 
 @Composable
-internal fun CurveEditorSample() {
+internal fun CurveEditorSample(code: PreviewCode) {
     var mode by rememberSaveable { mutableIntStateOf(0) }
     var points by rememberSaveable(mode, stateSaver = pointsSaver) { mutableStateOf(initialPoints) }
     var selected by rememberSaveable(mode) { mutableIntStateOf(-1) }
     val label = stringResource(Res.string.demo_curveeditor)
     val names = listOf(stringResource(Res.string.curve_response), stringResource(Res.string.curve_tone))
     val style = RevoCurveStyle.entries[mode]
+    code.bind { curveEditorSnippet(points, selected, style) }
     val colors = RevoTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RevoSegmentedBar(names, mode, { mode = it })

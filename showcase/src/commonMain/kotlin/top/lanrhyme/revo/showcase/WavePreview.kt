@@ -56,7 +56,8 @@ internal fun WavePreviewHost(preview: WavePreview, content: @Composable BoxWithC
         retainBackground = true,
         background = {
             BoxWithConstraints(
-                Modifier.fillMaxSize().background(RevoTheme.colors.bg).safeDrawingPadding(),
+                Modifier.fillMaxSize().background(RevoTheme.colors.bg)
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
                 contentAlignment = Alignment.TopCenter,
                 content = content,
             )
