@@ -276,6 +276,7 @@
     <string name="demo_tabrow">Tabs</string>
     <string name="demo_navigationbar">Navigation bar</string>
     <string name="demo_carousel">Carousel</string>
+    <string name="carousel_scrub">Drag the tabs or the scene to turn the page</string>
     <string name="demo_mediacard">Media card</string>
     <string name="demo_glasssurface">Glass surface</string>
     <string name="demo_listitem">List item</string>
@@ -296,6 +297,14 @@
     <string name="demo_bounce">Spring feedback</string>
     <string name="demo_panel_element">Shared panel element</string>
     <string name="demo_flight_host">Send across containers</string>
+    <string name="demo_flight_item">Swap between containers</string>
+    <string name="flight_item_try">Tap again in midair to reverse</string>
+    <string name="flight_item_swap">Swap</string>
+    <string name="flight_item_hint">Keep one copy of each item in the host. Its key stays the same when its slot changes. Use arcHeight to let two items pass each other.</string>
+    <string name="demo_page_weight">Page and thumbnail sync</string>
+    <string name="page_weight_try">Drag slowly or tap a thumbnail</string>
+    <string name="page_weight_next">Next</string>
+    <string name="page_weight_hint">Read revoPageWeight inside graphicsLayer to scale thumbnails as you scroll. Use page(index, pager) in a settings group to move the highlight with the same gesture.</string>
     <string name="demo_spatial">Spatial spring</string>
     <string name="demo_effects">Light and color</string>
     <string name="motion_advanced">Motion in components</string>
@@ -417,6 +426,8 @@
     <string name="demo_pagination">Pagination</string>
     <string name="demo_avatar">Avatar</string>
     <string name="demo_avatargroup">Avatar group</string>
+    <string name="avatar_slots">%1$d slots</string>
+    <string name="avatar_swap_hint">Tap a portrait to swap it with the large one</string>
     <string name="demo_banner">Banner</string>
     <string name="split_export">Export %1$s</string>
     <string name="split_format">Choose export format</string>
@@ -426,6 +437,11 @@
     <string name="crumb_collection">Alpine lakes</string>
     <string name="crumb_series">Seasons</string>
     <string name="crumb_more">Show parent folders</string>
+    <string name="crumb_up">Go up</string>
+    <string name="crumb_down">Go deeper</string>
+    <string name="key_ready">Assigned</string>
+    <string name="key_record">Recording</string>
+    <string name="key_conflict">Conflict</string>
     <string name="page_previous">Previous page</string>
     <string name="page_next">Next page</string>
     <string name="banner_title">Draft saved</string>

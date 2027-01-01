@@ -2,6 +2,7 @@
 package top.lanrhyme.revo.showcase
 
 internal val advancedMotions = listOf(
+    Component.FlightItem, Component.PageWeight,
     Component.Trail, Component.Swap, Component.Placement, Component.TraceBorder, Component.Shake, Component.Resize,
     Component.Position, Component.SelectionTrack, Component.Angle, Component.CheckIcon,
 )
@@ -17,7 +18,10 @@ internal fun Component.motionSampleFor(control: Component): String = when (this)
         Component.Slider, Component.QuickSlider, Component.CompareSlider,
         Component.SettingSlider, Component.RangeSlider -> curveSnippet(this, 220)
         Component.SegmentedBar, Component.IconSegmentedBar, Component.SettingSegment -> curveSnippet(this, 280)
-        Component.NavigationBar -> curveSnippet(this, 300)
+        Component.NavigationBar, Component.Carousel, Component.PageWeight -> curveSnippet(this, 300)
+        Component.FlightItem -> curveSnippet(this, DemoFlightMillis)
+        Component.Reorderable -> curveSnippet(this, 255)
+        Component.Breadcrumbs -> curveSnippet(this, 265)
         Component.SelectionTrack -> curveSnippet(this, DemoSelectionMillis)
         Component.Position -> curveSnippet(this, DemoPositionMillis)
         Component.Angle -> curveSnippet(this, DemoAngleMillis)
@@ -107,6 +111,8 @@ internal fun advancedMotionSnippet(
     order: List<Int> = swatches.indices.toList(),
     control: Component? = null,
 ): String = when (entry) {
+    Component.FlightItem -> flightItemSnippet(value)
+    Component.PageWeight -> pageWeightSnippet(value)
     Component.Angle -> """
         val directions = listOf(350, 10, 155)
         var index by remember { mutableIntStateOf($value) }
@@ -260,11 +266,14 @@ internal fun advancedMotionSnippet(
         RevoSwap(
             targetState = sky,
             modifier = Modifier.clickable { sky = (sky + 1) % labels.size },
-            edge = RevoEdge.${if (control == null || control == Component.Pagination) "End" else "Bottom"},
+            edge = RevoEdge.${when (control) {
+                null, Component.Pagination, Component.Breadcrumbs -> "End"
+                else -> "Bottom"
+            }},
             distance = ${when (control) {
                 null -> 16
                 Component.Select, Component.SearchableSelect, Component.Panel -> 6
-                Component.Badge, Component.StepIndicator, Component.Avatar, Component.AvatarGroup -> 5
+                Component.Badge, Component.StepIndicator, Component.Avatar, Component.AvatarGroup, Component.Keycap -> 5
                 else -> 8
             }}.dp,
             contentAlignment = Alignment.Center,

@@ -61,6 +61,7 @@ public final class top/reverienook/revo/ui/RevoCarouselKt {
 	public static final fun RevoCarousel (Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
 	public static final fun RevoPageIndicator (Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun RevoTabRow (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RevoTabRow (Ljava/util/List;Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun revoScrollToPage (Landroidx/compose/foundation/pager/PagerState;ILtop/reverienook/revo/ui/RevoMotion;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -195,6 +196,7 @@ public final class top/reverienook/revo/ui/RevoFlightKt {
 
 public final class top/reverienook/revo/ui/RevoFlightScope {
 	public static final field $stable I
+	public final fun flightItem-FJfuzF0 (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Ljava/lang/Object;IFLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 	public final fun flightSource (Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
 	public final fun flightTarget (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 	public final fun getSourceClear ()Z
@@ -404,6 +406,10 @@ public final class top/reverienook/revo/ui/RevoNumberInputLabels {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class top/reverienook/revo/ui/RevoPagerMotionKt {
+	public static final fun revoPageWeight (Landroidx/compose/foundation/pager/PagerState;I)F
+}
+
 public final class top/reverienook/revo/ui/RevoPaginationKt {
 	public static final fun RevoPagination (IILkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
@@ -528,6 +534,8 @@ public final class top/reverienook/revo/ui/RevoSettingGroupScope {
 	public static final field $stable I
 	public final fun item (Ljava/lang/Object;ZLkotlin/jvm/functions/Function3;)V
 	public static synthetic fun item$default (Ltop/reverienook/revo/ui/RevoSettingGroupScope;Ljava/lang/Object;ZLkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public final fun page (ILandroidx/compose/foundation/pager/PagerState;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun page$default (Ltop/reverienook/revo/ui/RevoSettingGroupScope;ILandroidx/compose/foundation/pager/PagerState;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
 }
 
 public final class top/reverienook/revo/ui/RevoSettingsKt {

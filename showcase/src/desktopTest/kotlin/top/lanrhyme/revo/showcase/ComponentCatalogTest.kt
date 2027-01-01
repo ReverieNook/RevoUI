@@ -80,7 +80,7 @@ class ComponentCatalogTest {
         assertTrue("durationMillis = 276" in spring && "bounce = 0.32f" in spring)
         assertTrue("distance = 3.dp" in Component.Shake.motionSampleFor(Component.NumberInput))
         assertTrue("val period = 225" in Component.Placement.motionSampleFor(Component.ColorGrid))
-        assertEquals(10, advancedMotions.distinct().size)
+        assertEquals(12, advancedMotions.distinct().size)
         for (entry in advancedMotions) {
             assertTrue(entries.any { entry in it.motionExamples }, entry.api)
             val code = advancedMotionSnippet(entry, 1, listOf(2, 0, 1))
@@ -88,6 +88,17 @@ class ComponentCatalogTest {
             val tokens = highlighted.spanStyles.map { code.substring(it.start, it.end) }
             assertTrue(entry.api.substringAfterLast('.') in tokens, entry.api)
             when (entry) {
+                Component.FlightItem -> {
+                    assertTrue("mutableIntStateOf(1)" in code)
+                    assertTrue(listOf("RevoFlightHost", "key", "slot", "durationMillis", "arcHeight").all {
+                        it in tokens
+                    })
+                }
+                Component.PageWeight -> {
+                    assertTrue("initialPage = 1" in code)
+                    val calls = listOf("RevoCarousel", "graphicsLayer", "revoScrollToPage", "RevoSettingGroup", "page")
+                    assertTrue(calls.all { it in tokens })
+                }
                 Component.Placement -> assertTrue("listOf(3, 1, 2)" in code && "key" in tokens)
                 Component.Resize -> assertTrue("mutableStateOf(true)" in code && "alignment" in tokens)
                 Component.Trail -> assertTrue(listOf("head", "tail", "center").all { it in tokens })
@@ -123,6 +134,7 @@ class ComponentCatalogTest {
             assertTrue("durationMillis = $period," in curve, entry.api)
         }
         checkPeriod(Component.Placement, "period")
+        checkPeriod(Component.FlightItem, "durationMillis")
         checkPeriod(Component.Trail, "headMillis")
         checkPeriod(Component.Resize, "durationMillis")
         checkPeriod(Component.Position, "durationMillis")

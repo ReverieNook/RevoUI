@@ -10,7 +10,7 @@
 | 视觉与触感 | [主题与磨砂背景](#主题与磨砂背景) · [磨砂卡片与按压反馈](#磨砂卡片与按压反馈) · [鼠标悬停](#鼠标悬停) · [微光边框与滚动条](#微光边框与滚动条) |
 | 导航与浏览 | [液态分段栏与玻璃导航栏](#液态分段栏与玻璃导航栏) · [标签栏](#标签栏) · [轮播与区间选择](#轮播与区间选择) |
 | 列表与输入 | [编辑与列表交互](#编辑与列表交互) · [数字输入器](#数字输入器) · [曲线调节](#曲线调节) · [HSV 取色器](#hsv-取色器) · [分段设置列表](#分段设置列表) · [表单与弹层](#表单与弹层) · [浮动面板](#浮动面板) · [快捷滑块与滚动](#快捷滑块与滚动) |
-| 反馈与动画 | [动效曲线](#动效曲线) · [组件动效](#组件动效) · [面板缩放过渡](#面板缩放过渡) · [跨容器发送](#跨容器发送) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
+| 反馈与动画 | [动效曲线](#动效曲线) · [组件动效](#组件动效) · [面板缩放过渡](#面板缩放过渡) · [跨容器发送](#跨容器发送) · [跨容器交换](#跨容器交换) · [光影与通用组件](#光影与通用组件) · [独立动画](#独立动画) |
 
 ## 编辑与列表交互
 
@@ -23,9 +23,9 @@
 | `RevoColorGrid` | 默认 8 列，至少显示两行，每格高 16 dp。未提供颜色的补位格不响应点按。透明色显示棋盘底，`null` 和 `Color.Unspecified` 表示空槽。通过 `onEmptyClick` 添加颜色，`onLongPress` 处理长按，`description` 提供本地化名称 |
 | `RevoSearchableSelect` | `groupLabel` 为相邻同组选项添加标题。菜单避开软键盘，高度不足时搜索框与结果并排显示。筛选时搜索框保持原位，回调返回原始下标。上下键滚到高亮项，Enter 确认，Esc 先清空再关闭 |
 | `RevoSwipeAction` | 两侧可分别传入单个 `RevoSwipeOption` 或操作列表。传入 `icon` 后图标显示在文字上方，多操作抽屉默认每项宽 44 dp。滑动仅展开，点操作后收起并执行，点已移开的内容收起。列表可用一个条目 ID 控制同时只展开一行 |
-| `RevoReorderable` | 每项提供唯一且稳定的键。单列为列表，多列为网格。长按拖动预览，靠近边缘自动滚动，松开后调用一次 `onMove`，取消时保持原顺序。键盘使用 Ctrl 加方向键 |
+| `RevoReorderable` | 每项提供唯一且稳定的键。单列为列表，多列为网格。长按后保持抓取点，靠近边缘自动滚动。松开时调用一次 `onMove`，从松手处滑入实际落点。若取消或未接受移动，则回到原位。键盘使用 Ctrl 加方向键 |
 | `RevoGradientEditor` | `RevoGradientStop` 的位置严格递增，固定首尾为 0 和 1。点按 32 dp 渐变条插入色标，在下方独立的色标行拖动调整，双击或 Delete 移除中间色标。用 `selectedIndex` 联动调色器 |
-| `RevoKeycap` | 一组组合键显示为一个胶囊，空间不足时自动换行。用 `conflict` 标出冲突。应用负责捕获按键并设置 `recording`，空列表显示 `placeholder` |
+| `RevoKeycap` | 一组组合键显示为一个胶囊，内容变化时胶囊随文字伸缩，空间不足时自动换行。用 `conflict` 标出冲突。应用负责捕获按键并设置 `recording`，空列表显示 `placeholder` |
 | `RevoCompareSlider` | `before` 与 `after` 两层保持同样的完整尺寸。点按、拖动或使用左右键改变 `fraction`，0 到 1 表示从起始侧揭开的比例 |
 
 ### 组合渐变编辑器与色块网格
@@ -67,10 +67,10 @@ Column {
 | `RevoSplitButton` | 主按钮执行当前操作，箭头打开菜单，将按钮和 `RevoDropdownMenu` 放在同一个 `Box` 内，两侧有独立的点击区域 |
 | `RevoFilterChip` | 每项独立持有选中状态，勾号出现时标签宽度保持不变 |
 | `RevoRatingBar` | 鼠标悬停预览星级，点按或横向拖动评分，再次点按当前星级清空，方向键逐级调整，Home 清空，End 选满，星数范围为 1 到 10 |
-| `RevoBreadcrumbs` | 最后一项表示当前位置，路径过长时可从省略号菜单访问上级目录，回调返回原列表下标 |
+| `RevoBreadcrumbs` | 上下级切换时保留共同路径，展开或收起末尾层级。最后一项表示当前位置，路径过长时可从省略号菜单访问上级目录，回调返回原列表下标 |
 | `RevoPagination` | `page` 和回调下标从 0 开始，屏幕页码从 1 开始，窗口按可用宽度和字号容纳最多 1、3 或 5 个页码 |
 | `RevoAvatar` | 提供缩写和供读屏使用的 `description`，可通过 `image` 插槽显示图片 |
-| `RevoAvatarGroup` | `maxVisible` 包含末尾计数，空间不足时自动减少可见头像，`overflow` 插槽接收隐藏人数 |
+| `RevoAvatarGroup` | `maxVisible` 包含末尾计数，调整上限时计数和相邻头像的切口一起移动。空间不足时自动减少可见头像，`overflow` 插槽接收隐藏人数。交换成员可配合 [`flightItem`](#跨容器交换) |
 | `RevoBanner` | 底色使用 `panelHi`，`accent` 提供首尾插槽的默认内容色，用 `RevoExpand` 控制显隐 |
 
 筛选后将页码归零，列表和分页器共用一份状态
@@ -493,6 +493,36 @@ RevoPanelTransition(
 }
 ```
 
+## 跨容器交换
+
+在「组件」中搜索 `flightItem`。点头像交换两个位置，移动途中再次点击可以折返。两个头像各自保留身份，位置和大小从当前画面接着变化
+
+```kotlin
+var first by remember { mutableIntStateOf(0) }
+RevoFlightHost {
+    Row(Modifier.fillMaxWidth().height(120.dp)) {
+        repeat(2) { slot ->
+            val id = if (slot == 0) first else 1 - first
+            Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) {
+                key(id) {
+                    RevoAvatar(
+                        if (id == 0) "A" else "B",
+                        modifier = Modifier.flightItem(key = id, slot = slot, arcHeight = 24.dp)
+                            .clickable { first = 1 - first },
+                        size = if (slot == 0) 60.dp else 44.dp,
+                    )
+                }
+            }
+        }
+    }
+}
+```
+
+- 在同一窗口内用一个 `RevoFlightHost` 包住各容器。每次布局只在实际位置放一份内容，`key` 在宿主内唯一且稳定，`slot` 标记所在的容器或位置
+- 将 `flightItem` 放在要移动的尺寸、裁剪与装饰之前。外层内边距和容器保持原样。途中在宿主上绘制，点击和无障碍焦点仍归目标位置。需要跨父级保留的业务状态由调用方持有
+- 默认沿直线移动，弹簧周期为 320 ms。传入正的 `arcHeight` 时向右移动会向上弯，向左移动会向下弯。弧高最多为两点间距的四分之一
+- 同一 `slot` 内的正常滚动不会触发交换。首次显示、关闭动效或周期为零时直接落位。若操作会新增一条内容并保留输入区，可用下方的发送接口
+
 ## 跨容器发送
 
 在「动画 → 跨容器发送」点箭头或连发三条。一个 `RevoFlightHost` 包住同一 Compose 窗口中的发送区和接收区，支持一个起点和多个独立的在途条目。它在宿主层绘制目标内容，可以越过内部列表的裁剪边界
@@ -603,6 +633,7 @@ fun Scenes() {
         if (levels.isEmpty()) {
             RevoEmptyState("No results")
         } else {
+            RevoTabRow(levels.map { it.toInt().toString() }, pager)
             RevoCarousel(pager, Modifier.height(180.dp), key = { levels[it] }) { page ->
                 RevoMediaCard(levels[page].toString(), Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().background(RevoTheme.colors.accent.copy(alpha = levels[page] / 100f)))
@@ -616,9 +647,34 @@ fun Scenes() {
 
 `RevoCarousel` 支持触摸、鼠标主键拖动及键盘方向键，动态增删页面时请传入稳定的 `key`，程序切页可使用 `pager.revoScrollToPage(index, motion)`
 
+源码版的 `RevoTabRow(labels, pager)`、`RevoCarousel` 和 `RevoPageIndicator` 共用一份 `PagerState`。标签顺序与页面一一对应。横拖标签或内容时，下划线、文字颜色和分页标记跟随同一份进度。独立标签栏继续使用 `selectedIndex` 和 `onSelect`
+
+在设置分组里按页面顺序使用 `page(index, pager)`，行高不同时也能跟随翻页。每行内容继续负责点击和选中语义。自定义缩略图可以直接在图层中读取 `pager.revoPageWeight(index)`。静止时当前页的权重为 1，滑到两页正中时各为 0.5，其他页面和越界下标的权重为 0
+
+```kotlin
+val motion = RevoTheme.motion
+val scope = rememberCoroutineScope()
+RevoSettingGroup(modifier = Modifier.selectableGroup()) {
+    levels.forEachIndexed { index, level ->
+        page(index, pager, key = level) {
+            RevoRadioRow(
+                title = level.toInt().toString(),
+                selected = pager.currentPage == index,
+                onClick = { scope.launch { pager.revoScrollToPage(index, motion) } },
+                modifier = Modifier.graphicsLayer {
+                    alpha = if (motion == RevoMotion.Off) 1f else 0.7f + 0.3f * pager.revoPageWeight(index)
+                },
+            )
+        }
+    }
+}
+```
+
 ![场景与亮度选择](screenshots/scenes.png)
 
 ## 分段设置列表
+
+在同一个分组里用 `item(key, highlighted)` 切换单个高亮项时，底色沿各行移动。首次定位、清除定位或同时标记多项时，各项独立淡入淡出。行的顺序发生变化时，底色跟随带稳定键的卡片一起移动
 
 <p align="center">
   <img src="screenshots/settings-compact.png" width="25%" alt="窄屏设置目录" />

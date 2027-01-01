@@ -136,10 +136,11 @@ internal fun SwipeActionSample() {
 }
 
 @Composable
-internal fun ReorderableSample() {
+internal fun ReorderableSample(code: PreviewCode) {
     val order = remember { mutableStateListOf(0, 1, 2) }
     val enabled = remember { mutableStateListOf(true, true, false) }
     val names = options()
+    code.bind { reorderSnippet(order, enabled, names) }
     val icons = listOf(Res.drawable.ic_sun, Res.drawable.ic_sunset, Res.drawable.ic_moon)
     val colors = RevoTheme.colors
     val badge = RevoTheme.corners.smoothShape(9.dp)
@@ -147,11 +148,10 @@ internal fun ReorderableSample() {
         RevoReorderable(
             order, key = { it }, onMove = { from, to -> order.add(to, order.removeAt(from)) },
         ) { item, held ->
-            val lifted = if (held) {
-                val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
-                Modifier.shadow(4.dp, shape).background(colors.panel, shape)
-                    .background(colors.accent.copy(alpha = 0.09f), shape)
-            } else Modifier
+            val height by rememberRevoPosition(if (held) 1f else 0f, tracking = false, durationMillis = 205)
+            val shape = RevoSmoothCornerShape(RevoTheme.corners.sm)
+            val lifted = Modifier.shadow(4.dp * height, shape).background(colors.panel.copy(alpha = height), shape)
+                .background(colors.accent.copy(alpha = 0.09f * height), shape)
             Row(
                 Modifier.fillMaxWidth().height(48.dp).then(lifted),
                 verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +159,7 @@ internal fun ReorderableSample() {
             ) {
                 Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(16.dp)) {
-                        val ink = if (held) colors.accent else colors.icon.copy(alpha = 0.7f)
+                        val ink = lerp(colors.icon.copy(alpha = 0.7f), colors.accent, height)
                         for (row in -1..1) {
                             for (col in -1..1 step 2) {
                                 val dot = center + Offset(col * 2.5.dp.toPx(), row * 5.dp.toPx())
@@ -270,13 +270,16 @@ internal fun GradientEditorSample(code: PreviewCode) {
 }
 
 @Composable
-internal fun KeycapSample() {
-    var recording by remember { mutableStateOf(false) }
+internal fun KeycapSample(code: PreviewCode) {
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    val hint = stringResource(Res.string.record_state)
+    val modes = listOf(Res.string.key_ready, Res.string.key_record, Res.string.key_conflict).map { stringResource(it) }
+    code.bind { keycapSnippet(mode, hint, modes) }
     val colors = RevoTheme.colors
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.fillMaxWidth().clip(RevoSmoothCornerShape(RevoTheme.corners.sm))
-                .revoHover().clickable { recording = !recording }.padding(horizontal = 8.dp, vertical = 6.dp),
+                .revoHover().clickable { mode = (mode + 1) % 3 }.padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -284,8 +287,12 @@ internal fun KeycapSample() {
                 fontSize = 12.sp, lineHeight = 16.sp,
             )
             RevoKeycap(
-                if (recording) emptyList() else listOf("Ctrl", "Shift", "S"),
-                recording = recording, placeholder = stringResource(Res.string.record_state),
+                when (mode) {
+                    1 -> emptyList()
+                    2 -> listOf("Ctrl", "Z")
+                    else -> listOf("Ctrl", "Shift", "S")
+                },
+                recording = mode == 1, placeholder = hint, conflict = mode == 2,
             )
         }
         Row(
@@ -298,6 +305,8 @@ internal fun KeycapSample() {
             )
             RevoKeycap(listOf("Ctrl", "Z"))
         }
+        Spacer(Modifier.height(8.dp))
+        RevoChoiceGroup(modes, mode, { mode = it })
     }
 }
 

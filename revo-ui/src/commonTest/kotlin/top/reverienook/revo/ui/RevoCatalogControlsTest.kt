@@ -68,6 +68,18 @@ class RevoCatalogControlsTest {
     }
 
     @Test
+    fun carouselReleaseAllowsRoundingAtTheQuarterPageInBothDirections() {
+        assertEquals(2, carouselTarget(1, 1, 0.24999999f))
+        assertEquals(0, carouselTarget(1, 1, -0.24999999f))
+        assertEquals(1, carouselTarget(1, 1, 0.2499f))
+        assertEquals(1, carouselTarget(1, 1, -0.2499f))
+        assertEquals(2, carouselTarget(1, 2, -0.3f))
+        assertEquals(0f, pageStretch(0f))
+        assertEquals(1f, pageStretch(1.5f))
+        assertEquals(0f, pageStretch(2f))
+    }
+
+    @Test
     fun avatarCapacityIncludesOverflowAndHonorsExactBoundaries() {
         assertEquals(0, avatarSlots(0, 5, 200.dp, 40.dp))
         assertEquals(0, avatarSlots(5, 0, 200.dp, 40.dp))

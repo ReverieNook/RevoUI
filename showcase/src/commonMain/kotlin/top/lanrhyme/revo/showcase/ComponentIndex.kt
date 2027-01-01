@@ -105,6 +105,8 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     PanelTransition(ComponentGroup.Motion, Res.string.demo_paneltransition),
     PanelElement(ComponentGroup.Motion, Res.string.demo_panel_element),
     FlightHost(ComponentGroup.Motion, Res.string.demo_flight_host),
+    FlightItem(ComponentGroup.Motion, Res.string.demo_flight_item),
+    PageWeight(ComponentGroup.Motion, Res.string.demo_page_weight),
     Spatial(ComponentGroup.Motion, Res.string.demo_spatial),
     Effects(ComponentGroup.Motion, Res.string.demo_effects),
     Trail(ComponentGroup.Motion, Res.string.demo_trail),
@@ -128,8 +130,15 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         Tooltip -> listOf("RevoTooltipPopup", "RevoTooltipPlacement")
         HsvPicker -> listOf("RevoHsv", "RevoHsvShape", "RevoChoiceGroup")
         CurveEditor -> listOf("RevoCurveStyle", "RevoCurveReference")
-        Carousel -> listOf("RevoPageIndicator", "revoScrollToPage")
+        Carousel -> listOf(
+            "RevoTabRow", "rememberPagerState", "RevoPageIndicator", "revoScrollToPage", "revoPageWeight",
+        )
         NavigationBar -> listOf("RevoNavigationBarItem")
+        FlightItem -> listOf("RevoFlightHost", "RevoFlightScope", "key", "slot", "durationMillis", "arcHeight")
+        PageWeight -> listOf(
+            "RevoCarousel", "rememberPagerState", "graphicsLayer", "revoScrollToPage",
+            "RevoSettingGroup", "RevoSettingGroupScope.page",
+        )
         RangeSlider -> listOf("RevoChoiceGroup")
         GlassCard -> listOf("Modifier.liquidJelly")
         NumberInput -> listOf("RevoNumberInputPopup", "RevoNumberInputLabels")
@@ -171,6 +180,8 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
     }
 
     val api: String get() = when (this) {
+        FlightItem -> "Modifier.flightItem"
+        PageWeight -> "PagerState.revoPageWeight"
         Trail -> "rememberRevoTrail"
         Position -> "rememberRevoPosition"
         Angle -> "rememberRevoAngle"
@@ -197,7 +208,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         TabRow -> listOf(Trail, Bounce)
         Pagination -> listOf(Trail, Swap)
         ColorGrid -> listOf(Placement)
-        SettingGroup -> listOf(Placement, Resize, TraceBorder, Swap)
+        SettingGroup -> listOf(PageWeight, Placement, Resize, TraceBorder, Swap)
         Panel -> listOf(Resize, Swap)
         ListItem, Banner, ConfirmDialog -> listOf(Resize)
         TextInput, SearchBar -> listOf(TraceBorder, Effects)
@@ -205,11 +216,15 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         DropdownMenu -> listOf(ChevronIcon, CheckIcon)
         SettingDropdown -> listOf(ChevronIcon, CheckIcon, Swap)
         SettingColorSwatch -> listOf(CheckIcon, TraceBorder, Bounce)
-        Avatar, AvatarGroup -> listOf(Swap)
+        Avatar -> listOf(Swap)
+        AvatarGroup -> listOf(FlightItem, Swap)
+        Carousel -> listOf(PageWeight, Spatial)
         Badge -> listOf(Swap, Bounce)
         StepIndicator -> listOf(CheckIcon, Spatial)
-        NumberInput, Keycap -> listOf(Shake)
-        Button, TextButton, Fab, ColorDot, MenuItem, Breadcrumbs -> listOf(Highlight)
+        NumberInput -> listOf(Shake)
+        Keycap -> listOf(Swap, Shake)
+        Breadcrumbs -> listOf(Swap, Highlight, Spatial)
+        Button, TextButton, Fab, ColorDot, MenuItem -> listOf(Highlight)
         SplitButton -> listOf(ChevronIcon, Highlight)
         IconButton -> listOf(Highlight, Spatial)
         Checkbox, TriStateCheckbox, IconToggleButton -> listOf(Bounce, Sheen)
@@ -229,7 +244,7 @@ internal enum class Component(val group: ComponentGroup, val label: StringResour
         CurveEditor, GradientEditor -> listOf(Position, Spatial)
         SegmentedBar, IconSegmentedBar, NavigationBar, SettingSegment, SelectionTrack, Position, Angle,
         CheckIcon, ChevronIcon,
-        LinearProgressIndicator, CircularProgressIndicator, Carousel, Reorderable,
+        LinearProgressIndicator, CircularProgressIndicator, PageWeight, FlightItem, Reorderable,
         ScrollIndicator, Trail, Placement, Resize, Bounce, Shake, TraceBorder -> listOf(Spatial)
         Sheen, Highlight, HoldToConfirmButton -> listOf(Effects)
         else -> emptyList()

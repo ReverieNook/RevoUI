@@ -14,7 +14,7 @@ internal fun Float.literal(): String = toString().removeSuffix(".0") + "f"
 
 private fun Color.literal() = "Color(0x" + toArgb().toUInt().toString(16).padStart(8, '0').uppercase() + ")"
 
-private fun String.quoted() = buildString {
+internal fun String.quoted() = buildString {
     append('"')
     for (c in this@quoted) when (c) {
         '"', '\\', '$' -> append('\\').append(c)

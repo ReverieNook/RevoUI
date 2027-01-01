@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.unit.em
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -26,6 +27,22 @@ import top.reverienook.revo.ui.RevoTheme
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewCodeTest {
+    @Test
+    fun compactCodePreservesSelectionAndOnlyNarrowsLeadingSpaces() {
+        val code = flightItemSnippet(1)
+        val full = Component.FlightItem.highlightCalls(code, Color.Blue)
+        val compact = Component.FlightItem.highlightCalls(code, Color.Blue, compact = true)
+        val (indents, calls) = compact.spanStyles.partition { it.item.fontSize == 0.25.em }
+        assertEquals(code, compact.text)
+        assertEquals(full.spanStyles, calls)
+        assertTrue(indents.isNotEmpty())
+        for (range in indents) {
+            assertTrue(range.start == 0 || code[range.start - 1] == '\n')
+            assertTrue(code.substring(range.start, range.end).all { it == ' ' })
+        }
+        assertTrue(code.lines().any { it.trim() == "arcHeight = 28.dp," })
+    }
+
     @Test
     fun codeReadsStateOnDemandAndDoesNotBuildStringsDuringADrag() {
         val code = PreviewCode(Component.Slider)
@@ -78,6 +95,40 @@ class PreviewCodeTest {
         } finally {
             scene.close()
         }
+    }
+
+    @Test
+    fun movingAMemberChangesTheOrderInTheExportedExample() {
+        val code = PreviewCode(Component.AvatarGroup)
+        val scene = ImageComposeScene(320, 200) {
+            RevoTheme(RevoStyle(motion = RevoMotion.Smooth)) { AvatarGroupSample(code) }
+        }
+        try {
+            repeat(4) { scene.render().close() }
+            assertEquals(avatarGroupSnippet(), code.read())
+            // The lead portrait and the first stacked portrait exchange places on tap.
+            for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+                scene.sendPointerEvent(type, Offset(89f, 50f), type = PointerType.Touch)
+                scene.render().close()
+            }
+            assertEquals(avatarGroupSnippet(listOf(1, 0, 2, 3, 4, 5, 6, 7, 8)), code.read())
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun linkedExamplesKeepCurrentParametersAndQuoteLabels() {
+        val titles = listOf("A", "B\"C", "D")
+        val pager = carouselSnippet(2, titles)
+        assertTrue("initialPage = 2" in pager && "RevoTabRow(labels, pager)" in pager)
+        assertTrue("pager.revoPageWeight(page)" in pager && "B\\\"C" in pager)
+        val order = reorderSnippet(listOf(2, 0, 1), listOf(false, true, true), titles)
+        assertTrue("mutableStateListOf(2, 0, 1)" in order && "mutableStateListOf(false, true, true)" in order)
+        assertTrue("mutableIntStateOf(4)" in breadcrumbSnippet(depth = 4))
+        assertTrue("mutableIntStateOf(2)" in keycapSnippet(mode = 2))
+        assertTrue("flightItem(" in Component.FlightItem.motionSampleFor(Component.AvatarGroup))
+        assertTrue("revoPageWeight(" in Component.PageWeight.motionSampleFor(Component.Carousel))
     }
 
     @Test

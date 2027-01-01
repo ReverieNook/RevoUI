@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -49,6 +51,7 @@ internal const val DemoResizeMillis = 280
 internal const val DemoPositionMillis = 520
 internal const val DemoSelectionMillis = 300
 internal const val DemoAngleMillis = 440
+internal const val DemoFlightMillis = 420
 
 @Composable
 internal fun AdvancedMotionGallery(wide: Boolean) {
@@ -74,17 +77,36 @@ internal fun AdvancedMotionGallery(wide: Boolean) {
 internal fun AdvancedMotionCard(entry: Component, modifier: Modifier = Modifier, preview: Modifier = Modifier) {
     var value by rememberSaveable(entry) { mutableIntStateOf(0) }
     var order by rememberSaveable(entry) { mutableStateOf(swatches.indices.toList().toIntArray()) }
+    val pager = if (entry == Component.PageWeight) rememberPagerState { 3 } else null
     fun reset() {
+        pager?.requestScrollToPage(0)
         value = 0
         order = swatches.indices.toList().toIntArray()
     }
     RevoSettingCard(modifier) {
-        ApiHeader(entry, onReset = ::reset) { advancedMotionSnippet(entry, value, order.toList()) }
+        ApiHeader(entry, onReset = ::reset) {
+            advancedMotionSnippet(entry, pager?.currentPage ?: value, order.toList())
+        }
         Column(
             preview.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (entry) {
+                Component.FlightItem -> {
+                    fun swap() { value = 1 - value }
+                    FlightItemPreview(value, ::swap)
+                    DemoAction(Res.string.flight_item_try, Res.string.flight_item_swap, ::swap)
+                }
+                Component.PageWeight -> {
+                    val state = checkNotNull(pager)
+                    val scope = rememberCoroutineScope()
+                    val motion = RevoTheme.motion
+                    fun select(index: Int) { scope.launch { state.revoScrollToPage(index, motion) } }
+                    PageWeightPreview(state, ::select)
+                    DemoAction(Res.string.page_weight_try, Res.string.page_weight_next) {
+                        select((state.targetPage + 1) % state.pageCount)
+                    }
+                }
                 Component.Angle -> {
                     AngleDial(value) { value = it }
                     DemoAction(Res.string.angle_try, Res.string.angle_cross) { value = if (value == 0) 1 else 0 }

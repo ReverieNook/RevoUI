@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.reverienook.revo.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
@@ -31,6 +33,8 @@ internal fun reorderSource(index: Int, from: Int, to: Int): Int = when {
 private class ReorderDrag(val from: Int, val grab: Offset, position: Offset) {
     var position by mutableStateOf(position)
     var to by mutableIntStateOf(from)
+    val lift = Animatable(0f)
+    val remaining = Animatable(1f, visibilityThreshold = 0.0005f)
 
     fun update(state: LazyGridState, point: Offset) {
         position = point
@@ -42,6 +46,49 @@ private class ReorderDrag(val from: Int, val grab: Offset, position: Offset) {
                 y >= it.offset.y && y < it.offset.y + it.size.height
         }
         if (target != null) to = target.index
+    }
+}
+
+// Keep the same keyed layer above the neighbors from pickup through landing. Read the *current*
+// slot in drawing: on cancellation or a rejected move it can be different from the last preview.
+@Composable
+private fun LazyGridItemScope.reorderMotion(
+    id: Any,
+    state: LazyGridState,
+    drag: ReorderDrag?,
+    motion: RevoMotion,
+): Modifier {
+    var landing by remember(state, id) { mutableStateOf<ReorderDrag?>(null) }
+    val moving = drag ?: landing
+    if (moving == null) {
+        return if (motion == RevoMotion.Off) Modifier else Modifier.animateItem(null, motion.spatial(270), null)
+    }
+    if (motion == RevoMotion.Off) {
+        if (landing != null) SideEffect { landing = null }
+        if (drag == null) return Modifier
+    } else {
+        if (drag != null) SideEffect { landing = moving }
+        LaunchedEffect(moving, drag, motion) {
+            if (drag != null) {
+                moving.lift.animateTo(1f, motion.spatial(205))
+            } else {
+                moving.remaining.animateTo(0f, motion.spatial(255))
+                landing = null
+            }
+        }
+    }
+    return Modifier.zIndex(if (drag != null) 2f else 1f).graphicsLayer {
+        val slot = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id } ?: return@graphicsLayer
+        val fraction = moving.remaining.value
+        val offset = moving.position - moving.grab - slot.offset.toOffset()
+        translationX = offset.x * fraction
+        translationY = offset.y * fraction
+        if (motion != RevoMotion.Off && size.width > 0f && size.height > 0f) {
+            // Keep even an off-center grip under the finger as the card lifts.
+            transformOrigin = TransformOrigin(moving.grab.x / size.width, moving.grab.y / size.height)
+            scaleX = 1f + moving.lift.value * fraction * 0.024f
+            scaleY = scaleX
+        }
     }
 }
 
@@ -129,18 +176,7 @@ fun <T> RevoReorderable(
             val original = source(index)
             val held = original == current?.from
             val id = keys[original]
-            val effect = if (held) {
-                Modifier.zIndex(1f).graphicsLayer {
-                    val item = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }
-                    if (item != null) {
-                        val offset = current.position - current.grab - item.offset.toOffset()
-                        translationX = offset.x
-                        translationY = offset.y
-                    }
-                }
-            } else {
-                Modifier.animateItem(null, motion.spatial(), null)
-            }
+            val effect = reorderMotion(id, state, if (held) current else null, motion)
             Box(
                 effect.fillMaxWidth().onKeyEvent {
                     if (!active || current != null || !it.isCtrlPressed || it.type != KeyEventType.KeyDown) {

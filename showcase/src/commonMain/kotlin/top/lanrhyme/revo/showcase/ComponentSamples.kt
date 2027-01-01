@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,9 +62,9 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState, 
         Component.ColorGrid -> ColorGridSample()
         Component.SearchableSelect -> SearchableSelectSample(code)
         Component.SwipeAction -> SwipeActionSample()
-        Component.Reorderable -> ReorderableSample()
+        Component.Reorderable -> ReorderableSample(code)
         Component.GradientEditor -> GradientEditorSample(code)
-        Component.Keycap -> KeycapSample()
+        Component.Keycap -> KeycapSample(code)
         Component.CompareSlider -> CompareSliderSample()
         Component.Tooltip -> TooltipSample()
         Component.Select -> SelectSample(code)
@@ -71,10 +72,10 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState, 
         Component.SplitButton -> SplitButtonSample()
         Component.RatingBar -> RatingSample(title, code)
         Component.FilterChip -> FilterChipSample(code)
-        Component.Breadcrumbs -> BreadcrumbSample()
+        Component.Breadcrumbs -> BreadcrumbSample(code)
         Component.Pagination -> PaginationSample()
         Component.Avatar -> AvatarSample()
-        Component.AvatarGroup -> AvatarGroupSample()
+        Component.AvatarGroup -> AvatarGroupSample(code)
         Component.Banner -> BannerSample()
         Component.Button -> {
             var count by rememberSaveable { mutableIntStateOf(0) }
@@ -105,7 +106,7 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState, 
         Component.PanelElement -> PanelElementSample()
         Component.FlightHost -> FlightSample()
         Component.Spatial, Component.Effects -> MotionCurveCard(entry)
-        Component.Angle, Component.CheckIcon,
+        Component.FlightItem, Component.PageWeight, Component.Angle, Component.CheckIcon,
         Component.Trail, Component.Position, Component.SelectionTrack, Component.Swap, Component.Placement,
         Component.Resize, Component.Shake, Component.TraceBorder -> AdvancedMotionCard(entry)
         Component.GlassBorder -> GlassBorderSample()
@@ -452,18 +453,28 @@ internal fun ComponentSample(entry: Component, feedback: RevoSnackbarHostState, 
             }
         }
         Component.Carousel -> {
-            val state = rememberPagerState { 3 }
+            val labels = options()
+            val state = rememberPagerState { labels.size }
+            code.bind { carouselSnippet(state.currentPage, labels) }
             val motion = RevoTheme.motion
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                RevoCarousel(state, Modifier.height(94.dp)) { page ->
+                RevoTabRow(labels, state)
+                RevoCarousel(state, Modifier.height(110.dp)) { page ->
                     Box(Modifier.fillMaxSize().clip(RevoTheme.current.smoothCardShape).clickable {
-                        scope.launch { state.revoScrollToPage((page + 1) % 3, motion) }
-                    }) { Landscape(Modifier.fillMaxSize(), sceneCard(page)) }
+                        scope.launch { state.revoScrollToPage((page + 1) % labels.size, motion) }
+                    }) {
+                        Landscape(Modifier.fillMaxSize().graphicsLayer {
+                            val weight = if (motion == RevoMotion.Off) 1f else state.revoPageWeight(page)
+                            scaleX = 1f + 0.08f * (1f - weight)
+                            scaleY = scaleX
+                        }, sceneCard(page))
+                    }
                 }
                 RevoPageIndicator(state)
+                Caption(stringResource(Res.string.carousel_scrub))
             }
         }
         Component.MediaCard -> {

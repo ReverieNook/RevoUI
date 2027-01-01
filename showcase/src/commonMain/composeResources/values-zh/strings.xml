@@ -269,6 +269,7 @@
     <string name="demo_tabrow">标签栏</string>
     <string name="demo_navigationbar">玻璃导航栏</string>
     <string name="demo_carousel">轮播与分页指示器</string>
+    <string name="carousel_scrub">左右拖动标签或画面都能翻页</string>
     <string name="demo_mediacard">玻璃媒体卡</string>
     <string name="demo_glasssurface">磨砂玻璃</string>
     <string name="demo_listitem">列表项</string>
@@ -289,6 +290,14 @@
     <string name="demo_bounce">弹动反馈</string>
     <string name="demo_panel_element">面板共享元素</string>
     <string name="demo_flight_host">跨容器发送</string>
+    <string name="demo_flight_item">跨容器交换</string>
+    <string name="flight_item_try">途中再点一次即可折返</string>
+    <string name="flight_item_swap">交换</string>
+    <string name="flight_item_hint">每个元素只放一份，换位置时保留 key，改变 slot。用 arcHeight 让两个元素沿弧线错开</string>
+    <string name="demo_page_weight">缩略图联动</string>
+    <string name="page_weight_try">慢慢拖动画面，或轻点缩略图</string>
+    <string name="page_weight_next">下一页</string>
+    <string name="page_weight_hint">在 graphicsLayer 里读取 revoPageWeight，缩略图会跟着翻页缩放。在设置分组中用 page(index, pager)，高亮也会一起移动</string>
     <string name="demo_spatial">位移弹簧</string>
     <string name="demo_effects">光色渐变</string>
     <string name="motion_advanced">组件动效</string>
@@ -410,6 +419,8 @@
     <string name="demo_pagination">分页器</string>
     <string name="demo_avatar">头像</string>
     <string name="demo_avatargroup">头像组</string>
+    <string name="avatar_slots">%1$d 个</string>
+    <string name="avatar_swap_hint">点小头像，和左侧的大头像交换位置</string>
     <string name="demo_banner">横幅提示</string>
     <string name="split_export">导出 %1$s</string>
     <string name="split_format">选择导出格式</string>
@@ -419,6 +430,11 @@
     <string name="crumb_collection">山与湖</string>
     <string name="crumb_series">四季</string>
     <string name="crumb_more">展开上级目录</string>
+    <string name="crumb_up">上一级</string>
+    <string name="crumb_down">下一级</string>
+    <string name="key_ready">已设置</string>
+    <string name="key_record">录入中</string>
+    <string name="key_conflict">冲突</string>
     <string name="page_previous">上一页</string>
     <string name="page_next">下一页</string>
     <string name="banner_title">已保存草稿</string>

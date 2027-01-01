@@ -23,6 +23,9 @@
 | 校验反馈 | [`Modifier.revoShake(trigger)`](COMPONENTS.md#组件动效) | 每次失败改变 `trigger`，传 `null` 清除反馈，默认位移上限为 5 dp |
 | 面板两种形态间的同一元素 | [`Modifier.revoPanelElement(key)`](COMPONENTS.md#面板缩放过渡) | 两个插槽使用相同的局部键 |
 | 同一窗口内发送到另一个容器 | [`RevoFlightHost`](COMPONENTS.md#跨容器发送) | `RevoFlightScope` 提供 `flightSource`、`launchFlight`、`flightTarget` 和 `sourceClear` |
+| 已有元素在容器之间移动 | [`Modifier.flightItem(key, slot)`](COMPONENTS.md#跨容器交换) | 在 `RevoFlightHost` 内保留元素的 `key`，移动时改变 `slot`。默认周期 320 ms，`arcHeight` 默认 0 dp |
+| 标签和缩略图随翻页变化 | [`RevoTabRow(labels, pager)`、`pager.revoPageWeight(page)`](COMPONENTS.md#轮播与区间选择) | 两个相邻页面共享 0 到 1 的选中权重，可在 `graphicsLayer` 内读取 |
+| 翻页时移动列表高亮 | [`RevoSettingGroupScope.page(index, state)`](COMPONENTS.md#轮播与区间选择) | 按页序声明相邻行。行内容负责点击与选中语义，动态增删时提供稳定的 `key` |
 
 ## 从 0.1.1 升级到 0.1.2
 
@@ -47,7 +50,7 @@
 | 接管状态 | 将当前值传给 `value`、`checked` 或 `selectedIndex`，在对应回调中更新同一份状态 |
 | 连续调节 | `RevoSlider` 用 `valueRange` 表达业务范围，`onValueChange` 更新预览，结束后通过 `onValueChangeFinished` 提交 |
 | 自定义滑块预览 | `RevoQuickSlider` 用 0 到 1 的 `fraction`，提供 `tooltip` 和 `onInteractionEnd` 时检查 `cancelled`，取回调中的最终值 |
-| 切换页面 | `RevoTabRow` 和 `RevoSegmentedBar` 使用从 0 开始的 `selectedIndex` 和 `onSelect`，导航项用 `selected` 与 `onClick` |
+| 切换页面 | `RevoTabRow` 和 `RevoSegmentedBar` 使用从 0 开始的 `selectedIndex` 和 `onSelect`，导航项用 `selected` 与 `onClick`。源码版标签栏也可以直接传入轮播的 `PagerState` |
 | 搜索 | `RevoSearchBar` 用 `onQueryChange` 处理输入与清空，用 `onSearch` 处理键盘提交 |
 | 拖动浮窗 | 在条件显示块外创建 `rememberRevoFloatingPanelState()`，让面板隐藏后仍保留位置和大小 |
 | 展示提示 | 每个 `RevoSnackbarHostState` 绑定一个 `RevoSnackbarHost`，在协程中调用 `showSnackbar` 并检查返回的 `RevoSnackbarResult` |

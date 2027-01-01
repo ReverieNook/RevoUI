@@ -9,6 +9,8 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.GraphicsContext
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -17,7 +19,13 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
@@ -25,7 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * Common ancestor for a source and newly inserted destinations in the same Compose window.
+ * Common ancestor for moving elements and newly inserted destinations in the same Compose window.
  * The destination is measured in its final layout and drawn once, above intermediate clips.
  * The host owns all in-flight state. A removed item, missing match or disabled motion never
  * delays an action or replays an old flight when a list item scrolls back into view.
@@ -37,34 +45,94 @@ fun RevoFlightHost(
 ) {
     val motion = RevoTheme.motion
     val coroutineScope = rememberCoroutineScope()
-    val flights = remember(coroutineScope) { RevoFlightScope(coroutineScope) }
+    val graphics = LocalGraphicsContext.current
+    val flights = remember(coroutineScope, graphics) { RevoFlightScope(coroutineScope, graphics) }
+    DisposableEffect(flights) { onDispose { flights.dispose() } }
     SideEffect { flights.motion = motion }
-    Box(
-        modifier.onGloballyPositioned { flights.host = it }.drawWithContent {
-            drawContent()
-            // The host and target must drop their overlay in the same draw, including when
-            // a nested layer has already returned to drawing its own content.
-            if (motion != RevoMotion.Off) flights.draw(this)
-        },
-    ) { flights.content() }
+    Box(modifier.onGloballyPositioned { flights.host = it }.then(FlightOverlay(flights, motion))) {
+        flights.content()
+    }
 }
 
-/** A single launch site with independently keyed destinations inside [RevoFlightHost]. */
+// A clipped subtree can subcompose its destination after the host has already been measured.
+// Invalidate the cached host layer in that same layout pass, without waiting for recomposition.
+private data class FlightOverlay(val scope: RevoFlightScope, val motion: RevoMotion) :
+    ModifierNodeElement<FlightOverlayNode>() {
+    override fun create() = FlightOverlayNode(this)
+    override fun update(node: FlightOverlayNode) = node.update(this)
+    override fun InspectorInfo.inspectableProperties() { name = "revoFlightOverlay" }
+}
+
+private class FlightOverlayNode(private var overlay: FlightOverlay) : Modifier.Node(), DrawModifierNode {
+    private val redraw = { if (isAttached) invalidateDraw() }
+
+    override fun onAttach() {
+        overlay.scope.invalidateOverlay = redraw
+    }
+
+    override fun onDetach() {
+        overlay.scope.invalidateOverlay = null
+    }
+
+    fun update(next: FlightOverlay) {
+        if (isAttached && overlay.scope !== next.scope) {
+            overlay.scope.invalidateOverlay = null
+            next.scope.invalidateOverlay = redraw
+        }
+        overlay = next
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (overlay.motion != RevoMotion.Off) overlay.scope.draw(this)
+    }
+}
+
+/** Keyed moves and a single launch site for new content inside [RevoFlightHost]. */
 @Stable
 class RevoFlightScope internal constructor(
     private val scope: CoroutineScope,
+    graphics: GraphicsContext,
 ) {
     internal var host: LayoutCoordinates? = null
+    internal var invalidateOverlay: (() -> Unit)? = null
     internal var motion = RevoMotion.Off
         set(value) {
             field = value
-            if (value == RevoMotion.Off && active.isNotEmpty()) {
+            if (value == RevoMotion.Off) {
                 for (flight in active) flight.done = true
                 active.clear()
+                items.stop()
             }
         }
     private var source: LayoutCoordinates? = null
     private val active = mutableStateListOf<Flight>()
+    private val items = FlightItems(scope, graphics) { invalidateOverlay?.invoke() }
+
+    internal fun dispose() {
+        items.dispose()
+        host = null
+        source = null
+    }
+
+    /**
+     * Carry one visual between containers. Keep [key] unique and stable within the host, change
+     * [slot] on transfer, and compose the item only at its destination. Place this before size,
+     * clip and decoration. Wrapping a moving item in a separate placement animation is unnecessary.
+     * A positive [arcHeight] bends a rightward move upward and the reverse move downward.
+     * The bend is limited to a quarter of the trip. Input and accessibility belong to the
+     * destination. Hoist any state shared across parents.
+     */
+    @Composable
+    fun Modifier.flightItem(
+        key: Any,
+        slot: Any,
+        durationMillis: Int = 320,
+        arcHeight: Dp = 0.dp,
+    ): Modifier {
+        val arc = with(LocalDensity.current) { arcHeight.toPx() }.takeIf { it.isFinite() } ?: 0f
+        return items.attach(this, this@RevoFlightScope, key, slot, durationMillis, arc)
+    }
 
     /** Use this for a replacement hint. Keep real input and actions enabled during a flight. */
     val sourceClear: Boolean get() = active.none { it.coveringSource }
@@ -121,6 +189,7 @@ class RevoFlightScope internal constructor(
     }
 
     internal fun draw(canvas: DrawScope) = with(canvas) {
+        items.draw(this)
         for (i in active.indices) {
             val flight = active[i]
             val layer = flight.layer ?: continue
@@ -130,7 +199,7 @@ class RevoFlightScope internal constructor(
         }
     }
 
-    private fun boundsOf(child: LayoutCoordinates?): Rect? {
+    internal fun boundsOf(child: LayoutCoordinates?): Rect? {
         val root = host ?: return null
         if (!root.isAttached || child == null || !child.isAttached) return null
         if (root.findRootCoordinates() !== child.findRootCoordinates()) return null

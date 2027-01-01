@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -326,6 +327,7 @@ private fun CodePanel(
         // Allow for one row per choice and some readable code. In short windows the
         // choices scroll with the snippet so the last line always remains reachable.
         val pin = linked.isNotEmpty() && maxHeight >= (196.dp + 56.dp * items.size) * fontScale.coerceAtLeast(1f)
+        val compact = wrap && maxWidth < 560.dp * fontScale
         val scroll = Modifier.verticalScroll(key(entry) { rememberScrollState() })
         Column(
             Modifier.fillMaxWidth().then(if (pin) Modifier else scroll).padding(horizontal = 18.dp, vertical = 6.dp),
@@ -335,15 +337,24 @@ private fun CodePanel(
                 Text(stringResource(Res.string.motion_used), color = catalogCaptionColor(), fontSize = 12.sp)
                 RevoChoiceGroup(items.map { it.api }, items.indexOf(entry), { onSelect(items[it]) })
             }
-            CodeSample(origin, entry, sample, wrap, if (pin) scroll else Modifier)
+            CodeSample(origin, entry, sample, wrap, compact, if (pin) scroll else Modifier)
         }
     }
 }
 
 @Composable
-private fun CodeSample(origin: Component, entry: Component, sample: String, wrap: Boolean, modifier: Modifier) {
+private fun CodeSample(
+    origin: Component,
+    entry: Component,
+    sample: String,
+    wrap: Boolean,
+    compact: Boolean,
+    modifier: Modifier,
+) {
     val colors = RevoTheme.colors
-    val display = remember(entry, sample, colors.accent) { entry.highlightCalls(sample, colors.accent) }
+    val display = remember(entry, sample, colors.accent, compact) {
+        entry.highlightCalls(sample, colors.accent, compact)
+    }
     val fontScale = LocalDensity.current.fontScale
     Column(
         modifier.fillMaxWidth().revoEdgeEntrance(
@@ -365,6 +376,8 @@ private fun CodeSample(origin: Component, entry: Component, sample: String, wrap
             Component.Shake -> Res.string.shake_hint
             Component.PanelElement -> Res.string.panel_element_hint
             Component.FlightHost -> Res.string.flight_host_hint
+            Component.FlightItem -> Res.string.flight_item_hint
+            Component.PageWeight -> Res.string.page_weight_hint
             Component.Spatial -> when (origin) {
                 Component.Spatial -> Res.string.spatial_hint
                 Component.Switch -> Res.string.switch_spatial_hint
@@ -396,12 +409,19 @@ private fun CodeSample(origin: Component, entry: Component, sample: String, wrap
 }
 
 private val identifier = Regex("[A-Za-z_][A-Za-z_0-9]*")
+private val indentation = Regex("^ +", RegexOption.MULTILINE)
 
-internal fun Component.highlightCalls(sample: String, accent: Color): AnnotatedString {
+internal fun Component.highlightCalls(sample: String, accent: Color, compact: Boolean = false): AnnotatedString {
     val names = (relatedApis + api).map { it.substringAfterLast('.') }.toSet()
     val emphasis = SpanStyle(color = accent, fontWeight = FontWeight.Bold)
     return buildAnnotatedString {
         append(sample)
+        // Narrow wrapped panels show one column per four spaces. Keep the original offsets
+        // and whitespace intact, including when copying a selection instead of the whole sample.
+        if (compact) {
+            val indent = SpanStyle(fontSize = 0.25.em)
+            for (run in indentation.findAll(sample)) addStyle(indent, run.range.first, run.range.last + 1)
+        }
         for (token in identifier.findAll(sample)) {
             if (token.value in names) addStyle(emphasis, token.range.first, token.range.last + 1)
         }

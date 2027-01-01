@@ -21,20 +21,9 @@ internal fun Component.sampleAt(selection: Int? = null): String =
                 end = RevoSwipeOption(if (saved) "Unstar" else "Star") { saved = !saved },
             ) { Text(if (saved) "★ Sunset" else "Sunset", Modifier.padding(12.dp)) }
         """
-        Component.Reorderable -> """
-            val order = remember { mutableStateListOf("Sky", "Mountains", "Lake") }
-            RevoReorderable(
-                order, key = { it }, columns = 1,
-                onMove = { from, to -> order.add(to, order.removeAt(from)) },
-            ) { name, held ->
-                Text(name, Modifier.padding(12.dp),
-                    color = if (held) RevoTheme.colors.accent else RevoTheme.colors.text)
-            }
-        """
+        Component.Reorderable -> reorderSnippet()
         Component.GradientEditor -> gradientEditorSnippet()
-        Component.Keycap -> """
-            RevoKeycap(listOf("Ctrl", "Shift", "S"))
-        """
+        Component.Keycap -> keycapSnippet()
         Component.CompareSlider -> """
             var split by remember { mutableFloatStateOf(0.5f) }
             RevoCompareSlider(
@@ -94,11 +83,7 @@ internal fun Component.sampleAt(selection: Int? = null): String =
             RevoRatingBar(rating, { rating = it })
         """
         Component.FilterChip -> filterChipsSnippet()
-        Component.Breadcrumbs -> """
-            val path = listOf("Gallery", "Landscapes", "Lakes", "Seasons", "Dusk")
-            var depth by remember { mutableIntStateOf(path.size) }
-            RevoBreadcrumbs(path.take(depth), { depth = it + 1 }, "Parent folders")
-        """
+        Component.Breadcrumbs -> breadcrumbSnippet()
         Component.Pagination -> """
             var page by remember { mutableIntStateOf(1) }
             RevoPagination(page, 12, { page = it }, "Previous page", "Next page")
@@ -106,12 +91,7 @@ internal fun Component.sampleAt(selection: Int? = null): String =
         Component.Avatar -> """
             RevoAvatar("RN", description = "Reverie Nook", size = 48.dp)
         """
-        Component.AvatarGroup -> """
-            val names = listOf("A", "B", "C", "D", "E", "F")
-            RevoAvatarGroup(count = names.size, maxVisible = 4) { index ->
-                RevoAvatar(names[index])
-            }
-        """
+        Component.AvatarGroup -> avatarGroupSnippet()
         Component.Banner -> """
             var visible by remember { mutableStateOf(true) }
             RevoExpand(visible) {
@@ -288,17 +268,7 @@ internal fun Component.sampleAt(selection: Int? = null): String =
                 }
             }
         """
-        Component.Carousel -> """
-            val pager = rememberPagerState { 3 }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                RevoCarousel(pager, Modifier.height(140.dp)) { page ->
-                    Box(Modifier.fillMaxSize(), Alignment.Center) {
-                        Text("Page " + (page + 1))
-                    }
-                }
-                RevoPageIndicator(pager)
-            }
-        """
+        Component.Carousel -> carouselSnippet(selection ?: 0)
         Component.MediaCard -> """
             RevoMediaCard("Dusk", Modifier.height(180.dp)) {
                 Box(Modifier.fillMaxSize().background(RevoTheme.colors.accent))
@@ -327,7 +297,7 @@ internal fun Component.sampleAt(selection: Int? = null): String =
         Component.FlightHost -> flightSnippet()
         Component.Spatial, Component.Effects -> curveSnippet(this)
         Component.ChevronIcon -> chevronSnippet()
-        Component.Angle, Component.CheckIcon,
+        Component.FlightItem, Component.PageWeight, Component.Angle, Component.CheckIcon,
         Component.Trail, Component.Position, Component.SelectionTrack, Component.Swap, Component.Placement,
         Component.Resize, Component.Shake, Component.TraceBorder -> advancedMotionSnippet(this)
         Component.GlassSurface -> """

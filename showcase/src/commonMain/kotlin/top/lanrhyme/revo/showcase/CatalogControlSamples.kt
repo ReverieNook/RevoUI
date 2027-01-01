@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package top.lanrhyme.revo.showcase
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -126,21 +130,21 @@ internal fun FilterChipSample(code: PreviewCode) {
 }
 
 @Composable
-internal fun BreadcrumbSample() {
+internal fun BreadcrumbSample(code: PreviewCode) {
     val path = listOf(
         Res.string.crumb_root, Res.string.crumb_album, Res.string.crumb_collection, Res.string.crumb_series,
         Res.string.dusk,
     ).map { stringResource(it) }
-    var depth by rememberSaveable { mutableIntStateOf(path.size) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RevoBreadcrumbs(
-            path.take(depth), { depth = it + 1 }, stringResource(Res.string.crumb_more),
-            Modifier.weight(1f, fill = false),
-        )
-        if (depth < path.size) {
-            RevoIconButton(stringResource(Res.string.reset), { depth = path.size }) { tint, size ->
-                Icon(painterResource(Res.drawable.ic_rotate_ccw), null, Modifier.size(size), tint)
-            }
+    var depth by rememberSaveable { mutableIntStateOf(3) }
+    val more = stringResource(Res.string.crumb_more)
+    val up = stringResource(Res.string.crumb_up)
+    val down = stringResource(Res.string.crumb_down)
+    code.bind { breadcrumbSnippet(depth, path, more, up, down) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        RevoBreadcrumbs(path.take(depth), { depth = it + 1 }, more, Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RevoTextButton({ depth-- }, enabled = depth > 1) { Text(up) }
+            RevoTextButton({ depth++ }, enabled = depth < path.size) { Text(down) }
         }
     }
 }
@@ -168,16 +172,51 @@ internal fun AvatarSample() {
 }
 
 @Composable
-internal fun AvatarGroupSample() {
-    val names = options()
-    RevoAvatarGroup(count = 8, maxVisible = 5) { index ->
-        when (index) {
-            1 -> RevoAvatar("M", tint = RevoTheme.colors.warning)
-            3 -> RevoAvatar("RN")
-            else -> RevoAvatar(names[index % names.size]) {
-                Landscape(Modifier.fillMaxSize(), sceneCard(index % names.size))
+internal fun AvatarGroupSample(code: PreviewCode) {
+    val limits = listOf(2, 4, 6)
+    var limit by rememberSaveable { mutableIntStateOf(1) }
+    var order by rememberSaveable { mutableStateOf(IntArray(9) { it }) }
+    code.bind { avatarGroupSnippet(order.toList(), limit) }
+    fun swap(slot: Int) {
+        order = order.copyOf().apply {
+            this[0] = order[slot]
+            this[slot] = order[0]
+        }
+    }
+    val labels = options()
+    val action = stringResource(Res.string.flight_item_swap)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        RevoFlightHost {
+            @Composable
+            fun Member(slot: Int) {
+                val id = order[slot]
+                val size = if (slot == 0) 52.dp else 36.dp
+                val face = Modifier.flightItem(id, slot, durationMillis = DemoFlightMillis, arcHeight = 28.dp)
+                Box(
+                    Modifier.size(size).clip(CircleShape).revoHover(shape = CircleShape)
+                        .clickable(onClickLabel = action, role = Role.Button) { swap(if (slot == 0) 1 else slot) },
+                ) {
+                    key(id) {
+                        if (id < 3) RevoAvatar(labels[id], face, size = size) {
+                            Landscape(Modifier.fillMaxSize(), sceneCard(id))
+                        } else {
+                            val tint = if (id % 2 == 0) RevoTheme.colors.warning else RevoTheme.colors.accent
+                            RevoAvatar(('A' + id).toString(), face, size = size, tint = tint)
+                        }
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(100.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Member(0)
+                RevoAvatarGroup(count = order.size - 1, maxVisible = limits[limit], size = 36.dp) { Member(it + 1) }
             }
         }
+        RevoChoiceGroup(limits.map { stringResource(Res.string.avatar_slots, it) }, limit, { limit = it })
+        Caption(stringResource(Res.string.avatar_swap_hint))
     }
 }
 

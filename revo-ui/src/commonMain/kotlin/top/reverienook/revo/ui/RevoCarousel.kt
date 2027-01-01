@@ -2,12 +2,8 @@
 package top.reverienook.revo.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
@@ -15,6 +11,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,21 +22,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.isPrimaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /** Navigate with the same motion policy as the carousel. Empty pagers ignore navigation. */
 suspend fun PagerState.revoScrollToPage(page: Int, motion: RevoMotion) {
@@ -60,7 +52,7 @@ fun RevoCarousel(
     if (state.pageCount == 0) return
     val motion = RevoTheme.motion
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    val scope = rememberCoroutineScope()
+    val navigate = rememberPagerNavigation(state)
     val interactive = userScrollEnabled && state.pageCount > 1
     HorizontalPager(
         state = state,
@@ -73,74 +65,20 @@ fun RevoCarousel(
                 Key.MoveEnd -> state.pageCount - 1
                 else -> return@onKeyEvent false
             }
-            scope.launch { state.revoScrollToPage(next, motion) }
+            navigate(next)
             true
-        }.focusable(interactive).carouselMouseDrag(state, interactive, direction),
+        }.focusable(interactive).pagerDrag(state, interactive, navigate),
         key = key, pageSpacing = 12.dp, userScrollEnabled = interactive,
     ) { page ->
         Box(
             Modifier.fillMaxWidth().graphicsLayer {
-                val distance = if (motion == RevoMotion.Off) 0f else {
-                    abs((state.currentPage - page) + state.currentPageOffsetFraction).coerceAtMost(1f)
-                }
+                val distance = if (motion == RevoMotion.Off) 0f else 1f - state.revoPageWeight(page)
                 scaleX = 1f - 0.045f * distance
                 scaleY = scaleX
                 alpha = 1f - 0.25f * distance
             },
         ) { content(page) }
     }
-}
-
-// HorizontalPager handles touch and trackpads. A desktop mouse needs explicit primary-button drag.
-@Composable
-private fun Modifier.carouselMouseDrag(state: PagerState, enabled: Boolean, direction: Int): Modifier {
-    val focused = LocalWindowInfo.current.isWindowFocused
-    val scope = rememberCoroutineScope()
-    val motion by rememberUpdatedState(RevoTheme.motion)
-    return pointerInput(state, enabled, direction, focused) {
-        if (!focused || !enabled) return@pointerInput
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            if (down.type != PointerType.Mouse || !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
-            val initial = state.currentPage
-            var dragging = false
-            var released = false
-            try {
-                while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (change.isConsumed) break
-                    if (!change.pressed) {
-                        if (dragging) change.consume()
-                        released = true
-                        break
-                    }
-                    val delta = change.position - down.position
-                    if (!dragging) {
-                        if (abs(delta.y) > viewConfiguration.touchSlop && abs(delta.y) > abs(delta.x)) break
-                        if (abs(delta.x) <= viewConfiguration.touchSlop) continue
-                        dragging = true
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) { state.stopScroll(MutatePriority.UserInput) }
-                    }
-                    change.consume()
-                    state.dispatchRawDelta((change.previousPosition.x - change.position.x) * direction)
-                }
-            } finally {
-                if (dragging) {
-                    val target = if (released) {
-                        carouselTarget(initial, state.currentPage, state.currentPageOffsetFraction)
-                    } else initial
-                    scope.launch { state.revoScrollToPage(target, motion) }
-                }
-            }
-        }
-    }
-}
-
-internal fun carouselTarget(initial: Int, current: Int, offset: Float): Int = when {
-    initial != current -> current
-    offset >= 0.25f -> current + 1
-    offset <= -0.25f -> current - 1
-    else -> current
 }
 
 /** A passive position indicator. The visible window follows the pager, even for large datasets. */
@@ -156,18 +94,23 @@ fun RevoPageIndicator(state: PagerState, modifier: Modifier = Modifier) {
         val spacing = size.width / (visible + 0.75f)
         val radius = minOf(spacing * 0.2f, size.height / 2f)
         if (radius <= 0f) return@Canvas
-        val page = (state.currentPage + state.currentPageOffsetFraction).coerceIn(0f, count - 1f)
+        val page = state.pagePosition(count)
         val start = (page - (visible - 1) / 2f).coerceIn(0f, (count - visible).toFloat())
-        val index = if (rtl) visible - 1f - (page - start) else page - start
-        fun centerX(i: Float) = center.x + (i - (visible - 1) / 2f) * spacing
-        repeat(visible) { i ->
-            drawCircle(colors.subText.copy(alpha = 0.32f), radius, Offset(centerX(i.toFloat()), center.y))
+        fun centerX(i: Float): Float {
+            val x = (i - (visible - 1) / 2f) * spacing
+            return if (rtl) center.x - x else center.x + x
         }
-        // Stretch between stops without adding a second animation behind the moving pager.
-        val phase = if (stretch) page % 1f else 0f
-        val half = spacing * (0.62f + 4f * phase * (1f - phase) * 0.24f)
+        // When the marker is pinned in the middle, move the real page dots underneath it.
+        val fraction = start % 1f
+        val ink = colors.subText.copy(alpha = 0.32f)
+        for (i in 0..visible) {
+            val slot = i - fraction
+            val weight = minOf(1f, slot + 1f, visible - slot)
+            if (weight > 0f) drawCircle(ink, radius * weight, Offset(centerX(slot), center.y))
+        }
+        val half = spacing * (0.62f + if (stretch) pageStretch(page) * 0.24f else 0f)
         drawRoundRect(
-            colors.accent, Offset(centerX(index) - half, center.y - radius),
+            colors.accent, Offset(centerX(page - start) - half, center.y - radius),
             Size(half * 2f, radius * 2f), CornerRadius(radius),
         )
     }
@@ -182,7 +125,38 @@ fun RevoTabRow(
     modifier: Modifier = Modifier,
 ) {
     if (labels.isEmpty()) return
-    val selected = selectedIndex.coerceIn(labels.indices)
+    Tabs(labels, selectedIndex.coerceIn(labels.indices), onSelect, modifier, pager = null)
+}
+
+/**
+ * Bind tabs to the same [state] as [RevoCarousel]. Tap to navigate or scrub horizontally
+ * across the strip. Supply one label per page in page order. A transient count mismatch
+ * shows only the common range while a changing dataset is being laid out.
+ */
+@Composable
+fun RevoTabRow(
+    labels: List<String>,
+    state: PagerState,
+    modifier: Modifier = Modifier,
+) {
+    val count = minOf(labels.size, state.pageCount)
+    if (count <= 0) return
+    val navigate = rememberPagerNavigation(state)
+    val visible = if (count == labels.size) labels else labels.take(count)
+    Tabs(
+        visible, state.currentPage.coerceIn(visible.indices), navigate,
+        modifier.pagerDrag(state, count > 1, navigate, tabs = count), state,
+    )
+}
+
+@Composable
+private fun Tabs(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+    pager: PagerState?,
+) {
     val colors = RevoTheme.colors
     val motion = RevoTheme.motion
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -191,9 +165,6 @@ fun RevoTabRow(
                 val source = remember { MutableInteractionSource() }
                 val focused by source.collectIsFocusedAsState()
                 val current = index == selected
-                val tint by revoColor(
-                    if (current) colors.accent else colors.subText, motion.colorSpec(), label = "tabInk",
-                )
                 Box(
                     Modifier.weight(1f).heightIn(min = 48.dp).pressScale(source, 0.93f)
                         .clip(RevoSmoothCornerShape(RevoTheme.corners.md))
@@ -204,30 +175,49 @@ fun RevoTabRow(
                         .controlPadding(horizontal = 6.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        label, Modifier.revoBounce(current, 0.045f), color = tint, fontSize = 14.sp,
-                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    if (pager == null) {
+                        val tint by revoColor(
+                            if (current) colors.accent else colors.subText, motion.colorSpec(), label = "tabInk",
+                        )
+                        Text(
+                            label, Modifier.revoBounce(current, 0.045f), color = tint, fontSize = 14.sp,
+                            fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        // A font weight switch at half a page would change glyph widths mid-drag.
+                        BasicText(
+                            label, Modifier.graphicsLayer {
+                                scaleX = if (motion == RevoMotion.Off) 1f else 1f + 0.035f * pager.revoPageWeight(index)
+                                scaleY = scaleX
+                            },
+                            style = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                            color = { lerp(colors.subText, colors.accent, pager.revoPageWeight(index)) },
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
         key(labels.size, motion == RevoMotion.Off) {
-            TabUnderline(labels.size, selected)
+            TabUnderline(labels.size, selected, pager)
         }
     }
 }
 
 @Composable
-private fun BoxScope.TabUnderline(count: Int, selected: Int) {
+private fun BoxScope.TabUnderline(count: Int, selected: Int, pager: PagerState?) {
     val color = RevoTheme.colors.accent
-    val trail = rememberRevoTrail(selected.toFloat())
+    val stretch = RevoTheme.motion != RevoMotion.Off
+    val trail = if (pager == null) rememberRevoTrail(selected.toFloat()) else null
     Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)) {
         val width = size.width / count
-        val half = minOf(18.dp.toPx(), width * 0.3f)
+        val page = pager?.pagePosition(count) ?: 0f
+        val extra = if (stretch) minOf(26.dp.toPx(), width * 0.22f) * pageStretch(page) else 0f
+        val half = minOf(18.dp.toPx(), width * 0.3f) + extra
         fun centerOf(index: Float) = ((index + 0.5f) * width).coerceIn(half, size.width - half)
-        val a = centerOf(trail.head)
-        val b = centerOf(trail.tail)
+        val a = centerOf(trail?.head ?: page)
+        val b = centerOf(trail?.tail ?: page)
         val start = minOf(a, b) - half
         val end = maxOf(a, b) + half
         val left = if (layoutDirection == LayoutDirection.Rtl) size.width - end else start

@@ -6,11 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
@@ -47,6 +49,8 @@ class RevoSettingGroupScope internal constructor() {
         val key: Any?,
         val highlighted: Boolean,
         val content: @Composable ColumnScope.() -> Unit,
+        val pager: PagerState? = null,
+        val page: Int = -1,
     )
 
     internal val rows = mutableListOf<Entry>()
@@ -58,6 +62,33 @@ class RevoSettingGroupScope internal constructor() {
         content: @Composable ColumnScope.() -> Unit,
     ) {
         rows.add(Entry(key, highlighted, content))
+    }
+
+    /**
+     * A row whose highlight follows [state] continuously. Put adjacent pages in page order.
+     * Supply [key] when pages move. The content owns its click action and selection semantics.
+     */
+    fun page(
+        index: Int,
+        state: PagerState,
+        key: Any? = null,
+        content: @Composable ColumnScope.() -> Unit,
+    ) {
+        rows.add(Entry(key, false, content, state, index))
+    }
+}
+
+internal class SettingTravel(val target: Int, val position: State<Float>)
+
+@Composable
+private fun settingTravel(rows: List<RevoSettingGroupScope.Entry>): SettingTravel? {
+    if (rows.size < 2 || RevoTheme.motion == RevoMotion.Off) return null
+    val target = rows.indexOfFirst { it.highlighted }
+    if (target < 0 || rows.any { it.pager != null } || rows.indexOfLast { it.highlighted } != target) return null
+    // A reordering already moves the card itself. Never chase the old index through a new list.
+    return key(rows.map { it.key }) {
+        val position = rememberRevoPosition(target.toFloat(), tracking = false, durationMillis = 290)
+        remember(target, position) { SettingTravel(target, position) }
     }
 }
 
@@ -73,16 +104,20 @@ fun RevoSettingGroup(
 ) {
     val rows = RevoSettingGroupScope().apply(content).rows
     if (rows.isEmpty()) return
+    val travel = settingTravel(rows)
     Column(modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) RevoSettingCategoryTitle(title)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             rows.forEachIndexed { index, row ->
                 key(row.key != null, row.key ?: index) {
-                    RevoSettingCard(
+                    SettingCardSurface(
                         modifier = Modifier.revoPlacement(enabled = row.key != null),
                         first = index == 0,
                         last = index == rows.lastIndex,
                         highlighted = row.highlighted,
+                        index = if (row.pager == null) index else row.page,
+                        pager = row.pager,
+                        travel = travel,
                         content = row.content,
                     )
                 }

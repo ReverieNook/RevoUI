@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -172,12 +173,16 @@ internal fun SceneGallery(wide: Boolean, glass: RevoGlass, selectedColor: Int?, 
         }
         RevoSettingGroup(stringResource(Res.string.scene_matches, results.size), Modifier.selectableGroup()) {
             results.forEachIndexed { i, scene ->
-                item(key = scene.swatch, highlighted = i == index) {
+                page(i, pager, key = scene.swatch) {
                     RevoListItem(
                         stringResource(scene.title),
                         modifier = Modifier.revoHover().selectable(i == index, role = Role.RadioButton) { navigate(i) },
                         leadingContent = {
-                            Box(Modifier.size(66.dp, 42.dp).clip(RevoSmoothCornerShape(RevoTheme.corners.sm))) {
+                            Box(Modifier.size(66.dp, 42.dp).graphicsLayer {
+                                val weight = if (motion == RevoMotion.Off) 1f else pager.revoPageWeight(i)
+                                scaleX = 0.92f + 0.08f * weight
+                                scaleY = scaleX
+                            }.clip(RevoSmoothCornerShape(RevoTheme.corners.sm))) {
                                 SceneArt(scene)
                             }
                         },
