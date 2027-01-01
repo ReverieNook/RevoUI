@@ -31,7 +31,7 @@
 
 ## 接入组件
 
-[Revo UI 0.1.2](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.2) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
+[Revo UI 0.1.3](https://central.sonatype.com/artifact/io.github.reverienook/revo-ui/0.1.3) 通过 Maven Central 接入，Android 最低支持 API 23，桌面端需要 JVM 17 或更高版本
 
 在 Compose Multiplatform 项目的 `settings.gradle.kts` 中确认已配置以下仓库
 
@@ -50,7 +50,7 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.reverienook:revo-ui:0.1.2")
+            implementation("io.github.reverienook:revo-ui:0.1.3")
         }
     }
 }
@@ -58,7 +58,7 @@ kotlin {
 
 从[本地源码](#源码接入)切换到发布版时，移除 RevoUI 的 `includeBuild` 配置，保留 `top.reverienook.revo.ui` 下的所有导入
 
-`0.1.2` 修复滚动容器内设置项和提示条可能引发的崩溃，升级只需修改依赖版本，见 [API 约定与接入示例](docs/API.md)
+`0.1.3` 为常用控件更新了按压、回弹和切换动效，支持跨容器移动元素、拖动接管和翻页联动。已有项目只需更新依赖版本，详见 [动效接口与升级说明](docs/API.md#动效接口)
 
 ### 第一个标签栏
 

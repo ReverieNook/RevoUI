@@ -115,7 +115,7 @@
 | `HomeBottomBar.kt` | `RevoNavigationBar` | 48 dp 玻璃栏，按压时胶囊抬升至 1.24 倍，横拖时随速度形变，文字高亮按胶囊边界连续裁切，支持键盘切换 |
 | 状态变化 | `Modifier.revoBounce` | 用于开关滑钮、单选、勾选、步进器、角标与标签，首帧和关闭动效时不弹动 |
 | 标签栏 | `RevoTabRow` | 指示线两端用不同速度的弹簧追随选中项，切换距离越长，拉伸越明显，连续切换沿用当前速度 |
-| 轮播 | `RevoCarousel`、`RevoPageIndicator` | 切页和分页指示器共用 `PagerState`，支持鼠标拖动和键盘切页。源码版可用 [`RevoTabRow(labels, pager)`、`page(index, pager)` 和 `revoPageWeight`](COMPONENTS.md#轮播与区间选择) 同步标签栏、设置分组与缩略图 |
+| 轮播 | `RevoCarousel`、`RevoPageIndicator` | 切页和分页指示器共用 `PagerState`，支持鼠标拖动和键盘切页。从 `0.1.3` 起可用 [`RevoTabRow(labels, pager)`、`page(index, pager)` 和 `revoPageWeight`](COMPONENTS.md#轮播与区间选择) 同步标签栏、设置分组与缩略图 |
 | 媒体与筛选 | `RevoMediaCard`、`RevoIconToggleButton`、`RevoRangeSlider`、`RevoEmptyState` | 磨砂说明栏支持星标，亮度区间与收藏可组合筛选 |
 
 [组件目录](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCatalog.kt) 把单控件预览与业务场景分开，演示用画面、收藏状态与 [Kotlin 片段](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/ComponentCode.kt) 都留在展示模块
@@ -140,7 +140,7 @@
 
 [展示应用](../showcase/src/commonMain/kotlin/top/lanrhyme/revo/showcase/FloatingPanelSample.kt) 在面板内组合色块与滑块，显隐、操作按钮、画布避让和绘画工具状态由宿主处理
 
-当前源码为浮窗与独立过渡增加可选的 [`revoPanelElement`](COMPONENTS.md#面板缩放过渡)。原来的内容插槽继续工作。迁移时把拖动偏移留在过渡容器外，给两个插槽中的色块设置同一个键。需要从输入区发送至列表时使用独立的 [`RevoFlightHost`](COMPONENTS.md#跨容器发送)，业务层继续持有条目和标识
+`0.1.3` 为浮窗与独立过渡增加可选的 [`revoPanelElement`](COMPONENTS.md#面板缩放过渡)。原来的内容插槽继续工作。迁移时把拖动偏移留在过渡容器外，给两个插槽中的色块设置同一个键。需要从输入区发送至列表时使用独立的 [`RevoFlightHost`](COMPONENTS.md#跨容器发送)，业务层继续持有条目和标识
 
 已有元素在容器之间交换时，在同一宿主中使用 [`Modifier.flightItem(key, slot)`](COMPONENTS.md#跨容器交换)，保留元素键并更新位置标识。已有发送逻辑继续使用 `flightSource` 和 `flightTarget`
 

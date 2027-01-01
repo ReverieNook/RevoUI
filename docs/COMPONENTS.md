@@ -260,7 +260,7 @@ RevoHsvPicker(
 
 ## 动效曲线
 
-以下新增接口适用于[当前源码](API.md#源码中的动效接口)。在「动画 → 基础曲线」拖动滑块，曲线与预览使用同一份 Compose 动画规格。点卡片标题或代码图标，可复制带当前参数的 Kotlin 示例
+[动效接口](API.md#动效接口)从 `0.1.3` 起可用。在「动画 → 基础曲线」拖动滑块，曲线与预览使用同一份 Compose 动画规格。点卡片标题或代码图标，可复制带当前参数的 Kotlin 示例
 
 ```kotlin
 val motion = RevoTheme.motion
@@ -278,7 +278,7 @@ val opacity by animateFloatAsState(if (selected) 1f else 0.5f, motion.effects(14
 
 ## 组件动效
 
-使用[当前源码](API.md#源码中的动效接口)时，原有组件自动采用主题的动效速度，调用方无需另外套一层动画。在「动画 → 组件动效」可连续点击每张卡片，点标题或代码图标查看带当前状态的 Kotlin 示例。也可以在「组件」页的代码面板切换组件和动效函数，例如从开关进入 `RevoMotion.spatial` 查看滑块行程使用的周期和回弹
+组件自动采用主题的动效速度，调用方无需另外套一层动画。在「动画 → 组件动效」可连续点击每张卡片，点标题或代码图标查看带当前状态的 Kotlin 示例。也可以在「组件」页的代码面板切换组件和动效函数，例如从开关进入 `RevoMotion.spatial` 查看滑块行程使用的周期和回弹
 
 | 交互 | 组件中的行为 | 自定义时使用 |
 | --- | --- | --- |
@@ -647,7 +647,7 @@ fun Scenes() {
 
 `RevoCarousel` 支持触摸、鼠标主键拖动及键盘方向键，动态增删页面时请传入稳定的 `key`，程序切页可使用 `pager.revoScrollToPage(index, motion)`
 
-源码版的 `RevoTabRow(labels, pager)`、`RevoCarousel` 和 `RevoPageIndicator` 共用一份 `PagerState`。标签顺序与页面一一对应。横拖标签或内容时，下划线、文字颜色和分页标记跟随同一份进度。独立标签栏继续使用 `selectedIndex` 和 `onSelect`
+`RevoTabRow(labels, pager)`、`RevoCarousel` 和 `RevoPageIndicator` 共用一份 `PagerState`。标签顺序与页面一一对应。横拖标签或内容时，下划线、文字颜色和分页标记跟随同一份进度。独立标签栏继续使用 `selectedIndex` 和 `onSelect`
 
 在设置分组里按页面顺序使用 `page(index, pager)`，行高不同时也能跟随翻页。每行内容继续负责点击和选中语义。自定义缩略图可以直接在图层中读取 `pager.revoPageWeight(index)`。静止时当前页的权重为 1，滑到两页正中时各为 0.5，其他页面和越界下标的权重为 0
 

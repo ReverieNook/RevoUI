@@ -2,9 +2,13 @@
 
 [接入依赖](../README.md#接入组件) · [组件指南](COMPONENTS.md) · [发布检查](PUBLISHING.md#无密钥检查)
 
-## 源码中的动效接口
+## 从 0.1.2 升级到 0.1.3
 
-以下接口尚未包含在 Maven Central 的 `0.1.2` 中。已有调用保持兼容，使用当前源码时可在展示应用的「动画」页点函数名查看完整调用
+将共享依赖改为 `io.github.reverienook:revo-ui:0.1.3`。开关、滑块、标签栏和列表会自动使用新的动效，已有调用保持兼容。自定义过渡可以用 `spatial` 控制位置和形状，用 `effects` 控制透明度和颜色
+
+### 动效接口
+
+以下接口从 `0.1.3` 起可用。在展示应用的「动画」页点函数名，可查看并复制带当前参数的 Kotlin 调用
 
 | 用途 | 入口 | 关键参数 |
 | --- | --- | --- |
@@ -50,7 +54,7 @@
 | 接管状态 | 将当前值传给 `value`、`checked` 或 `selectedIndex`，在对应回调中更新同一份状态 |
 | 连续调节 | `RevoSlider` 用 `valueRange` 表达业务范围，`onValueChange` 更新预览，结束后通过 `onValueChangeFinished` 提交 |
 | 自定义滑块预览 | `RevoQuickSlider` 用 0 到 1 的 `fraction`，提供 `tooltip` 和 `onInteractionEnd` 时检查 `cancelled`，取回调中的最终值 |
-| 切换页面 | `RevoTabRow` 和 `RevoSegmentedBar` 使用从 0 开始的 `selectedIndex` 和 `onSelect`，导航项用 `selected` 与 `onClick`。源码版标签栏也可以直接传入轮播的 `PagerState` |
+| 切换页面 | `RevoTabRow` 和 `RevoSegmentedBar` 使用从 0 开始的 `selectedIndex` 和 `onSelect`，导航项用 `selected` 与 `onClick`。标签栏也可以直接传入轮播的 `PagerState` |
 | 搜索 | `RevoSearchBar` 用 `onQueryChange` 处理输入与清空，用 `onSearch` 处理键盘提交 |
 | 拖动浮窗 | 在条件显示块外创建 `rememberRevoFloatingPanelState()`，让面板隐藏后仍保留位置和大小 |
 | 展示提示 | 每个 `RevoSnackbarHostState` 绑定一个 `RevoSnackbarHost`，在协程中调用 `showSnackbar` 并检查返回的 `RevoSnackbarResult` |
